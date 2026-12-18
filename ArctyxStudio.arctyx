@@ -2,7 +2,7 @@
 version=1
 name=ArctyxStudio
 entry=src/Main.arc
-output=Studio
+output=ArctyxStudio
 arch=x64
 target=linux
 mode=debug

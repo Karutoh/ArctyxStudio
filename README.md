@@ -38,16 +38,16 @@ Override with `ARCTYX_ROOT` / `ARCTYX_TOOLS` if your trees differ.
 make -j"$(nproc)"
 ```
 
-This compiles the DWARF helper, then builds `Studio` with ArctyxTools.
+This compiles the DWARF helper, then builds `ArctyxStudio` with ArctyxTools.
 
 ```bash
 make run          # build (if needed) and launch
-make clean        # remove Studio + libarctyx_dwarf.so
+make clean        # remove ArctyxStudio + libarctyx_dwarf.so
 ```
 
 ## Usage
 
-1. Launch `./Studio` (or `make run`) on a Wayland session.
+1. Launch `./ArctyxStudio` (or `make run`) on a Wayland session.
 2. **File → Open Project…** to load an `.arctyx` project, or open individual sources.
 3. Edit in the main pane; use **Edit → Find** (Ctrl+F) for search.
 4. **Build** / **Run** from the menu or toolbar; use the bottom console for output.

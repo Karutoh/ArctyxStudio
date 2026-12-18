@@ -4,10 +4,10 @@
 
 UInt_8 Main(const Char_8 *args)
 {
-	Char_8 hello[] = "ArctyxStudio"
-	Console.WriteLn(hello, 12)
+	Char_8 hello[] = "Arctyx Studio"
+	Console.WriteLn(hello, 13)
 
-	Char_8 title[] = "ArctyxStudio"
+	Char_8 title[] = "Arctyx Studio"
 	UInt_64 rc = Window.Open(title, 960, 600)
 	if (rc != 0)
 	{

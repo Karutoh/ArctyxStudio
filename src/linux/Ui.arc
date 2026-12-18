@@ -31,8 +31,8 @@ Namespace ehs
 		Const UInt_64 EDITOR_MIN_H = 80
 		Const UInt_64 CONSOLE_SPLIT_H = 6
 		/* Breakpoint column + 3-digit line numbers (wide hit target). */
-		Const UInt_64 BP_COL_W = 22
-		Const UInt_64 GUTTER_W = 64
+		Const UInt_64 BP_COL_W = 26
+		Const UInt_64 GUTTER_W = 68
 		/* Match glyph cell height so click rows align 1:1 with paint. */
 		Const UInt_64 LINE_H = 26
 		Const UInt_64 COL_BP = 4293137408
@@ -40,7 +40,10 @@ Namespace ehs
 		   keywords readable) + yellow gutter/caret mark only (XRGB). */
 		Const UInt_64 COL_DBG_LINE = 4282925084
 		Const UInt_64 COL_DBG_MARK = 4294960640
-		Const UInt_64 BP_R = 5
+		/* Disc radius in CSS px; drawn with 2×2 coverage for a smoother edge. */
+		Const UInt_64 BP_R = 8
+		/* Current-line mark — smaller than the breakpoint disc. */
+		Const UInt_64 BP_DBG_R = 5
 		Const UInt_64 ROW_H = 32
 		Const UInt_64 TAB_MAX = 8
 		Const UInt_64 TAB_PATH_CAP = 512
@@ -240,7 +243,8 @@ Namespace ehs
 		Char_8 g_mi_etab[] = "Editor Tab"
 		Char_8 g_mi_build[] = "Build"
 		Char_8 g_mi_run[] = "Run"
-		Char_8 g_mi_about[] = "About"
+		Char_8 g_mi_github[] = "Github"
+		Char_8 g_cmd_github[] = "xdg-open 'https://github.com/Karutoh/ArctyxStudio' >/dev/null 2>&1 &"
 		Char_8 g_pt_console[] = "Console"
 		Char_8 g_pt_debugger[] = "Debugger"
 		Char_8 g_ex_title[] = "EXPLORER"
@@ -345,6 +349,8 @@ Namespace ehs
 		UInt_64 g_con_drag = 0
 		UInt_64 g_con_drag_my = 0
 		UInt_64 g_con_drag_h = 0
+		/* Bottom-panel resize grip hover (must MarkDirty — motion alone does not). */
+		UInt_64 g_con_split_hot = 0
 		/* Explorer panel width (px) and horizontal splitter drag. */
 		UInt_64 g_ex_w = 220
 		UInt_64 g_ex_drag = 0
@@ -3264,7 +3270,7 @@ Namespace ehs
 			Return 1
 		}
 
-		/* Hit the thin grip at the top edge of the console. */
+		/* Hit the painted grip strip at the top of the bottom panel. */
 		UInt_64 HitConsoleSplit(UInt_64 mx, UInt_64 my)
 		{
 			if (BottomOpen() == 0)
@@ -3274,13 +3280,9 @@ Namespace ehs
 				Return 0
 			UInt_64 top = ConsoleTopY()
 			UInt_64 grip = CONSOLE_SPLIT_H
-			UInt_64 y0 = top
-			if (top >= grip / 2)
-				y0 = top - grip / 2
-			UInt_64 y1 = top + grip
-			if (my < y0)
+			if (my < top)
 				Return 0
-			if (my >= y1)
+			if (my >= top + grip)
 				Return 0
 			Return 1
 		}
@@ -4295,7 +4297,7 @@ Namespace ehs
 					Return g_mi_build
 				Return g_mi_run
 			}
-			Return g_mi_about
+			Return g_mi_github
 		}
 
 		/* Longest known item per menu (glyph counts). */
@@ -4333,7 +4335,7 @@ Namespace ehs
 					Return 5
 				Return 3
 			}
-			Return 5
+			Return 6
 		}
 
 		UInt_64 MenuDropW(UInt_64 menu)
@@ -4580,8 +4582,7 @@ Namespace ehs
 			}
 			elif (menu == 5)
 			{
-				Char_8 about[] = "ArctyxStudio — pure Arctyx Wayland IDE\n"
-				OutLog.AppendZ(about)
+				system(g_cmd_github)
 			}
 			g_menu = 0
 			Window.MarkDirty()
@@ -4939,6 +4940,13 @@ Namespace ehs
 				}
 			}
 			UpdatePointerCursor()
+
+			UInt_64 conSplitHot = HitConsoleSplit(mx, my)
+			if (conSplitHot != g_con_split_hot)
+			{
+				g_con_split_hot = conSplitHot
+				Window.MarkDirty()
+			}
 
 			UInt_64 splitHot = HitExplorerSplit(mx, my)
 			if (splitHot != g_ex_split_hot)
@@ -5905,18 +5913,33 @@ Namespace ehs
 			Return
 		}
 
-		/* Filled disc for gutter breakpoints (no Draw.Circle yet). */
-		Void DrawBpMarker(UInt_64 cx, UInt_64 cy, UInt_64 color)
+		/* Filled disc — 2×2 subpixel coverage. */
+		Void DrawBpDisc(UInt_64 cx, UInt_64 cy, UInt_64 r, UInt_64 color)
 		{
-			UInt_64 r = BP_R
+			UInt_64 lim2 = r * 2
+			lim2 = lim2 * lim2
 			UInt_64 dy = 0
 			While (dy <= r)
 			{
 				UInt_64 dx = 0
 				While (dx <= r)
 				{
-					UInt_64 d2 = dx * dx + dy * dy
-					if (d2 <= r * r)
+					UInt_64 hits = 0
+					UInt_64 sy = 0
+					While (sy < 2)
+					{
+						UInt_64 sx = 0
+						While (sx < 2)
+						{
+							UInt_64 fx = dx * 2 + sx
+							UInt_64 fy = dy * 2 + sy
+							if (fx * fx + fy * fy <= lim2)
+								hits = hits + 1
+							++sx
+						}
+						++sy
+					}
+					if (hits >= 2)
 					{
 						Draw.FillRect(cx + dx, cy + dy, 1, 1, color)
 						if (dx != 0)
@@ -5932,6 +5955,12 @@ Namespace ehs
 				}
 				++dy
 			}
+			Return
+		}
+
+		Void DrawBpMarker(UInt_64 cx, UInt_64 cy, UInt_64 color)
+		{
+			DrawBpDisc(cx, cy, BP_R, color)
 			Return
 		}
 
@@ -6458,8 +6487,9 @@ Namespace ehs
 				{
 					Draw.ClearClip()
 					Draw.FillRect(x0, ly, 4, lineH, COL_DBG_MARK)
-					UInt_64 mid = ly + lineH / 2
-					Draw.FillRect(x0 + 5, mid - 3, 6, 6, COL_DBG_MARK)
+					/* Smaller disc centered on the breakpoint. */
+					UInt_64 markCy = ly + fontH / 2
+					DrawBpDisc(bpCx, markCy, BP_DBG_R, COL_DBG_MARK)
 					Draw.SetClip(tx, y0, textR, textB)
 				}
 				if (lineNo == curLine)
@@ -6900,7 +6930,7 @@ Namespace ehs
 			UInt_64 gripCol = colBorder
 			if (g_con_drag != 0)
 				gripCol = colAccent
-			elif (HitConsoleSplit(Window.MouseX(), Window.MouseY()) != 0)
+			elif (g_con_split_hot != 0)
 				gripCol = COL_SB_THUMB_HI
 			Draw.FillRect(0, y0, w, gripH, gripCol)
 			UInt_64 nubW = 36
