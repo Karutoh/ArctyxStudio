@@ -1,0 +1,19 @@
+# Built binary and shared libs
+/Studio
+/Studio.new
+/lib/*.so
+*.o
+*.a
+
+# Local / runtime noise
+Logs.txt
+TSC_Frequencies.json
+*.log
+/tmp/
+
+# Editor / OS
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
