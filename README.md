@@ -4,10 +4,6 @@ A **pure-Arctyx** Wayland IDE for editing, building, running, and debugging [Arc
 
 Almost the entire application is written in Arctyx. The only native helper is a small DWARF line-table library used by the debugger.
 
-![Arctyx Studio](studio_debug_shot.png)
-
-<p align="center"><img src="studio_debugger_shot.png" alt="Debugger" width="720"></p>
-
 ## Features
 
 - **Editor** — tabs, project explorer, syntax-aware highlighting, selection, clipboard, undo/redo

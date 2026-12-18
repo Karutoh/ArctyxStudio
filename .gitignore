@@ -1,19 +1,43 @@
-# Built binary and shared libs
+# --- Build outputs ---
 /Studio
 /Studio.new
-/lib/*.so
+/Studio.old
 *.o
 *.a
+*.so
+*.so.*
+/lib/*.so
+/lib/*.so.*
 
-# Local / runtime noise
+# --- Runtime / local machine ---
 Logs.txt
 TSC_Frequencies.json
 *.log
-/tmp/
+core
+core.*
+*.core
 
-# Editor / OS
+# --- Python tooling ---
+tools/__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# --- Editors / IDEs ---
 .idea/
 .vscode/
 *.swp
+*.swo
 *~
+*.sublime-*
+
+# --- OS ---
 .DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Misc ---
+/tmp/
+*.tmp
+*.bak
+*.orig
