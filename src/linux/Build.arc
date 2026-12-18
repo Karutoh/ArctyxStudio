@@ -1,6 +1,7 @@
 /* Compile/run via ArctyxTools (fork + pipe capture). */
 #include "Libc.arc"
 #include "OutLog.arc"
+#include "BuildLog.arc"
 #include "Buffer.arc"
 
 Namespace ehs
@@ -233,11 +234,21 @@ Namespace ehs
 			Return g_last_rc
 		}
 
-		/* Manual console clear — drops log text and the return badge. */
+		/* Manual console clear — drops run/debug log and the return badge. */
 		Void ClearConsole()
 		{
 			OutLog.Init()
 			OutLog.Clear()
+			g_has_exit = 0
+			g_last_rc = 0
+			Return
+		}
+
+		/* Manual build-output clear. */
+		Void ClearBuild()
+		{
+			BuildLog.Init()
+			BuildLog.Clear()
 			g_has_exit = 0
 			g_last_rc = 0
 			Return
@@ -545,7 +556,7 @@ Namespace ehs
 				if (n > 9223372036854775807)
 					Break
 				chunk[n] = 0
-				OutLog.Append(chunk, n)
+				BuildLog.Append(chunk, n)
 			}
 			close(rfd)
 			Libc.Free(pfds)
@@ -564,18 +575,18 @@ Namespace ehs
 
 		UInt_64 CompilePath(Char_8 *src)
 		{
-			OutLog.Init()
-			OutLog.Clear()
+			BuildLog.Init()
+			BuildLog.Clear()
 			g_has_exit = 0
 			g_last_rc = 0
 			ResolveTools()
 			ResolveHeap()
 			ResolveOut(src)
-			OutLog.AppendZ(g_msg_comp)
-			OutLog.AppendZ(src)
-			OutLog.AppendZ(g_msg_arrow)
-			OutLog.AppendZ(g_out)
-			OutLog.AppendZ(g_msg_comp_end)
+			BuildLog.AppendZ(g_msg_comp)
+			BuildLog.AppendZ(src)
+			BuildLog.AppendZ(g_msg_arrow)
+			BuildLog.AppendZ(g_out)
+			BuildLog.AppendZ(g_msg_comp_end)
 
 			/* argv: tools, [-g], --arch, arch, --target, target, --heap, heap, src, out, NULL */
 			UInt_64 argv = Libc.Malloc(88)
@@ -613,11 +624,11 @@ Namespace ehs
 			if (rc == 0)
 			{
 				chmod(g_out, 493)
-				OutLog.AppendZ(g_msg_ok)
+				BuildLog.AppendZ(g_msg_ok)
 			}
 			else
 			{
-				OutLog.AppendZ(g_msg_bad)
+				BuildLog.AppendZ(g_msg_bad)
 				Char_8 digits[8]
 				UInt_64 p = 0
 				UInt_64 v = rc & 255
@@ -638,7 +649,7 @@ Namespace ehs
 				digits[p] = 10
 				++p
 				digits[p] = 0
-				OutLog.AppendZ(digits)
+				BuildLog.AppendZ(digits)
 			}
 			g_last_rc = rc
 			g_has_exit = 1
@@ -651,8 +662,8 @@ Namespace ehs
 			if (path[0] == 0)
 			{
 				Char_8 err[] = "No file path — save or open a .arc first\n"
-				OutLog.Init()
-				OutLog.AppendZ(err)
+				BuildLog.Init()
+				BuildLog.AppendZ(err)
 				Return 1
 			}
 			if (Buffer.Modified() != 0)

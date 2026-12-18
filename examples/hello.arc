@@ -1,15 +1,92 @@
-// Sample Arctyx source for ArctyxStudio
-Namespace Demo
+/* Arctyx Studio sample — build & run from the IDE (Build / Run).
+   Requires the Arctyx std tree next to ArctyxStudio (../Arctyx/std). */
+#include "../../Arctyx/std/linux/Console.arc"
+
+Namespace Hello
 {
-	UInt_64 Open(Char_8 *title)
+	UInt_64 StrLen(Char_8 *s)
 	{
-		if (title == 0)
-			Return 1
-		Return 0
+		UInt_64 n = 0
+		While (s[n] != 0)
+			++n
+		Return n
 	}
 
-	UInt_64 Add(UInt_64 a, UInt_64 b)
+	Void Greet(Char_8 *name)
 	{
-		Return a + b
+		Char_8 prefix[] = "Hello, "
+		Char_8 suffix[] = "!"
+		Console.Write(prefix, StrLen(prefix))
+		if (name != 0)
+		{
+			if (name[0] != 0)
+				Console.Write(name, StrLen(name))
+			else
+			{
+				Char_8 anon[] = "Arctyx"
+				Console.Write(anon, StrLen(anon))
+			}
+		}
+		else
+		{
+			Char_8 anon2[] = "Arctyx"
+			Console.Write(anon2, StrLen(anon2))
+		}
+		Console.WriteLn(suffix, StrLen(suffix))
+		Return
 	}
+
+	UInt_64 SumTo(UInt_64 n)
+	{
+		UInt_64 i = 0
+		UInt_64 sum = 0
+		While (i < n)
+		{
+			++i
+			sum = sum + i
+		}
+		Return sum
+	}
+}
+
+UInt_8 Main(const Char_8 *args)
+{
+	Hello.Greet("world")
+
+	UInt_64 total = Hello.SumTo(10)
+	Char_8 tip[] = "1+...+10 = "
+	Console.Write(tip, Hello.StrLen(tip))
+
+	/* Print a small decimal without a full formatter. */
+	Char_8 digits[8]
+	UInt_64 v = total
+	UInt_64 p = 0
+	if (v == 0)
+	{
+		digits[0] = 48
+		p = 1
+	}
+	else
+	{
+		Char_8 rev[8]
+		UInt_64 r = 0
+		While (v != 0)
+		{
+			rev[r] = 48 + (v % 10)
+			++r
+			v = v / 10
+		}
+		While (r != 0)
+		{
+			--r
+			digits[p] = rev[r]
+			++p
+		}
+	}
+	digits[p] = 0
+	Console.WriteLn(digits, p)
+
+	Char_8 bye[] = "Edit this file, then Build and Run again."
+	Console.WriteLn(bye, Hello.StrLen(bye))
+	Return 0
 }

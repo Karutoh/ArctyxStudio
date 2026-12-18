@@ -23,7 +23,7 @@ dwarf: $(DWARF_SO)
 studio: $(DWARF_SO) $(SRC) src/linux/Window.arc src/linux/Draw.arc src/linux/Ui.arc \
 		src/linux/FontData.arc src/linux/Libc.arc src/linux/Wayland.arc src/linux/XdgShell.arc \
 		src/linux/Buffer.arc src/linux/Editor.arc src/linux/Xkb.arc src/linux/Build.arc \
-		src/linux/OutLog.arc src/linux/FindBar.arc src/linux/WatchBar.arc \
+		src/linux/OutLog.arc src/linux/BuildLog.arc src/linux/FindBar.arc src/linux/WatchBar.arc \
 		src/linux/Clipboard.arc src/linux/Decoration.arc \
 		src/linux/Project.arc src/linux/Dialog.arc src/linux/Breakpoints.arc \
 		src/linux/Debugger.arc src/linux/Dwarf.arc

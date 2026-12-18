@@ -10,6 +10,7 @@ Namespace ehs
 		Char_8 g_cmd_dir[] = "/usr/bin/zenity --file-selection --directory --title='Project Folder' > /tmp/arctyx_zenity_out 2>/dev/null"
 		Char_8 g_cmd_name[] = "/usr/bin/zenity --entry --title='Project Name' --text='Name' --entry-text='MyProject' > /tmp/arctyx_zenity_out 2>/dev/null"
 		Char_8 g_cmd_fname[] = "/usr/bin/zenity --entry --title='New File' --text='File name' --entry-text='New.arc' > /tmp/arctyx_zenity_out 2>/dev/null"
+		Char_8 g_cmd_dname[] = "/usr/bin/zenity --entry --title='New Folder' --text='Folder name' --entry-text='NewFolder' > /tmp/arctyx_zenity_out 2>/dev/null"
 		Char_8 g_tmp[] = "/tmp/arctyx_zenity_out"
 
 		Void CopyZ(Char_8 *dst, Char_8 *src, UInt_64 cap)
@@ -125,6 +126,15 @@ Namespace ehs
 		UInt_64 AskFileName(Char_8 *dst, UInt_64 cap)
 		{
 			UInt_64 rc = RunCmd(g_cmd_fname)
+			if (rc != 0)
+				Return rc
+			CopyZ(dst, g_out, cap)
+			Return 0
+		}
+
+		UInt_64 AskFolderName(Char_8 *dst, UInt_64 cap)
+		{
+			UInt_64 rc = RunCmd(g_cmd_dname)
 			if (rc != 0)
 				Return rc
 			CopyZ(dst, g_out, cap)

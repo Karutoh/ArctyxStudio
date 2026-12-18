@@ -34,8 +34,12 @@ Namespace ehs
 		UInt_64 g_explorer_w = 220
 		/* Bottom panel session: which tabs are open + which is selected. */
 		UInt_64 g_bot_console = 1
+		UInt_64 g_bot_build = 1
 		UInt_64 g_bot_debug = 0
+		/* 0 Console, 1 Build, 2 Debugger */
 		UInt_64 g_bot_tab = 0
+		/* Set while parsing so old projects (tab 1 = Debugger) can migrate. */
+		UInt_64 g_saw_bot_build = 0
 		/* 0 Run, 1 Debug — launch split-button mode. */
 		UInt_64 g_run_mode = 0
 		UInt_64 g_loaded = 0
@@ -61,6 +65,7 @@ Namespace ehs
 		Char_8 g_kw_console[] = "console_h"
 		Char_8 g_kw_explorer[] = "explorer_w"
 		Char_8 g_kw_bot_console[] = "bot_console"
+		Char_8 g_kw_bot_build[] = "bot_build"
 		Char_8 g_kw_bot_debug[] = "bot_debug"
 		Char_8 g_kw_bot_tab[] = "bot_tab"
 		Char_8 g_kw_run_mode[] = "run_mode"
@@ -405,8 +410,10 @@ Namespace ehs
 			g_console_h = CONSOLE_H_DEFAULT
 			g_explorer_w = 220
 			g_bot_console = 1
+			g_bot_build = 1
 			g_bot_debug = 0
 			g_bot_tab = 0
+			g_saw_bot_build = 0
 			g_run_mode = 0
 			Return
 		}
@@ -454,30 +461,49 @@ Namespace ehs
 			Return g_console_h
 		}
 
-		Void SetBotPanel(UInt_64 consoleOn, UInt_64 debugOn, UInt_64 tab)
+		Void SetBotPanel(UInt_64 consoleOn, UInt_64 buildOn, UInt_64 debugOn, UInt_64 tab)
 		{
 			g_bot_console = 0
 			if (consoleOn != 0)
 				g_bot_console = 1
+			g_bot_build = 0
+			if (buildOn != 0)
+				g_bot_build = 1
 			g_bot_debug = 0
 			if (debugOn != 0)
 				g_bot_debug = 1
 			g_bot_tab = 0
-			if (tab != 0)
+			if (tab == 1)
 				g_bot_tab = 1
+			elif (tab == 2)
+				g_bot_tab = 2
 			/* Active tab must refer to an open panel. */
 			if (g_bot_tab == 0)
 			{
 				if (g_bot_console == 0)
 				{
-					if (g_bot_debug != 0)
+					if (g_bot_build != 0)
 						g_bot_tab = 1
+					elif (g_bot_debug != 0)
+						g_bot_tab = 2
+				}
+			}
+			elif (g_bot_tab == 1)
+			{
+				if (g_bot_build == 0)
+				{
+					if (g_bot_console != 0)
+						g_bot_tab = 0
+					elif (g_bot_debug != 0)
+						g_bot_tab = 2
 				}
 			}
 			elif (g_bot_debug == 0)
 			{
 				if (g_bot_console != 0)
 					g_bot_tab = 0
+				elif (g_bot_build != 0)
+					g_bot_tab = 1
 			}
 			Return
 		}
@@ -485,6 +511,11 @@ Namespace ehs
 		UInt_64 BotConsole()
 		{
 			Return g_bot_console
+		}
+
+		UInt_64 BotBuild()
+		{
+			Return g_bot_build
 		}
 
 		UInt_64 BotDebug()
@@ -813,6 +844,20 @@ Namespace ehs
 			Return 0
 		}
 
+		/* Create a directory at abs path (0755). Returns 0 on success. */
+		UInt_64 CreateDir(Char_8 *abs)
+		{
+			if (abs == 0)
+				Return 1
+			if (abs[0] == 0)
+				Return 1
+			if (Exists(abs) != 0)
+				Return 0
+			if (mkdir(abs, 493) != 0)
+				Return 1
+			Return 0
+		}
+
 		/* Drop accidental file=*.arctyx rows (manifest is not a source file). */
 		Void StripManifestFromFiles()
 		{
@@ -975,6 +1020,13 @@ Namespace ehs
 				if (ParseUInt(val) != 0)
 					g_bot_console = 1
 			}
+			elif (StrEq(key, g_kw_bot_build) != 0)
+			{
+				g_saw_bot_build = 1
+				g_bot_build = 0
+				if (ParseUInt(val) != 0)
+					g_bot_build = 1
+			}
 			elif (StrEq(key, g_kw_bot_debug) != 0)
 			{
 				g_bot_debug = 0
@@ -983,9 +1035,12 @@ Namespace ehs
 			}
 			elif (StrEq(key, g_kw_bot_tab) != 0)
 			{
+				UInt_64 t = ParseUInt(val)
 				g_bot_tab = 0
-				if (ParseUInt(val) != 0)
+				if (t == 1)
 					g_bot_tab = 1
+				elif (t == 2)
+					g_bot_tab = 2
 			}
 			elif (StrEq(key, g_kw_run_mode) != 0)
 			{
@@ -1049,6 +1104,13 @@ Namespace ehs
 				ApplyLine()
 			}
 			fclose(fp)
+			/* Pre-Build-tab projects used bot_tab=1 for Debugger. */
+			if (g_saw_bot_build == 0)
+			{
+				if (g_bot_tab == 1)
+					g_bot_tab = 2
+				g_bot_build = 1
+			}
 			ApplyBuild(g_arch, g_tgt, g_mode)
 			StripManifestFromFiles()
 			EnsureEntryListed()
@@ -1134,6 +1196,8 @@ Namespace ehs
 			WriteKV(fp, g_kw_explorer, g_num)
 			FormatUInt(g_num, 32, g_bot_console)
 			WriteKV(fp, g_kw_bot_console, g_num)
+			FormatUInt(g_num, 32, g_bot_build)
+			WriteKV(fp, g_kw_bot_build, g_num)
 			FormatUInt(g_num, 32, g_bot_debug)
 			WriteKV(fp, g_kw_bot_debug, g_num)
 			FormatUInt(g_num, 32, g_bot_tab)

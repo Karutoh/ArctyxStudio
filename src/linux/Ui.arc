@@ -69,7 +69,8 @@ Namespace ehs
 		Const UInt_64 EX_DEPTH_MAX = 5
 		Const UInt_64 EX_DIR_MAX = 48
 		Const UInt_64 EX_ADD_W = 20
-		/* HitExplorerAdd: root "+" (not a list row). */
+		Const UInt_64 EX_ADD_GAP = 2
+		/* HitExplorerAdd / HitExplorerAddFolder: root control (not a list row). */
 		Const UInt_64 EX_ADD_ROOT = 18446744073709551614
 		Const UInt_64 COL_EX_HOVER = 4280954158
 		/* Editor scrollbars — hidden when content fits. */
@@ -99,6 +100,19 @@ Namespace ehs
 		Const UInt_64 COL_LINE = 4289309099
 		Const UInt_64 COL_RUN = 4281236786
 		Const UInt_64 COL_DEBUG = 4280391419
+		/* Debug tool chips: Cont / Into / Over / Pause (idle + hover + press). */
+		Const UInt_64 COL_DBG_CONT = 4281236786
+		Const UInt_64 COL_DBG_CONT_H = 4283088962
+		Const UInt_64 COL_DBG_CONT_P = 4279776020
+		Const UInt_64 COL_DBG_INTO = 4280391419
+		Const UInt_64 COL_DBG_INTO_H = 4281558332
+		Const UInt_64 COL_DBG_INTO_P = 4278199612
+		Const UInt_64 COL_DBG_OVER = 4283312560
+		Const UInt_64 COL_DBG_OVER_H = 4284509200
+		Const UInt_64 COL_DBG_OVER_P = 4281544752
+		Const UInt_64 COL_DBG_PAUSE = 4294960640
+		Const UInt_64 COL_DBG_PAUSE_H = 4294963200
+		Const UInt_64 COL_DBG_PAUSE_P = 4291624960
 		Const UInt_64 COL_INPUT = 4279572370
 		/* Editor text selection wash (XRGB ~#264F78). */
 		Const UInt_64 COL_SEL = 4280702792
@@ -136,8 +150,9 @@ Namespace ehs
 		UInt_64 g_tab_count = 0
 		UInt_64 g_status_kind = 0
 		UInt_64 g_ui_hot = 0
-		/* 0 closed; 1 File, 2 Edit, 3 View, 4 Build, 5 Help */
+		/* 0 closed; 1 File, 2 Edit, 3 View, 4 Help */
 		UInt_64 g_menu = 0
+		Const UInt_64 MENU_COUNT = 4
 		/* 0 closed; 1 arch; 2 target; 3 Run/Debug launch; 4 build mode */
 		UInt_64 g_tb_dd = 0
 		/* 0 Run, 1 Debug — split-button mode. */
@@ -146,8 +161,10 @@ Namespace ehs
 		UInt_64 g_dd_hot = 18446744073709551615
 		/* Hovered explorer file row, or DD_NONE. */
 		UInt_64 g_ex_hot = 18446744073709551615
-		/* Hovered explorer "+" (EX_ADD_ROOT or row index), or DD_NONE. */
+		/* Hovered explorer new-file "+" (EX_ADD_ROOT or row index), or DD_NONE. */
 		UInt_64 g_ex_add_hot = 18446744073709551615
+		/* Hovered explorer new-folder button (EX_ADD_ROOT or row index), or DD_NONE. */
+		UInt_64 g_ex_folder_hot = 18446744073709551615
 		/* Single-click selection (open/tab only on double-click). */
 		UInt_64 g_ex_sel = 18446744073709551615
 		/* Published by DrawExplorer — hit-test must match paint. */
@@ -156,7 +173,9 @@ Namespace ehs
 		UInt_64 g_ex_row_h = 32
 		UInt_64 g_ex_x1 = 0
 		UInt_64 g_ex_root_y = 0
+		/* Left edge of the add strip (folder button); file "+" is to the right. */
 		UInt_64 g_ex_add_x = 0
+		UInt_64 g_ex_file_x = 0
 		/* Filesystem tree cache (project root scan). */
 		UInt_64 g_ex_n = 0
 		UInt_64 g_ex_dirty = 1
@@ -170,7 +189,6 @@ Namespace ehs
 		Char_8 g_ex_scan_child[512]
 		Char_8 g_ex_scan_rel[256]
 		Char_8 g_ex_name_buf[256]
-		Char_8 g_ex_plus[] = "+"
 		Char_8 g_ex_slash[] = "/"
 		/* Hovered tab close button index, or DD_NONE. */
 		UInt_64 g_tab_close_hot = 18446744073709551615
@@ -182,7 +200,6 @@ Namespace ehs
 		Char_8 g_ml_file[] = "File"
 		Char_8 g_ml_edit[] = "Edit"
 		Char_8 g_ml_view[] = "View"
-		Char_8 g_ml_build[] = "Build"
 		Char_8 g_ml_help[] = "Help"
 		Char_8 g_mi_new[] = "New File"
 		Char_8 g_mi_newproj[] = "New Project..."
@@ -240,12 +257,11 @@ Namespace ehs
 		UInt_64 g_repl_all_hot = 0
 		Char_8 g_mi_console[] = "Console"
 		Char_8 g_mi_debugger[] = "Debugger"
-		Char_8 g_mi_etab[] = "Editor Tab"
 		Char_8 g_mi_build[] = "Build"
-		Char_8 g_mi_run[] = "Run"
 		Char_8 g_mi_github[] = "Github"
 		Char_8 g_cmd_github[] = "xdg-open 'https://github.com/Karutoh/ArctyxStudio' >/dev/null 2>&1 &"
 		Char_8 g_pt_console[] = "Console"
+		Char_8 g_pt_build[] = "Build"
 		Char_8 g_pt_debugger[] = "Debugger"
 		Char_8 g_ex_title[] = "EXPLORER"
 		Char_8 g_ex_noproj[] = "(no project)"
@@ -299,6 +315,22 @@ Namespace ehs
 		UInt_64 g_dbg_watch_in_h = 0
 		UInt_64 g_dbg_watch_add_x0 = 0
 		UInt_64 g_dbg_watch_add_w = 0
+		/* Watch list scroll — bars hide when content fits the viewport. */
+		UInt_64 g_watch_vscroll = 0
+		UInt_64 g_watch_hscroll = 0
+		UInt_64 g_watch_sb_v = 0
+		UInt_64 g_watch_sb_h = 0
+		UInt_64 g_watch_rows = 0
+		UInt_64 g_watch_max_w = 0
+		UInt_64 g_watch_view_rows = 1
+		UInt_64 g_watch_view_w = 1
+		UInt_64 g_watch_list_x0 = 0
+		UInt_64 g_watch_list_y0 = 0
+		UInt_64 g_watch_list_r = 0
+		UInt_64 g_watch_list_b = 0
+		/* 0 none, 1 vertical thumb, 2 horizontal thumb */
+		UInt_64 g_watch_sb_drag = 0
+		UInt_64 g_watch_sb_grab = 0
 		/* Optional registers rows inside WATCH (checkbox hit id 502). */
 		UInt_64 g_watch_regs = 0
 		UInt_64 g_dbg_regs_ck_x0 = 0
@@ -309,6 +341,53 @@ Namespace ehs
 		Char_8 g_dbg_tick[] = "x"
 		Char_8 g_tab_x[] = "x"
 		Char_8 g_untitled[] = "untitled.arc"
+		/* STACK list scroll — bars hide when content fits. */
+		UInt_64 g_stack_vscroll = 0
+		UInt_64 g_stack_hscroll = 0
+		UInt_64 g_stack_sb_v = 0
+		UInt_64 g_stack_sb_h = 0
+		UInt_64 g_stack_rows = 0
+		UInt_64 g_stack_max_w = 0
+		UInt_64 g_stack_view_rows = 1
+		UInt_64 g_stack_view_w = 1
+		UInt_64 g_stack_list_x0 = 0
+		UInt_64 g_stack_list_y0 = 0
+		UInt_64 g_stack_list_r = 0
+		UInt_64 g_stack_list_b = 0
+		UInt_64 g_stack_sb_drag = 0
+		UInt_64 g_stack_sb_grab = 0
+		/* BREAKPOINTS list scroll. */
+		UInt_64 g_bp_vscroll = 0
+		UInt_64 g_bp_hscroll = 0
+		UInt_64 g_bp_sb_v = 0
+		UInt_64 g_bp_sb_h = 0
+		UInt_64 g_bp_rows = 0
+		UInt_64 g_bp_max_w = 0
+		UInt_64 g_bp_view_rows = 1
+		UInt_64 g_bp_view_w = 1
+		UInt_64 g_bp_list_x0 = 0
+		UInt_64 g_bp_list_y0 = 0
+		UInt_64 g_bp_list_r = 0
+		UInt_64 g_bp_list_b = 0
+		UInt_64 g_bp_sb_drag = 0
+		UInt_64 g_bp_sb_grab = 0
+		/* Console output scroll. */
+		UInt_64 g_con_vscroll = 0
+		UInt_64 g_con_hscroll = 0
+		UInt_64 g_con_sb_v = 0
+		UInt_64 g_con_sb_h = 0
+		UInt_64 g_con_rows = 0
+		UInt_64 g_con_max_w = 0
+		UInt_64 g_con_view_rows = 1
+		UInt_64 g_con_view_w = 1
+		UInt_64 g_con_list_x0 = 0
+		UInt_64 g_con_list_y0 = 0
+		UInt_64 g_con_list_r = 0
+		UInt_64 g_con_list_b = 0
+		UInt_64 g_con_sb_drag = 0
+		UInt_64 g_con_sb_grab = 0
+		/* 1 = keep console pinned to newest output. */
+		UInt_64 g_con_follow = 1
 		/* 1 while inside an unclosed block comment across editor lines. */
 		UInt_64 g_hl_block = 0
 		/* Last editor layout — click/wheel use the same numbers as paint. */
@@ -336,9 +415,10 @@ Namespace ehs
 		UInt_64 g_field_drag = 0
 		/* Console panel height (px) and vertical splitter drag. */
 		UInt_64 g_console_h = 140
-		/* Bottom panel: Console / Debugger tabs (closable; View restores). */
+		/* Bottom panel: Console / Build / Debugger tabs (closable; View restores). */
 		UInt_64 g_bot_console = 1
-		/* 0 = Console, 1 = Debugger */
+		UInt_64 g_bot_build = 1
+		/* 0 = Console, 1 = Build, 2 = Debugger */
 		UInt_64 g_bot_tab = 0
 		UInt_64 g_bot_close_hot = 18446744073709551615
 		/* Debug content rect published by DrawDebugContent. */
@@ -1201,6 +1281,7 @@ Namespace ehs
 			if (rc != 0)
 				Return rc
 			OutLog.Init()
+			BuildLog.Init()
 			Build.Ensure()
 			rc = Editor.Startup()
 			if (rc != 0)
@@ -1721,21 +1802,28 @@ Namespace ehs
 			Return
 		}
 
+		/* Resolve parent dir for an explorer add control (root or folder row). */
+		UInt_64 ExplorerAddDirRel(UInt_64 addId, Char_8 *dirRel, UInt_64 cap)
+		{
+			dirRel[0] = 0
+			if (addId == EX_ADD_ROOT)
+				Return 1
+			if (addId >= g_ex_n)
+				Return 0
+			if (ExplorerIsDir(addId) == 0)
+				Return 0
+			CopyZ(dirRel, ExPathSlot(addId), cap)
+			Return 1
+		}
+
 		/* "+" next to root or a folder — create a new file in that directory. */
 		Void ExplorerAddFile(UInt_64 addId)
 		{
 			if (Project.Loaded() == 0)
 				Return
 			Char_8 dirRel[256]
-			dirRel[0] = 0
-			if (addId != EX_ADD_ROOT)
-			{
-				if (addId >= g_ex_n)
-					Return
-				if (ExplorerIsDir(addId) == 0)
-					Return
-				CopyZ(dirRel, ExPathSlot(addId), 256)
-			}
+			if (ExplorerAddDirRel(addId, dirRel, 256) == 0)
+				Return
 			if (Dialog.AskFileName(g_dlg_name, 128) != 0)
 				Return
 			if (ExNameOk(g_dlg_name) == 0)
@@ -1761,6 +1849,39 @@ Namespace ehs
 			Return
 		}
 
+		/* Folder+ button — create a new directory under root or a folder. */
+		Void ExplorerAddFolder(UInt_64 addId)
+		{
+			if (Project.Loaded() == 0)
+				Return
+			Char_8 dirRel[256]
+			if (ExplorerAddDirRel(addId, dirRel, 256) == 0)
+				Return
+			if (Dialog.AskFolderName(g_dlg_name, 128) != 0)
+				Return
+			if (ExNameOk(g_dlg_name) == 0)
+				Return
+			Char_8 rel[256]
+			ExJoinRel(rel, 256, dirRel, g_dlg_name)
+			Char_8 abs[512]
+			Project.Join(abs, 512, Project.Root(), rel)
+			if (Project.Exists(abs) != 0)
+			{
+				MarkExplorerDirty()
+				RebuildExplorer()
+				SyncExplorerSel()
+				Window.MarkDirty()
+				Return
+			}
+			if (Project.CreateDir(abs) != 0)
+				Return
+			MarkExplorerDirty()
+			RebuildExplorer()
+			SyncExplorerSel()
+			Window.MarkDirty()
+			Return
+		}
+
 		/* Push editor/debugger session into the in-memory project before Save. */
 		Void SyncProjectSession()
 		{
@@ -1769,7 +1890,7 @@ Namespace ehs
 			Project.ClearSession()
 			Project.SetConsoleH(g_console_h)
 			Project.SetExplorerW(g_ex_w)
-			Project.SetBotPanel(g_bot_console, g_dbg_vis, g_bot_tab)
+			Project.SetBotPanel(g_bot_console, g_bot_build, g_dbg_vis, g_bot_tab)
 			Project.SetRunMode(g_run_mode)
 			Char_8 rel[256]
 			UInt_64 i = 0
@@ -1859,6 +1980,7 @@ Namespace ehs
 			SetConsoleH(Project.ConsoleH())
 			SetExplorerW(Project.ExplorerW())
 			g_bot_console = Project.BotConsole()
+			g_bot_build = Project.BotBuild()
 			g_dbg_vis = Project.BotDebug()
 			g_bot_tab = Project.BotTab()
 			g_run_mode = Project.RunMode()
@@ -1911,6 +2033,7 @@ Namespace ehs
 
 		Void DoCompile()
 		{
+			ShowBuildPanel()
 			if (Project.Loaded() != 0)
 			{
 				Build.PreferOut(Project.OutputAbs())
@@ -1933,6 +2056,8 @@ Namespace ehs
 		{
 			if (g_bot_console != 0)
 				Return 1
+			if (g_bot_build != 0)
+				Return 1
 			if (g_dbg_vis != 0)
 				Return 1
 			Return 0
@@ -1944,14 +2069,28 @@ Namespace ehs
 			{
 				if (g_bot_console == 0)
 				{
-					if (g_dbg_vis != 0)
+					if (g_bot_build != 0)
 						g_bot_tab = 1
+					elif (g_dbg_vis != 0)
+						g_bot_tab = 2
+				}
+			}
+			elif (g_bot_tab == 1)
+			{
+				if (g_bot_build == 0)
+				{
+					if (g_bot_console != 0)
+						g_bot_tab = 0
+					elif (g_dbg_vis != 0)
+						g_bot_tab = 2
 				}
 			}
 			elif (g_dbg_vis == 0)
 			{
 				if (g_bot_console != 0)
 					g_bot_tab = 0
+				elif (g_bot_build != 0)
+					g_bot_tab = 1
 			}
 			Return
 		}
@@ -1966,10 +2105,20 @@ Namespace ehs
 			Return
 		}
 
+		Void ShowBuildPanel()
+		{
+			g_bot_build = 1
+			g_bot_tab = 1
+			if (g_console_h < CONSOLE_H_DEFAULT)
+				SetConsoleH(CONSOLE_H_DEFAULT)
+			PersistProjectSession()
+			Return
+		}
+
 		Void ShowDebugPanel()
 		{
 			g_dbg_vis = 1
-			g_bot_tab = 1
+			g_bot_tab = 2
 			if (g_console_h < 240)
 				SetConsoleH(240)
 			PersistProjectSession()
@@ -1979,6 +2128,14 @@ Namespace ehs
 		Void CloseConsolePanel()
 		{
 			g_bot_console = 0
+			EnsureBotTab()
+			PersistProjectSession()
+			Return
+		}
+
+		Void CloseBuildPanel()
+		{
+			g_bot_build = 0
 			EnsureBotTab()
 			PersistProjectSession()
 			Return
@@ -2051,9 +2208,8 @@ Namespace ehs
 
 		Void DoDebugStart()
 		{
-			/* Keep Console open too — debuggee I/O lands in OutLog like Run. */
-			ShowConsolePanel()
-			ShowDebugPanel()
+			/* Compile output → Build; debuggee I/O → Console. */
+			ShowBuildPanel()
 			g_run_mode = 1
 			if (Project.Loaded() != 0)
 			{
@@ -2068,6 +2224,8 @@ Namespace ehs
 				Window.MarkDirty()
 				Return
 			}
+			ShowConsolePanel()
+			ShowDebugPanel()
 			/* Auto-run to first gutter BP (attach stop has no editor highlight).
 			   Use Breakpoints.Count — ArmedCount was 0 when plant failed silently. */
 			if (Breakpoints.Count() != 0)
@@ -2253,7 +2411,7 @@ Namespace ehs
 		{
 			if (g_dbg_vis == 0)
 				Return 0
-			if (g_bot_tab != 1)
+			if (g_bot_tab != 2)
 				Return 0
 			UInt_64 x0 = g_dbg_panel_x0
 			UInt_64 pw = g_dbg_panel_w
@@ -2326,27 +2484,18 @@ Namespace ehs
 				}
 			}
 
-			/* Stack frames → 200 + index. */
-			if (g_dbg_fr_vis != 0)
+			/* Stack frames → 200 + index (accounts for vertical scroll). */
+			if (HitStackList(mx, my) != 0)
 			{
-				if (g_dbg_fr_h != 0)
+				UInt_64 fn = Debugger.FrameCount()
+				if (fn != 0)
 				{
-					UInt_64 fi = 0
-					While (fi < g_dbg_fr_vis)
+					if (g_dbg_fr_h != 0)
 					{
-						UInt_64 fy = g_dbg_fr_y0 + fi * g_dbg_fr_h
-						if (my >= fy)
-						{
-							if (my < fy + g_dbg_fr_h)
-							{
-								if (mx >= g_dbg_fr_x0)
-								{
-									if (mx < g_dbg_fr_x0 + g_dbg_fr_w)
-										Return 200 + fi
-								}
-							}
-						}
-						++fi
+						UInt_64 rel = my - g_stack_list_y0
+						UInt_64 fi = g_stack_vscroll + rel / g_dbg_fr_h
+						if (fi < fn)
+							Return 200 + fi
 					}
 				}
 			}
@@ -2372,52 +2521,34 @@ Namespace ehs
 				}
 			}
 
-			/* Watch rows → 300 + index (pin auto / unpin manual via x). */
-			if (g_dbg_watch_vis != 0)
+			/* Watch rows → 300 + local index (accounts for vertical scroll). */
+			if (HitWatchList(mx, my) != 0)
 			{
-				if (g_dbg_watch_h != 0)
+				UInt_64 ln = Debugger.LocalCount()
+				if (ln != 0)
 				{
-					UInt_64 wi = 0
-					While (wi < g_dbg_watch_vis)
+					if (g_dbg_watch_h != 0)
 					{
-						UInt_64 wy = g_dbg_watch_y0 + wi * g_dbg_watch_h
-						if (my >= wy)
-						{
-							if (my < wy + g_dbg_watch_h)
-							{
-								if (mx >= g_dbg_watch_x0)
-								{
-									if (mx < g_dbg_watch_x0 + g_dbg_watch_w)
-										Return 300 + wi
-								}
-							}
-						}
-						++wi
+						UInt_64 rel = my - g_watch_list_y0
+						UInt_64 wi = g_watch_vscroll + rel / g_dbg_watch_h
+						if (wi < ln)
+							Return 300 + wi
 					}
 				}
 			}
 
-			/* Breakpoint rows → 100 + index. */
-			if (g_dbg_bp_vis != 0)
+			/* Breakpoint rows → 100 + index (accounts for vertical scroll). */
+			if (HitBpList(mx, my) != 0)
 			{
-				if (g_dbg_bp_h != 0)
+				UInt_64 bpn = Breakpoints.Count()
+				if (bpn != 0)
 				{
-					UInt_64 bi = 0
-					While (bi < g_dbg_bp_vis)
+					if (g_dbg_bp_h != 0)
 					{
-						UInt_64 by = g_dbg_bp_y0 + bi * g_dbg_bp_h
-						if (my >= by)
-						{
-							if (my < by + g_dbg_bp_h)
-							{
-								if (mx >= g_dbg_bp_x0)
-								{
-									if (mx < g_dbg_bp_x0 + g_dbg_bp_w)
-										Return 100 + bi
-								}
-							}
-						}
-						++bi
+						UInt_64 rel = my - g_bp_list_y0
+						UInt_64 bi = g_bp_vscroll + rel / g_dbg_bp_h
+						if (bi < bpn)
+							Return 100 + bi
 					}
 				}
 			}
@@ -2433,6 +2564,992 @@ Namespace ehs
 			Draw.SetBrush(COL_TEXT)
 			Draw.DrawText(x + 5 * CHAR_W, y, hex)
 			Return
+		}
+
+		UInt_64 WatchContentRows()
+		{
+			UInt_64 n = Debugger.LocalCount()
+			if (g_watch_regs == 1)
+			{
+				if (Debugger.HaveRegs() != 0)
+					n = n + 18
+				else
+					n = n + 1
+			}
+			elif (n == 0)
+				n = 1
+			Return n
+		}
+
+		UInt_64 WatchContentMaxW()
+		{
+			UInt_64 cw = CHAR_W
+			UInt_64 maxw = 28 * cw
+			UInt_64 ln = Debugger.LocalCount()
+			UInt_64 i = 0
+			While (i < ln)
+			{
+				UInt_64 nw = 2 + TextW(Debugger.LocalName(i))
+				if (nw > maxw)
+					maxw = nw
+				UInt_64 vw = 12 * cw + TextW(Debugger.LocalValue(i)) + 4 * cw
+				if (vw > maxw)
+					maxw = vw
+				++i
+			}
+			if (g_watch_regs == 1)
+			{
+				UInt_64 rw = 22 * cw
+				if (rw > maxw)
+					maxw = rw
+			}
+			Return maxw
+		}
+
+		UInt_64 WatchMaxVScroll()
+		{
+			if (g_watch_rows > g_watch_view_rows)
+				Return g_watch_rows - g_watch_view_rows
+			Return 0
+		}
+
+		UInt_64 WatchMaxHScroll()
+		{
+			if (g_watch_max_w > g_watch_view_w)
+				Return g_watch_max_w - g_watch_view_w
+			Return 0
+		}
+
+		Void ClampWatchScroll()
+		{
+			UInt_64 mv = WatchMaxVScroll()
+			if (g_watch_vscroll > mv)
+				g_watch_vscroll = mv
+			UInt_64 mh = WatchMaxHScroll()
+			if (g_watch_hscroll > mh)
+				g_watch_hscroll = mh
+			Return
+		}
+
+		Void WatchSbVertThumb(UInt_64 trackY0, UInt_64 trackH, UInt_64 *outY, UInt_64 *outH)
+		{
+			UInt_64 rows = g_watch_rows
+			UInt_64 view = g_watch_view_rows
+			UInt_64 maxSy = WatchMaxVScroll()
+			UInt_64 th = trackH
+			if (rows != 0)
+				th = (trackH * view) / rows
+			if (th < SB_MIN_THUMB)
+				th = SB_MIN_THUMB
+			if (th > trackH)
+				th = trackH
+			if (maxSy != 0)
+			{
+				if (th >= trackH)
+					th = trackH - 1
+			}
+			UInt_64 ty = trackY0
+			if (maxSy != 0)
+			{
+				UInt_64 range = trackH - th
+				ty = trackY0 + (range * g_watch_vscroll) / maxSy
+			}
+			*outY = ty
+			*outH = th
+			Return
+		}
+
+		Void WatchSbHorizThumb(UInt_64 trackX0, UInt_64 trackW, UInt_64 *outX, UInt_64 *outW)
+		{
+			UInt_64 cols = g_watch_max_w
+			UInt_64 view = g_watch_view_w
+			UInt_64 maxSx = WatchMaxHScroll()
+			UInt_64 tw = trackW
+			if (cols != 0)
+				tw = (trackW * view) / cols
+			if (tw < SB_MIN_THUMB)
+				tw = SB_MIN_THUMB
+			if (tw > trackW)
+				tw = trackW
+			if (maxSx != 0)
+			{
+				if (tw >= trackW)
+					tw = trackW - 1
+			}
+			UInt_64 tx = trackX0
+			if (maxSx != 0)
+			{
+				UInt_64 range = trackW - tw
+				tx = trackX0 + (range * g_watch_hscroll) / maxSx
+			}
+			*outX = tx
+			*outW = tw
+			Return
+		}
+
+		Void ScrollWatchFromVertThumb(UInt_64 my)
+		{
+			UInt_64 trackY0 = g_watch_list_y0
+			UInt_64 trackH = 1
+			if (g_watch_list_b > g_watch_list_y0)
+				trackH = g_watch_list_b - g_watch_list_y0
+			UInt_64 thy = 0
+			UInt_64 thh = 0
+			WatchSbVertThumb(trackY0, trackH, &thy, &thh)
+			UInt_64 maxSy = WatchMaxVScroll()
+			UInt_64 range = 0
+			if (trackH > thh)
+				range = trackH - thh
+			UInt_64 rel = 0
+			if (my > g_watch_sb_grab + trackY0)
+				rel = my - g_watch_sb_grab - trackY0
+			if (rel > range)
+				rel = range
+			UInt_64 next = 0
+			if (range != 0)
+			{
+				if (maxSy != 0)
+					next = (rel * maxSy) / range
+			}
+			if (next > maxSy)
+				next = maxSy
+			if (next == g_watch_vscroll)
+				Return
+			g_watch_vscroll = next
+			Window.MarkDirty()
+			Return
+		}
+
+		Void ScrollWatchFromHorizThumb(UInt_64 mx)
+		{
+			UInt_64 trackX0 = g_watch_list_x0
+			UInt_64 trackW = 1
+			if (g_watch_list_r > g_watch_list_x0)
+				trackW = g_watch_list_r - g_watch_list_x0
+			UInt_64 thx = 0
+			UInt_64 thw = 0
+			WatchSbHorizThumb(trackX0, trackW, &thx, &thw)
+			UInt_64 maxSx = WatchMaxHScroll()
+			UInt_64 range = 0
+			if (trackW > thw)
+				range = trackW - thw
+			UInt_64 rel = 0
+			if (mx > g_watch_sb_grab + trackX0)
+				rel = mx - g_watch_sb_grab - trackX0
+			if (rel > range)
+				rel = range
+			UInt_64 next = 0
+			if (range != 0)
+			{
+				if (maxSx != 0)
+					next = (rel * maxSx) / range
+			}
+			if (next > maxSx)
+				next = maxSx
+			if (next == g_watch_hscroll)
+				Return
+			g_watch_hscroll = next
+			Window.MarkDirty()
+			Return
+		}
+
+		/* 0=none, 1=vertical, 2=horizontal */
+		UInt_64 HitWatchScrollbar(UInt_64 mx, UInt_64 my)
+		{
+			if (g_watch_sb_v == 0)
+			{
+				if (g_watch_sb_h == 0)
+					Return 0
+			}
+			UInt_64 lr = g_watch_list_r
+			UInt_64 lb = g_watch_list_b
+			UInt_64 sbR = lr
+			if (g_watch_sb_v != 0)
+				sbR = lr + SB_THICK
+			if (g_watch_sb_v != 0)
+			{
+				if (mx >= lr)
+				{
+					if (mx < sbR)
+					{
+						if (my >= g_watch_list_y0)
+						{
+							if (my < lb)
+								Return 1
+						}
+					}
+				}
+			}
+			if (g_watch_sb_h != 0)
+			{
+				if (my >= lb)
+				{
+					if (my < lb + SB_THICK)
+					{
+						if (mx >= g_watch_list_x0)
+						{
+							if (mx < sbR)
+								Return 2
+						}
+					}
+				}
+			}
+			Return 0
+		}
+
+		UInt_64 HitWatchList(UInt_64 mx, UInt_64 my)
+		{
+			if (g_watch_list_r <= g_watch_list_x0)
+				Return 0
+			if (mx < g_watch_list_x0)
+				Return 0
+			if (mx >= g_watch_list_r)
+				Return 0
+			if (my < g_watch_list_y0)
+				Return 0
+			if (my >= g_watch_list_b)
+				Return 0
+			Return 1
+		}
+
+		/* Stack / BP / console scroll — keep helpers ≤6 args (Arctyx ABI). */
+		UInt_64 StackMaxVScroll()
+		{
+			if (g_stack_rows > g_stack_view_rows)
+				Return g_stack_rows - g_stack_view_rows
+			Return 0
+		}
+
+		UInt_64 StackMaxHScroll()
+		{
+			if (g_stack_max_w > g_stack_view_w)
+				Return g_stack_max_w - g_stack_view_w
+			Return 0
+		}
+
+		Void ClampStackScroll()
+		{
+			UInt_64 mv = StackMaxVScroll()
+			if (g_stack_vscroll > mv)
+				g_stack_vscroll = mv
+			UInt_64 mh = StackMaxHScroll()
+			if (g_stack_hscroll > mh)
+				g_stack_hscroll = mh
+			Return
+		}
+
+		Void StackSbVertThumb(UInt_64 trackY0, UInt_64 trackH, UInt_64 *outY, UInt_64 *outH)
+		{
+			UInt_64 rows = g_stack_rows
+			UInt_64 view = g_stack_view_rows
+			UInt_64 maxSy = StackMaxVScroll()
+			UInt_64 th = trackH
+			if (rows != 0)
+				th = (trackH * view) / rows
+			if (th < SB_MIN_THUMB)
+				th = SB_MIN_THUMB
+			if (th > trackH)
+				th = trackH
+			if (maxSy != 0)
+			{
+				if (th >= trackH)
+					th = trackH - 1
+			}
+			UInt_64 ty = trackY0
+			if (maxSy != 0)
+			{
+				UInt_64 range = trackH - th
+				ty = trackY0 + (range * g_stack_vscroll) / maxSy
+			}
+			*outY = ty
+			*outH = th
+			Return
+		}
+
+		Void StackSbHorizThumb(UInt_64 trackX0, UInt_64 trackW, UInt_64 *outX, UInt_64 *outW)
+		{
+			UInt_64 cols = g_stack_max_w
+			UInt_64 view = g_stack_view_w
+			UInt_64 maxSx = StackMaxHScroll()
+			UInt_64 tw = trackW
+			if (cols != 0)
+				tw = (trackW * view) / cols
+			if (tw < SB_MIN_THUMB)
+				tw = SB_MIN_THUMB
+			if (tw > trackW)
+				tw = trackW
+			if (maxSx != 0)
+			{
+				if (tw >= trackW)
+					tw = trackW - 1
+			}
+			UInt_64 tx = trackX0
+			if (maxSx != 0)
+			{
+				UInt_64 range = trackW - tw
+				tx = trackX0 + (range * g_stack_hscroll) / maxSx
+			}
+			*outX = tx
+			*outW = tw
+			Return
+		}
+
+		Void ScrollStackFromVertThumb(UInt_64 my)
+		{
+			UInt_64 trackY0 = g_stack_list_y0
+			UInt_64 trackH = 1
+			if (g_stack_list_b > g_stack_list_y0)
+				trackH = g_stack_list_b - g_stack_list_y0
+			UInt_64 thy = 0
+			UInt_64 thh = 0
+			StackSbVertThumb(trackY0, trackH, &thy, &thh)
+			UInt_64 maxSy = StackMaxVScroll()
+			UInt_64 range = 0
+			if (trackH > thh)
+				range = trackH - thh
+			UInt_64 rel = 0
+			if (my > g_stack_sb_grab + trackY0)
+				rel = my - g_stack_sb_grab - trackY0
+			if (rel > range)
+				rel = range
+			UInt_64 next = 0
+			if (range != 0)
+			{
+				if (maxSy != 0)
+					next = (rel * maxSy) / range
+			}
+			if (next > maxSy)
+				next = maxSy
+			if (next == g_stack_vscroll)
+				Return
+			g_stack_vscroll = next
+			Window.MarkDirty()
+			Return
+		}
+
+		Void ScrollStackFromHorizThumb(UInt_64 mx)
+		{
+			UInt_64 trackX0 = g_stack_list_x0
+			UInt_64 trackW = 1
+			if (g_stack_list_r > g_stack_list_x0)
+				trackW = g_stack_list_r - g_stack_list_x0
+			UInt_64 thx = 0
+			UInt_64 thw = 0
+			StackSbHorizThumb(trackX0, trackW, &thx, &thw)
+			UInt_64 maxSx = StackMaxHScroll()
+			UInt_64 range = 0
+			if (trackW > thw)
+				range = trackW - thw
+			UInt_64 rel = 0
+			if (mx > g_stack_sb_grab + trackX0)
+				rel = mx - g_stack_sb_grab - trackX0
+			if (rel > range)
+				rel = range
+			UInt_64 next = 0
+			if (range != 0)
+			{
+				if (maxSx != 0)
+					next = (rel * maxSx) / range
+			}
+			if (next > maxSx)
+				next = maxSx
+			if (next == g_stack_hscroll)
+				Return
+			g_stack_hscroll = next
+			Window.MarkDirty()
+			Return
+		}
+
+		UInt_64 HitStackScrollbar(UInt_64 mx, UInt_64 my)
+		{
+			if (g_stack_sb_v == 0)
+			{
+				if (g_stack_sb_h == 0)
+					Return 0
+			}
+			UInt_64 lr = g_stack_list_r
+			UInt_64 lb = g_stack_list_b
+			UInt_64 sbR = lr
+			if (g_stack_sb_v != 0)
+				sbR = lr + SB_THICK
+			if (g_stack_sb_v != 0)
+			{
+				if (mx >= lr)
+				{
+					if (mx < sbR)
+					{
+						if (my >= g_stack_list_y0)
+						{
+							if (my < lb)
+								Return 1
+						}
+					}
+				}
+			}
+			if (g_stack_sb_h != 0)
+			{
+				if (my >= lb)
+				{
+					if (my < lb + SB_THICK)
+					{
+						if (mx >= g_stack_list_x0)
+						{
+							if (mx < sbR)
+								Return 2
+						}
+					}
+				}
+			}
+			Return 0
+		}
+
+		UInt_64 HitStackList(UInt_64 mx, UInt_64 my)
+		{
+			if (g_stack_list_r <= g_stack_list_x0)
+				Return 0
+			if (mx < g_stack_list_x0)
+				Return 0
+			if (mx >= g_stack_list_r)
+				Return 0
+			if (my < g_stack_list_y0)
+				Return 0
+			if (my >= g_stack_list_b)
+				Return 0
+			Return 1
+		}
+
+		UInt_64 StackContentRows()
+		{
+			UInt_64 n = Debugger.FrameCount()
+			if (n == 0)
+				n = 1
+			Return n
+		}
+
+		UInt_64 StackContentMaxW()
+		{
+			UInt_64 cw = CHAR_W
+			UInt_64 maxw = 18 * cw
+			UInt_64 fn = Debugger.FrameCount()
+			if (fn == 0)
+			{
+				Char_8 ns[] = "(stop to unwind)"
+				UInt_64 ew = TextW(ns)
+				if (ew > maxw)
+					maxw = ew
+				Return maxw
+			}
+			UInt_64 i = 0
+			While (i < fn)
+			{
+				UInt_64 tw = 2 + TextW(Debugger.FrameLabel(i))
+				if (tw > maxw)
+					maxw = tw
+				++i
+			}
+			Return maxw
+		}
+
+		UInt_64 BpMaxVScroll()
+		{
+			if (g_bp_rows > g_bp_view_rows)
+				Return g_bp_rows - g_bp_view_rows
+			Return 0
+		}
+
+		UInt_64 BpMaxHScroll()
+		{
+			if (g_bp_max_w > g_bp_view_w)
+				Return g_bp_max_w - g_bp_view_w
+			Return 0
+		}
+
+		Void ClampBpScroll()
+		{
+			UInt_64 mv = BpMaxVScroll()
+			if (g_bp_vscroll > mv)
+				g_bp_vscroll = mv
+			UInt_64 mh = BpMaxHScroll()
+			if (g_bp_hscroll > mh)
+				g_bp_hscroll = mh
+			Return
+		}
+
+		Void BpSbVertThumb(UInt_64 trackY0, UInt_64 trackH, UInt_64 *outY, UInt_64 *outH)
+		{
+			UInt_64 rows = g_bp_rows
+			UInt_64 view = g_bp_view_rows
+			UInt_64 maxSy = BpMaxVScroll()
+			UInt_64 th = trackH
+			if (rows != 0)
+				th = (trackH * view) / rows
+			if (th < SB_MIN_THUMB)
+				th = SB_MIN_THUMB
+			if (th > trackH)
+				th = trackH
+			if (maxSy != 0)
+			{
+				if (th >= trackH)
+					th = trackH - 1
+			}
+			UInt_64 ty = trackY0
+			if (maxSy != 0)
+			{
+				UInt_64 range = trackH - th
+				ty = trackY0 + (range * g_bp_vscroll) / maxSy
+			}
+			*outY = ty
+			*outH = th
+			Return
+		}
+
+		Void BpSbHorizThumb(UInt_64 trackX0, UInt_64 trackW, UInt_64 *outX, UInt_64 *outW)
+		{
+			UInt_64 cols = g_bp_max_w
+			UInt_64 view = g_bp_view_w
+			UInt_64 maxSx = BpMaxHScroll()
+			UInt_64 tw = trackW
+			if (cols != 0)
+				tw = (trackW * view) / cols
+			if (tw < SB_MIN_THUMB)
+				tw = SB_MIN_THUMB
+			if (tw > trackW)
+				tw = trackW
+			if (maxSx != 0)
+			{
+				if (tw >= trackW)
+					tw = trackW - 1
+			}
+			UInt_64 tx = trackX0
+			if (maxSx != 0)
+			{
+				UInt_64 range = trackW - tw
+				tx = trackX0 + (range * g_bp_hscroll) / maxSx
+			}
+			*outX = tx
+			*outW = tw
+			Return
+		}
+
+		Void ScrollBpFromVertThumb(UInt_64 my)
+		{
+			UInt_64 trackY0 = g_bp_list_y0
+			UInt_64 trackH = 1
+			if (g_bp_list_b > g_bp_list_y0)
+				trackH = g_bp_list_b - g_bp_list_y0
+			UInt_64 thy = 0
+			UInt_64 thh = 0
+			BpSbVertThumb(trackY0, trackH, &thy, &thh)
+			UInt_64 maxSy = BpMaxVScroll()
+			UInt_64 range = 0
+			if (trackH > thh)
+				range = trackH - thh
+			UInt_64 rel = 0
+			if (my > g_bp_sb_grab + trackY0)
+				rel = my - g_bp_sb_grab - trackY0
+			if (rel > range)
+				rel = range
+			UInt_64 next = 0
+			if (range != 0)
+			{
+				if (maxSy != 0)
+					next = (rel * maxSy) / range
+			}
+			if (next > maxSy)
+				next = maxSy
+			if (next == g_bp_vscroll)
+				Return
+			g_bp_vscroll = next
+			Window.MarkDirty()
+			Return
+		}
+
+		Void ScrollBpFromHorizThumb(UInt_64 mx)
+		{
+			UInt_64 trackX0 = g_bp_list_x0
+			UInt_64 trackW = 1
+			if (g_bp_list_r > g_bp_list_x0)
+				trackW = g_bp_list_r - g_bp_list_x0
+			UInt_64 thx = 0
+			UInt_64 thw = 0
+			BpSbHorizThumb(trackX0, trackW, &thx, &thw)
+			UInt_64 maxSx = BpMaxHScroll()
+			UInt_64 range = 0
+			if (trackW > thw)
+				range = trackW - thw
+			UInt_64 rel = 0
+			if (mx > g_bp_sb_grab + trackX0)
+				rel = mx - g_bp_sb_grab - trackX0
+			if (rel > range)
+				rel = range
+			UInt_64 next = 0
+			if (range != 0)
+			{
+				if (maxSx != 0)
+					next = (rel * maxSx) / range
+			}
+			if (next > maxSx)
+				next = maxSx
+			if (next == g_bp_hscroll)
+				Return
+			g_bp_hscroll = next
+			Window.MarkDirty()
+			Return
+		}
+
+		UInt_64 HitBpScrollbar(UInt_64 mx, UInt_64 my)
+		{
+			if (g_bp_sb_v == 0)
+			{
+				if (g_bp_sb_h == 0)
+					Return 0
+			}
+			UInt_64 lr = g_bp_list_r
+			UInt_64 lb = g_bp_list_b
+			UInt_64 sbR = lr
+			if (g_bp_sb_v != 0)
+				sbR = lr + SB_THICK
+			if (g_bp_sb_v != 0)
+			{
+				if (mx >= lr)
+				{
+					if (mx < sbR)
+					{
+						if (my >= g_bp_list_y0)
+						{
+							if (my < lb)
+								Return 1
+						}
+					}
+				}
+			}
+			if (g_bp_sb_h != 0)
+			{
+				if (my >= lb)
+				{
+					if (my < lb + SB_THICK)
+					{
+						if (mx >= g_bp_list_x0)
+						{
+							if (mx < sbR)
+								Return 2
+						}
+					}
+				}
+			}
+			Return 0
+		}
+
+		UInt_64 HitBpList(UInt_64 mx, UInt_64 my)
+		{
+			if (g_bp_list_r <= g_bp_list_x0)
+				Return 0
+			if (mx < g_bp_list_x0)
+				Return 0
+			if (mx >= g_bp_list_r)
+				Return 0
+			if (my < g_bp_list_y0)
+				Return 0
+			if (my >= g_bp_list_b)
+				Return 0
+			Return 1
+		}
+
+		UInt_64 BpContentRows()
+		{
+			UInt_64 n = Breakpoints.Count()
+			if (n == 0)
+				n = 1
+			Return n
+		}
+
+		UInt_64 BpContentMaxW()
+		{
+			UInt_64 cw = CHAR_W
+			UInt_64 maxw = 16 * cw
+			UInt_64 bpn = Breakpoints.Count()
+			if (bpn == 0)
+			{
+				Char_8 none[] = "click gutter to set"
+				UInt_64 ew = TextW(none)
+				if (ew > maxw)
+					maxw = ew
+				Return maxw
+			}
+			UInt_64 i = 0
+			While (i < bpn)
+			{
+				Char_8 *bp = Breakpoints.PathAt(i)
+				Char_8 *bn = PathBase(bp)
+				UInt_64 tw = cw + TextW(bn) + 8 * cw
+				if (tw > maxw)
+					maxw = tw
+				++i
+			}
+			Return maxw
+		}
+
+		UInt_64 ConMaxVScroll()
+		{
+			if (g_con_rows > g_con_view_rows)
+				Return g_con_rows - g_con_view_rows
+			Return 0
+		}
+
+		UInt_64 ConMaxHScroll()
+		{
+			if (g_con_max_w > g_con_view_w)
+				Return g_con_max_w - g_con_view_w
+			Return 0
+		}
+
+		Void ClampConScroll()
+		{
+			UInt_64 mv = ConMaxVScroll()
+			if (g_con_vscroll > mv)
+				g_con_vscroll = mv
+			UInt_64 mh = ConMaxHScroll()
+			if (g_con_hscroll > mh)
+				g_con_hscroll = mh
+			Return
+		}
+
+		Void ConUpdateFollow()
+		{
+			UInt_64 mv = ConMaxVScroll()
+			if (g_con_vscroll >= mv)
+				g_con_follow = 1
+			else
+				g_con_follow = 0
+			Return
+		}
+
+		Void ConApplyFollow()
+		{
+			if (g_con_follow != 0)
+				g_con_vscroll = ConMaxVScroll()
+			Return
+		}
+
+		Void ConSbVertThumb(UInt_64 trackY0, UInt_64 trackH, UInt_64 *outY, UInt_64 *outH)
+		{
+			UInt_64 rows = g_con_rows
+			UInt_64 view = g_con_view_rows
+			UInt_64 maxSy = ConMaxVScroll()
+			UInt_64 th = trackH
+			if (rows != 0)
+				th = (trackH * view) / rows
+			if (th < SB_MIN_THUMB)
+				th = SB_MIN_THUMB
+			if (th > trackH)
+				th = trackH
+			if (maxSy != 0)
+			{
+				if (th >= trackH)
+					th = trackH - 1
+			}
+			UInt_64 ty = trackY0
+			if (maxSy != 0)
+			{
+				UInt_64 range = trackH - th
+				ty = trackY0 + (range * g_con_vscroll) / maxSy
+			}
+			*outY = ty
+			*outH = th
+			Return
+		}
+
+		Void ConSbHorizThumb(UInt_64 trackX0, UInt_64 trackW, UInt_64 *outX, UInt_64 *outW)
+		{
+			UInt_64 cols = g_con_max_w
+			UInt_64 view = g_con_view_w
+			UInt_64 maxSx = ConMaxHScroll()
+			UInt_64 tw = trackW
+			if (cols != 0)
+				tw = (trackW * view) / cols
+			if (tw < SB_MIN_THUMB)
+				tw = SB_MIN_THUMB
+			if (tw > trackW)
+				tw = trackW
+			if (maxSx != 0)
+			{
+				if (tw >= trackW)
+					tw = trackW - 1
+			}
+			UInt_64 tx = trackX0
+			if (maxSx != 0)
+			{
+				UInt_64 range = trackW - tw
+				tx = trackX0 + (range * g_con_hscroll) / maxSx
+			}
+			*outX = tx
+			*outW = tw
+			Return
+		}
+
+		Void ScrollConFromVertThumb(UInt_64 my)
+		{
+			UInt_64 trackY0 = g_con_list_y0
+			UInt_64 trackH = 1
+			if (g_con_list_b > g_con_list_y0)
+				trackH = g_con_list_b - g_con_list_y0
+			UInt_64 thy = 0
+			UInt_64 thh = 0
+			ConSbVertThumb(trackY0, trackH, &thy, &thh)
+			UInt_64 maxSy = ConMaxVScroll()
+			UInt_64 range = 0
+			if (trackH > thh)
+				range = trackH - thh
+			UInt_64 rel = 0
+			if (my > g_con_sb_grab + trackY0)
+				rel = my - g_con_sb_grab - trackY0
+			if (rel > range)
+				rel = range
+			UInt_64 next = 0
+			if (range != 0)
+			{
+				if (maxSy != 0)
+					next = (rel * maxSy) / range
+			}
+			if (next > maxSy)
+				next = maxSy
+			if (next == g_con_vscroll)
+				Return
+			g_con_vscroll = next
+			ConUpdateFollow()
+			Window.MarkDirty()
+			Return
+		}
+
+		Void ScrollConFromHorizThumb(UInt_64 mx)
+		{
+			UInt_64 trackX0 = g_con_list_x0
+			UInt_64 trackW = 1
+			if (g_con_list_r > g_con_list_x0)
+				trackW = g_con_list_r - g_con_list_x0
+			UInt_64 thx = 0
+			UInt_64 thw = 0
+			ConSbHorizThumb(trackX0, trackW, &thx, &thw)
+			UInt_64 maxSx = ConMaxHScroll()
+			UInt_64 range = 0
+			if (trackW > thw)
+				range = trackW - thw
+			UInt_64 rel = 0
+			if (mx > g_con_sb_grab + trackX0)
+				rel = mx - g_con_sb_grab - trackX0
+			if (rel > range)
+				rel = range
+			UInt_64 next = 0
+			if (range != 0)
+			{
+				if (maxSx != 0)
+					next = (rel * maxSx) / range
+			}
+			if (next > maxSx)
+				next = maxSx
+			if (next == g_con_hscroll)
+				Return
+			g_con_hscroll = next
+			Window.MarkDirty()
+			Return
+		}
+
+		UInt_64 HitConScrollbar(UInt_64 mx, UInt_64 my)
+		{
+			if (g_con_sb_v == 0)
+			{
+				if (g_con_sb_h == 0)
+					Return 0
+			}
+			UInt_64 lr = g_con_list_r
+			UInt_64 lb = g_con_list_b
+			UInt_64 sbR = lr
+			if (g_con_sb_v != 0)
+				sbR = lr + SB_THICK
+			if (g_con_sb_v != 0)
+			{
+				if (mx >= lr)
+				{
+					if (mx < sbR)
+					{
+						if (my >= g_con_list_y0)
+						{
+							if (my < lb)
+								Return 1
+						}
+					}
+				}
+			}
+			if (g_con_sb_h != 0)
+			{
+				if (my >= lb)
+				{
+					if (my < lb + SB_THICK)
+					{
+						if (mx >= g_con_list_x0)
+						{
+							if (mx < sbR)
+								Return 2
+						}
+					}
+				}
+			}
+			Return 0
+		}
+
+		UInt_64 HitConList(UInt_64 mx, UInt_64 my)
+		{
+			if (g_con_list_r <= g_con_list_x0)
+				Return 0
+			if (mx < g_con_list_x0)
+				Return 0
+			if (mx >= g_con_list_r)
+				Return 0
+			if (my < g_con_list_y0)
+				Return 0
+			if (my >= g_con_list_b)
+				Return 0
+			Return 1
+		}
+
+		UInt_64 ConContentRows()
+		{
+			UInt_64 n = 0
+			if (g_bot_tab == 1)
+				n = BuildLog.LineCount()
+			else
+				n = OutLog.LineCount()
+			if (n == 0)
+				n = 1
+			Return n
+		}
+
+		UInt_64 ConContentMaxW()
+		{
+			UInt_64 cw = CHAR_W
+			UInt_64 cols = 0
+			UInt_64 len = 0
+			if (g_bot_tab == 1)
+			{
+				cols = BuildLog.MaxCols()
+				len = BuildLog.Len()
+			}
+			else
+			{
+				cols = OutLog.MaxCols()
+				len = OutLog.Len()
+			}
+			if (cols == 0)
+				cols = 1
+			UInt_64 maxw = PAD + cols * cw
+			Char_8 empty[] = "(no output yet)"
+			UInt_64 ew = PAD + TextW(empty)
+			if (len == 0)
+			{
+				if (ew > maxw)
+					maxw = ew
+			}
+			Return maxw
 		}
 
 		/* Fill nm[5] and return register index for display row ri (0..17). */
@@ -2592,11 +3709,29 @@ Namespace ehs
 			g_dbg_regs_ck_y0 = 0
 			g_dbg_regs_ck_w = 0
 			g_dbg_regs_ck_h = 0
+			g_watch_sb_v = 0
+			g_watch_sb_h = 0
+			g_watch_list_x0 = 0
+			g_watch_list_y0 = 0
+			g_watch_list_r = 0
+			g_watch_list_b = 0
+			g_stack_sb_v = 0
+			g_stack_sb_h = 0
+			g_stack_list_x0 = 0
+			g_stack_list_y0 = 0
+			g_stack_list_r = 0
+			g_stack_list_b = 0
+			g_bp_sb_v = 0
+			g_bp_sb_h = 0
+			g_bp_list_x0 = 0
+			g_bp_list_y0 = 0
+			g_bp_list_r = 0
+			g_bp_list_b = 0
 			g_dbg_content_y0 = y0
 			g_dbg_content_y1 = y1
 			if (g_dbg_vis == 0)
 				Return
-			if (g_bot_tab != 1)
+			if (g_bot_tab != 2)
 				Return
 			if (y1 <= y0)
 				Return
@@ -2698,16 +3833,11 @@ Namespace ehs
 			{
 				UInt_64 bx = g_dbg_btn_x0 + i * (ibw + bgap)
 				UInt_64 by = g_dbg_btn_y0
-				UInt_64 face = COL_BTN
-				if (g_dbg_hit == i + 1)
-				{
-					if (Window.MouseButtons() != 0)
-						face = COL_ACCENT
-					else
-						face = COL_DD_HOVER
-				}
+				UInt_64 id = i + 1
+				UInt_64 face = DbgToolFace(id)
 				Draw.FillRect(bx, by, ibw, bh, face)
-				DrawDbgBtnIcon(i + 1, bx, by, ibw, bh, COL_WHITE)
+				/* Dark glyphs on saturated faces (white was invisible on green/gold). */
+				DrawDbgBtnIcon(id, bx, by, ibw, bh, COL_BG)
 				++i
 			}
 			ly = ly + bh + 6
@@ -2736,37 +3866,153 @@ Namespace ehs
 			Char_8 secs[] = "STACK"
 			Draw.DrawText(stackX, lyS, secs)
 			lyS = lyS + LINE_H
-			g_dbg_fr_x0 = stackX
-			g_dbg_fr_w = stackW
-			g_dbg_fr_y0 = lyS
+			UInt_64 stackListX0 = stackX
+			UInt_64 stackListY0 = lyS
+			UInt_64 stackFullR = stackX + stackW
+			UInt_64 stackFullB = bot
+			g_stack_rows = StackContentRows()
+			g_stack_max_w = StackContentMaxW()
+			UInt_64 stackListR = stackFullR
+			UInt_64 stackListB = stackFullB
+			g_stack_sb_v = 0
+			g_stack_sb_h = 0
+			UInt_64 spass = 0
+			While (spass < 3)
+			{
+				UInt_64 viewW = 1
+				if (stackListR > stackListX0)
+					viewW = stackListR - stackListX0
+				UInt_64 viewH = 1
+				if (stackListB > stackListY0)
+					viewH = stackListB - stackListY0
+				UInt_64 nv = 0
+				UInt_64 nh = 0
+				if (g_stack_rows * LINE_H > viewH)
+					nv = 1
+				if (g_stack_max_w > viewW)
+					nh = 1
+				UInt_64 nextR = stackFullR
+				UInt_64 nextB = stackFullB
+				if (nv != 0)
+				{
+					if (nextR > stackListX0 + SB_THICK)
+						nextR = nextR - SB_THICK
+				}
+				if (nh != 0)
+				{
+					if (nextB > stackListY0 + SB_THICK)
+						nextB = nextB - SB_THICK
+				}
+				if (nv == g_stack_sb_v)
+				{
+					if (nh == g_stack_sb_h)
+					{
+						if (nextR == stackListR)
+						{
+							if (nextB == stackListB)
+								Break
+						}
+					}
+				}
+				g_stack_sb_v = nv
+				g_stack_sb_h = nh
+				stackListR = nextR
+				stackListB = nextB
+				++spass
+			}
+			g_stack_list_x0 = stackListX0
+			g_stack_list_y0 = stackListY0
+			g_stack_list_r = stackListR
+			g_stack_list_b = stackListB
+			g_stack_view_w = 1
+			if (stackListR > stackListX0)
+				g_stack_view_w = stackListR - stackListX0
+			g_stack_view_rows = 1
+			if (stackListB > stackListY0)
+				g_stack_view_rows = (stackListB - stackListY0) / LINE_H
+			if (g_stack_view_rows == 0)
+				g_stack_view_rows = 1
+			ClampStackScroll()
+			g_dbg_fr_x0 = stackListX0
+			g_dbg_fr_w = g_stack_view_w
+			g_dbg_fr_y0 = stackListY0
 			g_dbg_fr_h = LINE_H
 			g_dbg_fr_vis = 0
 			UInt_64 fn = Debugger.FrameCount()
-			if (fn == 0)
+			Draw.SetClip(stackListX0, stackListY0, stackListR, stackListB)
+			UInt_64 srow = g_stack_vscroll
+			UInt_64 sdrawn = 0
+			While (sdrawn < g_stack_view_rows)
 			{
-				Char_8 ns[] = "(stop to unwind)"
-				Draw.SetBrush(COL_MUTED)
-				Draw.DrawText(stackX, lyS, ns)
-			}
-			else
-			{
-				UInt_64 fi = 0
-				While (fi < fn)
+				if (srow >= g_stack_rows)
+					Break
+				UInt_64 sry = stackListY0 + sdrawn * LINE_H
+				UInt_64 stextX = stackListX0 + 2
+				if (stextX >= g_stack_hscroll)
+					stextX = stextX - g_stack_hscroll
+				else
+					stextX = 0
+				if (fn == 0)
 				{
-					if (lyS + LINE_H > bot)
-						Break
+					if (srow == 0)
+					{
+						Char_8 ns[] = "(stop to unwind)"
+						Draw.SetBrush(COL_MUTED)
+						Draw.DrawText(stextX, sry, ns)
+					}
+				}
+				else
+				{
+					UInt_64 fi = srow
 					UInt_64 face = COL_CONSOLE
 					if (Debugger.FrameSel() == fi)
 						face = COL_BTN
 					elif (g_dbg_hit == 200 + fi)
 						face = COL_DD_HOVER
-					Draw.FillRect(stackX, lyS, stackW, LINE_H, face)
+					Draw.FillRect(stackListX0, sry, g_stack_view_w, LINE_H, face)
 					Draw.SetBrush(COL_TEXT)
-					Draw.DrawText(stackX + 2, lyS, Debugger.FrameLabel(fi))
-					lyS = lyS + LINE_H
+					Draw.DrawText(stextX, sry, Debugger.FrameLabel(fi))
 					g_dbg_fr_vis = g_dbg_fr_vis + 1
-					++fi
 				}
+				++sdrawn
+				++srow
+			}
+			Draw.ClearClip()
+			UInt_64 sinset = 2
+			if (g_stack_sb_v != 0)
+			{
+				UInt_64 trackH = 1
+				if (stackListB > stackListY0)
+					trackH = stackListB - stackListY0
+				Draw.FillRect(stackListR, stackListY0, SB_THICK, trackH, COL_SB_TRACK)
+				UInt_64 thy = 0
+				UInt_64 thh = 0
+				StackSbVertThumb(stackListY0, trackH, &thy, &thh)
+				UInt_64 thumb = COL_SB_THUMB
+				if (g_stack_sb_drag == 1)
+					thumb = COL_SB_THUMB_HI
+				Draw.FillRect(stackListR + sinset, thy, SB_THICK - sinset * 2, thh, thumb)
+			}
+			if (g_stack_sb_h != 0)
+			{
+				UInt_64 trackW = 1
+				if (stackListR > stackListX0)
+					trackW = stackListR - stackListX0
+				if (g_stack_sb_v != 0)
+					trackW = trackW + SB_THICK
+				Draw.FillRect(stackListX0, stackListB, trackW, SB_THICK, COL_SB_TRACK)
+				UInt_64 thx = 0
+				UInt_64 thw = 0
+				StackSbHorizThumb(stackListX0, stackListR - stackListX0, &thx, &thw)
+				UInt_64 thumbH = COL_SB_THUMB
+				if (g_stack_sb_drag == 2)
+					thumbH = COL_SB_THUMB_HI
+				Draw.FillRect(thx, stackListB + sinset, thw, SB_THICK - sinset * 2, thumbH)
+			}
+			if (g_stack_sb_v != 0)
+			{
+				if (g_stack_sb_h != 0)
+					Draw.FillRect(stackListR, stackListB, SB_THICK, SB_THICK, COL_SB_CORNER)
 			}
 
 			/* Watchlist: identifier + optional registers (Regs checkbox). */
@@ -2858,82 +4104,189 @@ Namespace ehs
 			Char_8 addlab[] = "Add"
 			Draw.DrawText(g_dbg_watch_add_x0 + 2, TextY(lyL, inH), addlab)
 			lyL = lyL + inH + 2
-			g_dbg_watch_x0 = locX
-			g_dbg_watch_w = locW
-			g_dbg_watch_y0 = lyL
+			/* Watch list viewport + optional scrollbars (hidden when unused). */
+			UInt_64 listX0 = locX
+			UInt_64 listY0 = lyL
+			UInt_64 listR = locX + locW
+			UInt_64 listB = bot
+			g_watch_rows = WatchContentRows()
+			g_watch_max_w = WatchContentMaxW()
+			g_watch_sb_v = 0
+			g_watch_sb_h = 0
+			UInt_64 pass = 0
+			While (pass < 3)
+			{
+				UInt_64 viewW = 1
+				if (listR > listX0)
+					viewW = listR - listX0
+				UInt_64 viewH = 1
+				if (listB > listY0)
+					viewH = listB - listY0
+				UInt_64 nv = 0
+				UInt_64 nh = 0
+				if (g_watch_rows * LINE_H > viewH)
+					nv = 1
+				if (g_watch_max_w > viewW)
+					nh = 1
+				UInt_64 nextR = locX + locW
+				UInt_64 nextB = bot
+				if (nv != 0)
+				{
+					if (nextR > listX0 + SB_THICK)
+						nextR = nextR - SB_THICK
+				}
+				if (nh != 0)
+				{
+					if (nextB > listY0 + SB_THICK)
+						nextB = nextB - SB_THICK
+				}
+				if (nv == g_watch_sb_v)
+				{
+					if (nh == g_watch_sb_h)
+					{
+						if (nextR == listR)
+						{
+							if (nextB == listB)
+								Break
+						}
+					}
+				}
+				g_watch_sb_v = nv
+				g_watch_sb_h = nh
+				listR = nextR
+				listB = nextB
+				++pass
+			}
+			g_watch_list_x0 = listX0
+			g_watch_list_y0 = listY0
+			g_watch_list_r = listR
+			g_watch_list_b = listB
+			g_watch_view_w = 1
+			if (listR > listX0)
+				g_watch_view_w = listR - listX0
+			g_watch_view_rows = 1
+			if (listB > listY0)
+				g_watch_view_rows = (listB - listY0) / LINE_H
+			if (g_watch_view_rows == 0)
+				g_watch_view_rows = 1
+			ClampWatchScroll()
+			g_dbg_watch_x0 = listX0
+			g_dbg_watch_w = g_watch_view_w
+			g_dbg_watch_y0 = listY0
 			g_dbg_watch_h = LINE_H
 			g_dbg_watch_vis = 0
 			UInt_64 ln = Debugger.LocalCount()
-			UInt_64 showed = 0
-			if (ln == 0)
+			Draw.SetClip(listX0, listY0, listR, listB)
+			UInt_64 row = g_watch_vscroll
+			UInt_64 drawn = 0
+			While (drawn < g_watch_view_rows)
 			{
-				if (g_watch_regs != 1)
+				if (row >= g_watch_rows)
+					Break
+				UInt_64 ry = listY0 + drawn * LINE_H
+				UInt_64 textX = listX0 + 2
+				if (textX >= g_watch_hscroll)
+					textX = textX - g_watch_hscroll
+				else
+					textX = 0
+				UInt_64 valX = listX0 + 12 * cw
+				if (valX >= g_watch_hscroll)
+					valX = valX - g_watch_hscroll
+				else
+					valX = 0
+				if (row < ln)
 				{
-					Char_8 nl[] = "(no watches)"
-					Draw.SetBrush(COL_MUTED)
-					Draw.DrawText(locX, lyL, nl)
-					showed = 1
-				}
-			}
-			else
-			{
-				UInt_64 li = 0
-				While (li < ln)
-				{
-					if (lyL + LINE_H > bot)
-						Break
+					UInt_64 li = row
 					UInt_64 face = COL_CONSOLE
 					if (g_dbg_hit == 300 + li)
 						face = COL_DD_HOVER
-					Draw.FillRect(locX, lyL, locW, LINE_H, face)
+					Draw.FillRect(listX0, ry, g_watch_view_w, LINE_H, face)
 					Draw.SetBrush(COL_MUTED)
 					if (Debugger.LocalIsParam(li) != 0)
 						Draw.SetBrush(COL_ACCENT)
 					if (Debugger.LocalIsManual(li) != 0)
 						Draw.SetBrush(COL_DBG_MARK)
-					Draw.DrawText(locX + 2, lyL, Debugger.LocalName(li))
+					Draw.DrawText(textX, ry, Debugger.LocalName(li))
 					Draw.SetBrush(COL_TEXT)
-					Draw.DrawText(locX + 12 * cw, lyL, Debugger.LocalValue(li))
+					Draw.DrawText(valX, ry, Debugger.LocalValue(li))
 					if (Debugger.LocalIsManual(li) != 0)
 					{
 						Draw.SetBrush(COL_CLOSE)
 						Char_8 xx[] = "x"
-						Draw.DrawText(locX + locW - 2 * cw, lyL, xx)
+						Draw.DrawText(listX0 + g_watch_view_w - 2 * cw, ry, xx)
 					}
-					lyL = lyL + LINE_H
 					g_dbg_watch_vis = g_dbg_watch_vis + 1
-					showed = 1
-					++li
 				}
+				elif (g_watch_regs == 1)
+				{
+					UInt_64 after = row - ln
+					if (Debugger.HaveRegs() != 0)
+					{
+						if (after < 18)
+						{
+							Char_8 nm[5]
+							UInt_64 idx = DbgRegAt(after, nm)
+							DrawDbgReg(textX, ry, nm, Debugger.Reg(idx))
+						}
+					}
+					elif (after == 0)
+					{
+						Char_8 nr[] = "(paused target only)"
+						Draw.SetBrush(COL_MUTED)
+						Draw.DrawText(textX, ry, nr)
+					}
+				}
+				elif (ln == 0)
+				{
+					if (row == 0)
+					{
+						Char_8 nl[] = "(no watches)"
+						Draw.SetBrush(COL_MUTED)
+						Draw.DrawText(textX, ry, nl)
+					}
+				}
+				++drawn
+				++row
 			}
-			/* Optional registers appended under watches (not pin targets). */
-			if (g_watch_regs == 1)
+			Draw.ClearClip()
+			/* Scrollbars — only when needed. */
+			UInt_64 inset = 2
+			if (g_watch_sb_v != 0)
 			{
-				if (Debugger.HaveRegs() != 0)
-				{
-					if (showed != 0)
-					{
-						if (lyL + 2 < bot)
-							lyL = lyL + 2
-					}
-					UInt_64 ri = 0
-					While (ri < 18)
-					{
-						if (lyL + LINE_H > bot)
-							Break
-						Char_8 nm[5]
-						UInt_64 idx = DbgRegAt(ri, nm)
-						DrawDbgReg(locX + 2, lyL, nm, Debugger.Reg(idx))
-						lyL = lyL + LINE_H
-						++ri
-					}
-				}
-				else
-				{
-					Char_8 nr[] = "(paused target only)"
-					Draw.SetBrush(COL_MUTED)
-					Draw.DrawText(locX, lyL, nr)
-				}
+				UInt_64 trackY0 = listY0
+				UInt_64 trackH = 1
+				if (listB > listY0)
+					trackH = listB - listY0
+				Draw.FillRect(listR, listY0, SB_THICK, trackH, COL_SB_TRACK)
+				UInt_64 thy = 0
+				UInt_64 thh = 0
+				WatchSbVertThumb(trackY0, trackH, &thy, &thh)
+				UInt_64 thumb = COL_SB_THUMB
+				if (g_watch_sb_drag == 1)
+					thumb = COL_SB_THUMB_HI
+				Draw.FillRect(listR + inset, thy, SB_THICK - inset * 2, thh, thumb)
+			}
+			if (g_watch_sb_h != 0)
+			{
+				UInt_64 trackX0 = listX0
+				UInt_64 trackW = 1
+				if (listR > listX0)
+					trackW = listR - listX0
+				if (g_watch_sb_v != 0)
+					trackW = trackW + SB_THICK
+				Draw.FillRect(listX0, listB, trackW, SB_THICK, COL_SB_TRACK)
+				UInt_64 thx = 0
+				UInt_64 thw = 0
+				WatchSbHorizThumb(listX0, listR - listX0, &thx, &thw)
+				UInt_64 thumbH = COL_SB_THUMB
+				if (g_watch_sb_drag == 2)
+					thumbH = COL_SB_THUMB_HI
+				Draw.FillRect(thx, listB + inset, thw, SB_THICK - inset * 2, thumbH)
+			}
+			if (g_watch_sb_v != 0)
+			{
+				if (g_watch_sb_h != 0)
+					Draw.FillRect(listR, listB, SB_THICK, SB_THICK, COL_SB_CORNER)
 			}
 
 			/* Breakpoints */
@@ -2980,24 +4333,108 @@ Namespace ehs
 			Draw.SetBrush(COL_WHITE)
 			Draw.DrawText(g_dbg_clr_x0 + 2, TextY(g_dbg_clr_y0, clrH), g_dbg_clr)
 			lyR = lyR + clrH + 2
-			g_dbg_bp_x0 = rightX
-			g_dbg_bp_w = bpW
-			g_dbg_bp_y0 = lyR
+			UInt_64 bpListX0 = rightX
+			UInt_64 bpListY0 = lyR
+			UInt_64 bpFullR = rightX + bpW
+			UInt_64 bpFullB = bot
+			g_bp_rows = BpContentRows()
+			g_bp_max_w = BpContentMaxW()
+			UInt_64 bpListR = bpFullR
+			UInt_64 bpListB = bpFullB
+			g_bp_sb_v = 0
+			g_bp_sb_h = 0
+			UInt_64 bpass = 0
+			While (bpass < 3)
+			{
+				UInt_64 viewW = 1
+				if (bpListR > bpListX0)
+					viewW = bpListR - bpListX0
+				UInt_64 viewH = 1
+				if (bpListB > bpListY0)
+					viewH = bpListB - bpListY0
+				UInt_64 nv = 0
+				UInt_64 nh = 0
+				if (g_bp_rows * LINE_H > viewH)
+					nv = 1
+				if (g_bp_max_w > viewW)
+					nh = 1
+				UInt_64 nextR = bpFullR
+				UInt_64 nextB = bpFullB
+				if (nv != 0)
+				{
+					if (nextR > bpListX0 + SB_THICK)
+						nextR = nextR - SB_THICK
+				}
+				if (nh != 0)
+				{
+					if (nextB > bpListY0 + SB_THICK)
+						nextB = nextB - SB_THICK
+				}
+				if (nv == g_bp_sb_v)
+				{
+					if (nh == g_bp_sb_h)
+					{
+						if (nextR == bpListR)
+						{
+							if (nextB == bpListB)
+								Break
+						}
+					}
+				}
+				g_bp_sb_v = nv
+				g_bp_sb_h = nh
+				bpListR = nextR
+				bpListB = nextB
+				++bpass
+			}
+			g_bp_list_x0 = bpListX0
+			g_bp_list_y0 = bpListY0
+			g_bp_list_r = bpListR
+			g_bp_list_b = bpListB
+			g_bp_view_w = 1
+			if (bpListR > bpListX0)
+				g_bp_view_w = bpListR - bpListX0
+			g_bp_view_rows = 1
+			if (bpListB > bpListY0)
+				g_bp_view_rows = (bpListB - bpListY0) / LINE_H
+			if (g_bp_view_rows == 0)
+				g_bp_view_rows = 1
+			ClampBpScroll()
+			g_dbg_bp_x0 = bpListX0
+			g_dbg_bp_w = g_bp_view_w
+			g_dbg_bp_y0 = bpListY0
 			g_dbg_bp_h = LINE_H
 			g_dbg_bp_vis = 0
-			if (bpn == 0)
+			Draw.SetClip(bpListX0, bpListY0, bpListR, bpListB)
+			UInt_64 brow = g_bp_vscroll
+			UInt_64 bdrawn = 0
+			While (bdrawn < g_bp_view_rows)
 			{
-				Char_8 none[] = "click gutter to set"
-				Draw.SetBrush(COL_MUTED)
-				Draw.DrawText(rightX, lyR, none)
-			}
-			else
-			{
-				UInt_64 bi = 0
-				While (bi < bpn)
+				if (brow >= g_bp_rows)
+					Break
+				UInt_64 bry = bpListY0 + bdrawn * LINE_H
+				UInt_64 btextX = bpListX0 + cw
+				if (btextX >= g_bp_hscroll)
+					btextX = btextX - g_bp_hscroll
+				else
+					btextX = 0
+				UInt_64 bmarkX = bpListX0
+				if (bmarkX >= g_bp_hscroll)
+					bmarkX = bmarkX - g_bp_hscroll
+				else
+					bmarkX = 0
+				if (bpn == 0)
 				{
-					if (lyR + LINE_H > bot)
-						Break
+					if (brow == 0)
+					{
+						Char_8 none[] = "click gutter to set"
+						Draw.SetBrush(COL_MUTED)
+						Draw.DrawText(btextX, bry, none)
+					}
+				}
+				else
+				{
+					UInt_64 bi = brow
 					Char_8 *bp = Breakpoints.PathAt(bi)
 					UInt_64 bln = Breakpoints.LineAt(bi)
 					UInt_64 face = COL_CONSOLE
@@ -3006,11 +4443,11 @@ Namespace ehs
 						face = COL_BTN
 					elif (g_dbg_hit == 100 + bi)
 						face = COL_DD_HOVER
-					Draw.FillRect(rightX, lyR, bpW, LINE_H, face)
+					Draw.FillRect(bpListX0, bry, g_bp_view_w, LINE_H, face)
 					UInt_64 mark = COL_BP
 					if (hitBp == bi)
 						mark = COL_ACCENT
-					Draw.FillRect(rightX, lyR + 4, 4, LINE_H - 8, mark)
+					Draw.FillRect(bmarkX, bry + 4, 4, LINE_H - 8, mark)
 					Char_8 rowbuf[48]
 					Char_8 *bn = PathBase(bp)
 					UInt_64 rj = 0
@@ -3029,11 +4466,48 @@ Namespace ehs
 						rowbuf[rj] = 0
 					FmtU64At(rowbuf, rj, bln, 48)
 					Draw.SetBrush(COL_TEXT)
-					Draw.DrawText(rightX + cw, lyR, rowbuf)
-					lyR = lyR + LINE_H
+					Draw.DrawText(btextX, bry, rowbuf)
 					g_dbg_bp_vis = g_dbg_bp_vis + 1
-					++bi
 				}
+				++bdrawn
+				++brow
+			}
+			Draw.ClearClip()
+			UInt_64 binset = 2
+			if (g_bp_sb_v != 0)
+			{
+				UInt_64 trackH = 1
+				if (bpListB > bpListY0)
+					trackH = bpListB - bpListY0
+				Draw.FillRect(bpListR, bpListY0, SB_THICK, trackH, COL_SB_TRACK)
+				UInt_64 thy = 0
+				UInt_64 thh = 0
+				BpSbVertThumb(bpListY0, trackH, &thy, &thh)
+				UInt_64 thumb = COL_SB_THUMB
+				if (g_bp_sb_drag == 1)
+					thumb = COL_SB_THUMB_HI
+				Draw.FillRect(bpListR + binset, thy, SB_THICK - binset * 2, thh, thumb)
+			}
+			if (g_bp_sb_h != 0)
+			{
+				UInt_64 trackW = 1
+				if (bpListR > bpListX0)
+					trackW = bpListR - bpListX0
+				if (g_bp_sb_v != 0)
+					trackW = trackW + SB_THICK
+				Draw.FillRect(bpListX0, bpListB, trackW, SB_THICK, COL_SB_TRACK)
+				UInt_64 thx = 0
+				UInt_64 thw = 0
+				BpSbHorizThumb(bpListX0, bpListR - bpListX0, &thx, &thw)
+				UInt_64 thumbH = COL_SB_THUMB
+				if (g_bp_sb_drag == 2)
+					thumbH = COL_SB_THUMB_HI
+				Draw.FillRect(thx, bpListB + binset, thw, SB_THICK - binset * 2, thumbH)
+			}
+			if (g_bp_sb_v != 0)
+			{
+				if (g_bp_sb_h != 0)
+					Draw.FillRect(bpListR, bpListB, SB_THICK, SB_THICK, COL_SB_CORNER)
 			}
 			Return
 		}
@@ -3295,35 +4769,27 @@ Namespace ehs
 			Return y
 		}
 
+		/* Left edge of folder+file add buttons (before splitter). */
 		UInt_64 ExplorerAddX(UInt_64 ew)
 		{
-			UInt_64 need = EX_ADD_W + PAD + EX_SPLIT_W
+			UInt_64 strip = EX_ADD_W + EX_ADD_GAP + EX_ADD_W
+			UInt_64 need = strip + PAD + EX_SPLIT_W
 			if (ew <= need)
 				Return 0
-			Return ew - EX_ADD_W - 4 - EX_SPLIT_W
+			Return ew - strip - 4 - EX_SPLIT_W
 		}
 
-		/* Root or folder "+" — EX_ADD_ROOT, row index, or DD_NONE. */
-		UInt_64 HitExplorerAdd(UInt_64 mx, UInt_64 my)
+		UInt_64 ExplorerFileAddX(UInt_64 ew)
 		{
-			if (Project.Loaded() == 0)
-				Return DD_NONE
-			if (HitExplorerSplit(mx, my) != 0)
-				Return DD_NONE
-			UInt_64 x1 = g_ex_x1
-			if (x1 == 0)
-				x1 = ExplorerWidth()
-			UInt_64 addX = g_ex_add_x
-			if (addX == 0)
-				addX = ExplorerAddX(x1)
-			if (mx < addX)
-				Return DD_NONE
-			/* Stop before the painted grip strip. */
-			UInt_64 grip = EX_SPLIT_W
-			if (grip > x1)
-				grip = x1
-			if (mx >= x1 - grip)
-				Return DD_NONE
+			UInt_64 x = ExplorerAddX(ew)
+			if (x == 0)
+				Return 0
+			Return x + EX_ADD_W + EX_ADD_GAP
+		}
+
+		/* Shared Y hit for root/folder add buttons; returns EX_ADD_ROOT, row, or DD_NONE. */
+		UInt_64 HitExplorerAddRow(UInt_64 my)
+		{
 			UInt_64 rowH = g_ex_row_h
 			if (rowH == 0)
 				rowH = ROW_H
@@ -3356,6 +4822,50 @@ Namespace ehs
 			Return row
 		}
 
+		/* New-file "+" — EX_ADD_ROOT, row index, or DD_NONE. */
+		UInt_64 HitExplorerAdd(UInt_64 mx, UInt_64 my)
+		{
+			if (Project.Loaded() == 0)
+				Return DD_NONE
+			if (HitExplorerSplit(mx, my) != 0)
+				Return DD_NONE
+			UInt_64 x1 = g_ex_x1
+			if (x1 == 0)
+				x1 = ExplorerWidth()
+			UInt_64 fileX = g_ex_file_x
+			if (fileX == 0)
+				fileX = ExplorerFileAddX(x1)
+			if (fileX == 0)
+				Return DD_NONE
+			if (mx < fileX)
+				Return DD_NONE
+			if (mx >= fileX + EX_ADD_W)
+				Return DD_NONE
+			Return HitExplorerAddRow(my)
+		}
+
+		/* New-folder button — EX_ADD_ROOT, row index, or DD_NONE. */
+		UInt_64 HitExplorerAddFolder(UInt_64 mx, UInt_64 my)
+		{
+			if (Project.Loaded() == 0)
+				Return DD_NONE
+			if (HitExplorerSplit(mx, my) != 0)
+				Return DD_NONE
+			UInt_64 x1 = g_ex_x1
+			if (x1 == 0)
+				x1 = ExplorerWidth()
+			UInt_64 folderX = g_ex_add_x
+			if (folderX == 0)
+				folderX = ExplorerAddX(x1)
+			if (folderX == 0)
+				Return DD_NONE
+			if (mx < folderX)
+				Return DD_NONE
+			if (mx >= folderX + EX_ADD_W)
+				Return DD_NONE
+			Return HitExplorerAddRow(my)
+		}
+
 		UInt_64 HitExplorerRow(UInt_64 mx, UInt_64 my)
 		{
 			UInt_64 menuH = MENU_H
@@ -3372,7 +4882,7 @@ Namespace ehs
 				Return DD_NONE
 			if (my >= consoleTop)
 				Return DD_NONE
-			/* "+" owns the right strip — not a row select/open. */
+			/* Folder/file add buttons own the right strip — not a row select/open. */
 			UInt_64 addX = g_ex_add_x
 			if (addX == 0)
 				addX = ExplorerAddX(x1)
@@ -3511,8 +5021,8 @@ Namespace ehs
 		/* Pack toolbar chips left of window chrome, sized to labels. */
 		UInt_64 MenuBarRight()
 		{
-			UInt_64 x = MenuLabelX(5)
-			x = x + MenuLabelW(5)
+			UInt_64 x = MenuLabelX(4)
+			x = x + MenuLabelW(4)
 			x = x + CHIP_GAP
 			Return x
 		}
@@ -3752,13 +5262,14 @@ Namespace ehs
 
 		UInt_64 DbgIconSize(UInt_64 bw, UInt_64 bh)
 		{
-			UInt_64 s = 12
-			if (s + 4 > bw)
-				s = bw - 4
-			if (s + 4 > bh)
-				s = bh - 4
-			if (s < 8)
-				s = 8
+			/* Fill most of the chip so glyphs read clearly on colored faces. */
+			UInt_64 s = bw
+			if (bh < s)
+				s = bh
+			if (s > 6)
+				s = s - 6
+			if (s < 10)
+				s = 10
 			Return s
 		}
 
@@ -3958,7 +5469,10 @@ Namespace ehs
 					}
 					if (cov != 0)
 					{
-						UInt_64 a = cov * 4
+						/* Solid glyphs — soft edges were washing out on bright chips. */
+						UInt_64 a = 255
+						if (cov < 24)
+							a = cov * 10
 						if (a > 255)
 							a = 255
 						Draw.PutCover(ix + x, iy + y, col, a)
@@ -3978,6 +5492,45 @@ Namespace ehs
 					DrawDbgIconScaled(id, bx, by, bw, bh, col)
 			}
 			Return
+		}
+
+		/* Cont=1 Into=2 Over=3 Pause=4 — colored faces like Run/Build chips. */
+		UInt_64 DbgToolFace(UInt_64 id)
+		{
+			UInt_64 idle = COL_BTN
+			UInt_64 hover = COL_DD_HOVER
+			UInt_64 press = COL_ACCENT
+			if (id == 1)
+			{
+				idle = COL_DBG_CONT
+				hover = COL_DBG_CONT_H
+				press = COL_DBG_CONT_P
+			}
+			elif (id == 2)
+			{
+				idle = COL_DBG_INTO
+				hover = COL_DBG_INTO_H
+				press = COL_DBG_INTO_P
+			}
+			elif (id == 3)
+			{
+				idle = COL_DBG_OVER
+				hover = COL_DBG_OVER_H
+				press = COL_DBG_OVER_P
+			}
+			elif (id == 4)
+			{
+				idle = COL_DBG_PAUSE
+				hover = COL_DBG_PAUSE_H
+				press = COL_DBG_PAUSE_P
+			}
+			if (g_dbg_hit == id)
+			{
+				if (Window.MouseButtons() != 0)
+					Return press
+				Return hover
+			}
+			Return idle
 		}
 
 		UInt_64 TabWAt(UInt_64 i)
@@ -4141,27 +5694,27 @@ Namespace ehs
 		{
 			if (id == 1)
 				Return g_ml_file
-			if (id == 2)
+			elif (id == 2)
 				Return g_ml_edit
-			if (id == 3)
+			elif (id == 3)
 				Return g_ml_view
-			if (id == 4)
-				Return g_ml_build
-			Return g_ml_help
+			elif (id == 4)
+				Return g_ml_help
+			Return g_ml_file
 		}
 
-		/* Glyph counts for File/Edit/View/Build/Help — avoid pointer TextW. */
+		/* Glyph counts for File/Edit/View/Help — avoid pointer TextW. */
 		UInt_64 MenuLabelChars(UInt_64 id)
 		{
 			if (id == 1)
 				Return 4
-			if (id == 2)
+			elif (id == 2)
 				Return 4
-			if (id == 3)
+			elif (id == 3)
 				Return 4
-			if (id == 4)
-				Return 5
-			Return 4
+			elif (id == 4)
+				Return 4
+			Return 0
 		}
 
 		UInt_64 MenuLabelW(UInt_64 id)
@@ -4195,8 +5748,6 @@ Namespace ehs
 			if (id == 3)
 				Return 3
 			if (id == 4)
-				Return 2
-			if (id == 5)
 				Return 1
 			Return 0
 		}
@@ -4288,14 +5839,8 @@ Namespace ehs
 				if (row == 0)
 					Return g_mi_console
 				if (row == 1)
-					Return g_mi_debugger
-				Return g_mi_etab
-			}
-			if (menu == 4)
-			{
-				if (row == 0)
 					Return g_mi_build
-				Return g_mi_run
+				Return g_mi_debugger
 			}
 			Return g_mi_github
 		}
@@ -4326,14 +5871,8 @@ Namespace ehs
 				if (row == 0)
 					Return 7
 				if (row == 1)
-					Return 8
-				Return 10
-			}
-			if (menu == 4)
-			{
-				if (row == 0)
 					Return 5
-				Return 3
+				Return 8
 			}
 			Return 6
 		}
@@ -4560,27 +6099,11 @@ Namespace ehs
 				if (item == 0)
 					ShowConsolePanel()
 				elif (item == 1)
-					ShowDebugPanel()
+					ShowBuildPanel()
 				elif (item == 2)
-				{
-					if (g_tab_count != 0)
-						ActivateTab(0)
-				}
+					ShowDebugPanel()
 			}
 			elif (menu == 4)
-			{
-				if (item == 0)
-				{
-					g_status_kind = 1
-					DoCompile()
-				}
-				elif (item == 1)
-				{
-					g_status_kind = 2
-					DoRun()
-				}
-			}
-			elif (menu == 5)
 			{
 				system(g_cmd_github)
 			}
@@ -4624,7 +6147,7 @@ Namespace ehs
 			if (my >= MENU_H)
 				Return 0
 			UInt_64 id = 1
-			While (id <= 5)
+			While (id <= MENU_COUNT)
 			{
 				UInt_64 x0 = MenuLabelX(id)
 				UInt_64 x1 = x0 + MenuLabelW(id)
@@ -4737,6 +6260,26 @@ Namespace ehs
 				Window.SetCursorKind(1)
 				Return
 			}
+			if (HitWatchScrollbar(mx, my) != 0)
+			{
+				Window.SetCursorKind(1)
+				Return
+			}
+			if (HitStackScrollbar(mx, my) != 0)
+			{
+				Window.SetCursorKind(1)
+				Return
+			}
+			if (HitBpScrollbar(mx, my) != 0)
+			{
+				Window.SetCursorKind(1)
+				Return
+			}
+			if (HitConScrollbar(mx, my) != 0)
+			{
+				Window.SetCursorKind(1)
+				Return
+			}
 			/* Find-bar chrome (close / case / expand) — arrow, not I-beam. */
 			if (HitFindClose(mx, my) != 0)
 			{
@@ -4815,6 +6358,26 @@ Namespace ehs
 				if (g_sb_drag != 0)
 				{
 					g_sb_drag = 0
+					Window.MarkDirty()
+				}
+				if (g_watch_sb_drag != 0)
+				{
+					g_watch_sb_drag = 0
+					Window.MarkDirty()
+				}
+				if (g_stack_sb_drag != 0)
+				{
+					g_stack_sb_drag = 0
+					Window.MarkDirty()
+				}
+				if (g_bp_sb_drag != 0)
+				{
+					g_bp_sb_drag = 0
+					Window.MarkDirty()
+				}
+				if (g_con_sb_drag != 0)
+				{
+					g_con_sb_drag = 0
 					Window.MarkDirty()
 				}
 				if (g_ed_sel_drag != 0)
@@ -4939,6 +6502,78 @@ Namespace ehs
 					ScrollFromHorizThumb(mx)
 				}
 			}
+			elif (g_watch_sb_drag == 1)
+			{
+				if (my != g_sb_drag_my || mx != g_sb_drag_mx)
+				{
+					g_sb_drag_mx = mx
+					g_sb_drag_my = my
+					ScrollWatchFromVertThumb(my)
+				}
+			}
+			elif (g_watch_sb_drag == 2)
+			{
+				if (mx != g_sb_drag_mx || my != g_sb_drag_my)
+				{
+					g_sb_drag_mx = mx
+					g_sb_drag_my = my
+					ScrollWatchFromHorizThumb(mx)
+				}
+			}
+			elif (g_stack_sb_drag == 1)
+			{
+				if (my != g_sb_drag_my || mx != g_sb_drag_mx)
+				{
+					g_sb_drag_mx = mx
+					g_sb_drag_my = my
+					ScrollStackFromVertThumb(my)
+				}
+			}
+			elif (g_stack_sb_drag == 2)
+			{
+				if (mx != g_sb_drag_mx || my != g_sb_drag_my)
+				{
+					g_sb_drag_mx = mx
+					g_sb_drag_my = my
+					ScrollStackFromHorizThumb(mx)
+				}
+			}
+			elif (g_bp_sb_drag == 1)
+			{
+				if (my != g_sb_drag_my || mx != g_sb_drag_mx)
+				{
+					g_sb_drag_mx = mx
+					g_sb_drag_my = my
+					ScrollBpFromVertThumb(my)
+				}
+			}
+			elif (g_bp_sb_drag == 2)
+			{
+				if (mx != g_sb_drag_mx || my != g_sb_drag_my)
+				{
+					g_sb_drag_mx = mx
+					g_sb_drag_my = my
+					ScrollBpFromHorizThumb(mx)
+				}
+			}
+			elif (g_con_sb_drag == 1)
+			{
+				if (my != g_sb_drag_my || mx != g_sb_drag_mx)
+				{
+					g_sb_drag_mx = mx
+					g_sb_drag_my = my
+					ScrollConFromVertThumb(my)
+				}
+			}
+			elif (g_con_sb_drag == 2)
+			{
+				if (mx != g_sb_drag_mx || my != g_sb_drag_my)
+				{
+					g_sb_drag_mx = mx
+					g_sb_drag_my = my
+					ScrollConFromHorizThumb(mx)
+				}
+			}
 			UpdatePointerCursor()
 
 			UInt_64 conSplitHot = HitConsoleSplit(mx, my)
@@ -5054,15 +6689,20 @@ Namespace ehs
 				ddHot = HitTbDdItem(mx, my)
 			UInt_64 exHot = DD_NONE
 			UInt_64 exAdd = DD_NONE
+			UInt_64 exFolder = DD_NONE
 			if (g_menu == 0)
 			{
 				if (g_tb_dd == 0)
 				{
 					if (HitExplorerSplit(mx, my) == 0)
 					{
+						exFolder = HitExplorerAddFolder(mx, my)
 						exAdd = HitExplorerAdd(mx, my)
-						if (exAdd == DD_NONE)
-							exHot = HitExplorerRow(mx, my)
+						if (exFolder == DD_NONE)
+						{
+							if (exAdd == DD_NONE)
+								exHot = HitExplorerRow(mx, my)
+						}
 					}
 				}
 			}
@@ -5074,10 +6714,11 @@ Namespace ehs
 			UInt_64 findExp = HitFindExpand(mx, my)
 			UInt_64 replNext = HitReplaceNext(mx, my)
 			UInt_64 replAll = HitReplaceAll(mx, my)
-			if (hot != g_ui_hot || ddHot != g_dd_hot || exHot != g_ex_hot || exAdd != g_ex_add_hot || closeHot != g_tab_close_hot || botClose != g_bot_close_hot || conClr != g_con_clr_hot || findClose != g_find_close_hot || findCase != g_find_case_hot || findExp != g_find_exp_hot || replNext != g_repl_next_hot || replAll != g_repl_all_hot)
+			if (hot != g_ui_hot || ddHot != g_dd_hot || exHot != g_ex_hot || exAdd != g_ex_add_hot || exFolder != g_ex_folder_hot || closeHot != g_tab_close_hot || botClose != g_bot_close_hot || conClr != g_con_clr_hot || findClose != g_find_close_hot || findCase != g_find_case_hot || findExp != g_find_exp_hot || replNext != g_repl_next_hot || replAll != g_repl_all_hot)
 			{
 				UInt_64 prevEx = g_ex_hot
 				UInt_64 prevAdd = g_ex_add_hot
+				UInt_64 prevFolder = g_ex_folder_hot
 				UInt_64 prevBotClose = g_bot_close_hot
 				UInt_64 prevConClr = g_con_clr_hot
 				UInt_64 prevFindClose = g_find_close_hot
@@ -5089,6 +6730,7 @@ Namespace ehs
 				g_dd_hot = ddHot
 				g_ex_hot = exHot
 				g_ex_add_hot = exAdd
+				g_ex_folder_hot = exFolder
 				g_tab_close_hot = closeHot
 				g_bot_close_hot = botClose
 				g_con_clr_hot = conClr
@@ -5099,7 +6741,7 @@ Namespace ehs
 				g_repl_all_hot = replAll
 				/* Bottom-panel tab close lives outside chrome — full redraw
 				   both when hover starts and when it clears. */
-				if (g_menu != 0 || g_tb_dd != 0 || exHot != DD_NONE || prevEx != DD_NONE || exAdd != DD_NONE || prevAdd != DD_NONE || botClose != DD_NONE || prevBotClose != DD_NONE || conClr != 0 || prevConClr != 0 || findClose != 0 || prevFindClose != 0 || findCase != 0 || prevFindCase != 0 || findExp != 0 || prevFindExp != 0 || replNext != 0 || prevReplNext != 0 || replAll != 0 || prevReplAll != 0)
+				if (g_menu != 0 || g_tb_dd != 0 || exHot != DD_NONE || prevEx != DD_NONE || exAdd != DD_NONE || prevAdd != DD_NONE || exFolder != DD_NONE || prevFolder != DD_NONE || botClose != DD_NONE || prevBotClose != DD_NONE || conClr != 0 || prevConClr != 0 || findClose != 0 || prevFindClose != 0 || findCase != 0 || prevFindCase != 0 || findExp != 0 || prevFindExp != 0 || replNext != 0 || prevReplNext != 0 || replAll != 0 || prevReplAll != 0)
 					Window.MarkDirty()
 				else
 					Window.MarkDirtyChrome()
@@ -5448,7 +7090,7 @@ Namespace ehs
 
 			Draw.SetBrush(COL_TEXT)
 			UInt_64 id = 1
-			While (id <= 5)
+			While (id <= MENU_COUNT)
 			{
 				UInt_64 lx = MenuLabelX(id)
 				Draw.DrawText(lx + ACTION_PAD_X, ty, MenuLabelText(id))
@@ -5669,10 +7311,10 @@ Namespace ehs
 			Return
 		}
 
-		Void DrawExplorerAdd(UInt_64 x0, UInt_64 iy, UInt_64 rowH, UInt_64 addX, UInt_64 addId)
+		Void DrawExplorerAddFace(UInt_64 x0, UInt_64 iy, UInt_64 rowH, UInt_64 btnX, UInt_64 hotId, UInt_64 addId)
 		{
 			UInt_64 face = COL_BTN
-			if (g_ex_add_hot == addId)
+			if (hotId == addId)
 			{
 				if (Window.MouseButtons() != 0)
 					face = COL_DD_PRESS
@@ -5683,10 +7325,84 @@ Namespace ehs
 			UInt_64 bh = rowH - inset * 2
 			if (bh < 12)
 				bh = 12
-			Draw.FillRect(x0 + addX, iy + inset, EX_ADD_W, bh, face)
-			Draw.SetBrush(COL_WHITE)
-			UInt_64 tx = x0 + addX + (EX_ADD_W - CHAR_W) / 2
-			Draw.DrawText(tx, TextY(iy, rowH), g_ex_plus)
+			Draw.FillRect(x0 + btnX, iy + inset, EX_ADD_W, bh, face)
+			Return
+		}
+
+		/* New-file chip — document with a plus. */
+		Void DrawExplorerAdd(UInt_64 x0, UInt_64 iy, UInt_64 rowH, UInt_64 fileX, UInt_64 addId)
+		{
+			DrawExplorerAddFace(x0, iy, rowH, fileX, g_ex_add_hot, addId)
+			UInt_64 inset = 4
+			UInt_64 bh = rowH - inset * 2
+			if (bh < 12)
+				bh = 12
+			UInt_64 bx = x0 + fileX
+			UInt_64 by = iy + inset
+			UInt_64 icon = COL_WHITE
+			UInt_64 pageW = EX_ADD_W - 6
+			UInt_64 pageH = bh - 8
+			UInt_64 px = bx + 3
+			UInt_64 py = by + 4
+			UInt_64 fold = 4
+			/* Page body */
+			Draw.FillRect(px, py, pageW, pageH, icon)
+			/* Folded top-right corner (cut with button face). */
+			UInt_64 face = COL_BTN
+			if (g_ex_add_hot == addId)
+			{
+				if (Window.MouseButtons() != 0)
+					face = COL_DD_PRESS
+				else
+					face = COL_EX_HOVER
+			}
+			Draw.FillRect(px + pageW - fold, py, fold, fold, face)
+			Draw.FillRect(px + pageW - fold, py + fold - 1, fold, 1, icon)
+			Draw.FillRect(px + pageW - fold, py, 1, fold, icon)
+			/* Plus cut from the page. */
+			UInt_64 plus = face
+			UInt_64 cx = bx + EX_ADD_W / 2
+			UInt_64 cy = by + bh / 2 + 1
+			Draw.FillRect(cx - 3, cy - 1, 7, 2, plus)
+			Draw.FillRect(cx - 1, cy - 3, 2, 7, plus)
+			Return
+		}
+
+		/* Folder body with a plus — sits left of the file "+" chip. */
+		Void DrawExplorerAddFolder(UInt_64 x0, UInt_64 iy, UInt_64 rowH, UInt_64 folderX, UInt_64 addId)
+		{
+			DrawExplorerAddFace(x0, iy, rowH, folderX, g_ex_folder_hot, addId)
+			UInt_64 inset = 4
+			UInt_64 bh = rowH - inset * 2
+			if (bh < 12)
+				bh = 12
+			UInt_64 bx = x0 + folderX
+			UInt_64 by = iy + inset
+			UInt_64 icon = COL_WHITE
+			/* Tab */
+			Draw.FillRect(bx + 3, by + 4, 7, 2, icon)
+			/* Body */
+			Draw.FillRect(bx + 3, by + 6, EX_ADD_W - 6, bh - 10, icon)
+			/* Plus cut from the folder face. */
+			UInt_64 plus = COL_BTN
+			if (g_ex_folder_hot == addId)
+			{
+				if (Window.MouseButtons() != 0)
+					plus = COL_DD_PRESS
+				else
+					plus = COL_EX_HOVER
+			}
+			UInt_64 cx = bx + EX_ADD_W / 2
+			UInt_64 cy = by + bh / 2 + 1
+			Draw.FillRect(cx - 3, cy - 1, 7, 2, plus)
+			Draw.FillRect(cx - 1, cy - 3, 2, 7, plus)
+			Return
+		}
+
+		Void DrawExplorerAddPair(UInt_64 x0, UInt_64 iy, UInt_64 rowH, UInt_64 folderX, UInt_64 fileX, UInt_64 addId)
+		{
+			DrawExplorerAddFolder(x0, iy, rowH, folderX, addId)
+			DrawExplorerAdd(x0, iy, rowH, fileX, addId)
 			Return
 		}
 
@@ -5721,13 +7437,15 @@ Namespace ehs
 
 			/* Root label sits in one ROW_H band (TextY-centered like file rows). */
 			UInt_64 rootY = y0 + headerH + 6
-			UInt_64 addX = ExplorerAddX(ew)
+			UInt_64 folderX = ExplorerAddX(ew)
+			UInt_64 fileX = ExplorerFileAddX(ew)
 			g_ex_root_y = rootY
-			g_ex_add_x = addX
+			g_ex_add_x = folderX
+			g_ex_file_x = fileX
 			Draw.SetBrush(colAccent)
 			Draw.DrawText(titleX, TextY(rootY, rowH), ExplorerRootLabel())
 			if (Project.Loaded() != 0)
-				DrawExplorerAdd(x0, rootY, rowH, addX, EX_ADD_ROOT)
+				DrawExplorerAddPair(x0, rootY, rowH, folderX, fileX, EX_ADD_ROOT)
 
 			UInt_64 listY = rootY + rowH
 			g_ex_list_y = listY
@@ -5764,7 +7482,7 @@ Namespace ehs
 					Draw.SetBrush(colText)
 				Draw.DrawText(textX, ty, ExplorerLabel(row))
 				if (ExplorerIsDir(row) != 0)
-					DrawExplorerAdd(x0, iy, rowH, addX, row)
+					DrawExplorerAddPair(x0, iy, rowH, folderX, fileX, row)
 			}
 
 			/* Grip last so row hover/selection never covers it. */
@@ -6606,6 +8324,8 @@ Namespace ehs
 		{
 			if (id == 0)
 				Return g_pt_console
+			if (id == 1)
+				Return g_pt_build
 			Return g_pt_debugger
 		}
 
@@ -6613,6 +8333,8 @@ Namespace ehs
 		{
 			if (id == 0)
 				Return g_bot_console
+			if (id == 1)
+				Return g_bot_build
 			Return g_dbg_vis
 		}
 
@@ -6636,6 +8358,13 @@ Namespace ehs
 				x = x + BotTabW(0)
 				x = x + TAB_GAP
 			}
+			if (id == 1)
+				Return x
+			if (g_bot_build != 0)
+			{
+				x = x + BotTabW(1)
+				x = x + TAB_GAP
+			}
 			Return x
 		}
 
@@ -6650,7 +8379,7 @@ Namespace ehs
 			if (my >= y1)
 				Return DD_NONE
 			UInt_64 id = 0
-			While (id < 2)
+			While (id < 3)
 			{
 				if (BotTabOpen(id) != 0)
 				{
@@ -6685,9 +8414,14 @@ Namespace ehs
 
 		UInt_64 HitConClear(UInt_64 mx, UInt_64 my)
 		{
-			if (g_bot_console == 0)
+			if (g_bot_tab > 1)
 				Return 0
-			if (g_bot_tab != 0)
+			if (g_bot_tab == 0)
+			{
+				if (g_bot_console == 0)
+					Return 0
+			}
+			elif (g_bot_build == 0)
 				Return 0
 			if (g_con_clr_w == 0)
 				Return 0
@@ -6712,7 +8446,7 @@ Namespace ehs
 			g_con_clr_w = 0
 			g_con_clr_h = 0
 			UInt_64 id = 0
-			While (id < 2)
+			While (id < 3)
 			{
 				if (BotTabOpen(id) != 0)
 				{
@@ -6737,10 +8471,13 @@ Namespace ehs
 				}
 				++id
 			}
-			/* Console Clear + exit code on the right when Console is active. */
-			if (g_bot_tab == 0)
+			/* Clear + exit code when Console or Build is active. */
+			if (g_bot_tab < 2)
 			{
-				if (g_bot_console != 0)
+				UInt_64 panelOn = g_bot_console
+				if (g_bot_tab == 1)
+					panelOn = g_bot_build
+				if (panelOn != 0)
 				{
 					UInt_64 clrW = 5 * CHAR_W + 8
 					UInt_64 clrH = headerH - 6
@@ -6806,106 +8543,178 @@ Namespace ehs
 		{
 			UInt_64 w = Window.Width()
 			UInt_64 pad = PAD
-			UInt_64 lineH = LINE_H
 			UInt_64 inputH = CONSOLE_INPUT_H
 			UInt_64 colMuted = COL_MUTED
 			UInt_64 colText = COL_TEXT
 			UInt_64 colBorder = COL_BORDER
 			UInt_64 colMenu = COL_MENU
-			UInt_64 bodyY = bodyTop
+			UInt_64 listX0 = 0
+			UInt_64 listY0 = bodyTop
+			UInt_64 fullR = w
+			UInt_64 fullB = bodyBot
+			g_con_rows = ConContentRows()
+			g_con_max_w = ConContentMaxW()
+			UInt_64 listR = fullR
+			UInt_64 listB = fullB
+			g_con_sb_v = 0
+			g_con_sb_h = 0
+			UInt_64 cpass = 0
+			While (cpass < 3)
+			{
+				UInt_64 viewW = 1
+				if (listR > listX0)
+					viewW = listR - listX0
+				UInt_64 viewH = 1
+				if (listB > listY0)
+					viewH = listB - listY0
+				UInt_64 nv = 0
+				UInt_64 nh = 0
+				if (g_con_rows * LINE_H > viewH)
+					nv = 1
+				if (g_con_max_w > viewW)
+					nh = 1
+				UInt_64 nextR = fullR
+				UInt_64 nextB = fullB
+				if (nv != 0)
+				{
+					if (nextR > listX0 + SB_THICK)
+						nextR = nextR - SB_THICK
+				}
+				if (nh != 0)
+				{
+					if (nextB > listY0 + SB_THICK)
+						nextB = nextB - SB_THICK
+				}
+				if (nv == g_con_sb_v)
+				{
+					if (nh == g_con_sb_h)
+					{
+						if (nextR == listR)
+						{
+							if (nextB == listB)
+								Break
+						}
+					}
+				}
+				g_con_sb_v = nv
+				g_con_sb_h = nh
+				listR = nextR
+				listB = nextB
+				++cpass
+			}
+			g_con_list_x0 = listX0
+			g_con_list_y0 = listY0
+			g_con_list_r = listR
+			g_con_list_b = listB
+			g_con_view_w = 1
+			if (listR > listX0)
+				g_con_view_w = listR - listX0
+			g_con_view_rows = 1
+			if (listB > listY0)
+				g_con_view_rows = (listB - listY0) / LINE_H
+			if (g_con_view_rows == 0)
+				g_con_view_rows = 1
+			ConApplyFollow()
+			ClampConScroll()
 			Draw.SetBrush(colText)
-			UInt_64 log = OutLog.Data()
-			UInt_64 maxRows = 1
-			if (bodyBot > bodyTop)
+			Draw.SetClip(listX0, listY0, listR, listB)
+			UInt_64 crow = g_con_vscroll
+			UInt_64 cdrawn = 0
+			While (cdrawn < g_con_view_rows)
 			{
-				maxRows = bodyBot - bodyTop
-				maxRows = maxRows / lineH
-			}
-			if (maxRows < 1)
-				maxRows = 1
-			if (log == 0)
-			{
-				Char_8 empty[] = "(no output yet)"
-				Draw.SetBrush(colMuted)
-				Draw.DrawText(pad, bodyY, empty)
-			}
-			else
-			{
-				Char_8 *p = (Char_8 *)log
-				UInt_64 len = OutLog.Len()
-				UInt_64 start = 0
-				UInt_64 lines = 0
-				UInt_64 i = len
-				While (i > 0)
+				if (crow >= g_con_rows)
+					Break
+				UInt_64 cry = listY0 + cdrawn * LINE_H
+				UInt_64 ctextX = listX0 + pad
+				if (ctextX >= g_con_hscroll)
+					ctextX = ctextX - g_con_hscroll
+				else
+					ctextX = 0
+				UInt_64 logLen = OutLog.Len()
+				if (g_bot_tab == 1)
+					logLen = BuildLog.Len()
+				if (logLen == 0)
 				{
-					i = i - 1
-					UInt_64 ch = p[i]
-					ch = ch & 255
-					if (ch == 10)
+					if (crow == 0)
 					{
-						++lines
-						if (lines > maxRows)
-						{
-							start = i + 1
-							Break
-						}
+						Char_8 empty[] = "(no output yet)"
+						Draw.SetBrush(colMuted)
+						Draw.DrawText(ctextX, cry, empty)
 					}
 				}
-				UInt_64 row = 0
-				UInt_64 col = 0
-				Char_8 rowbuf[120]
-				i = start
-				While (i < len)
+				else
 				{
-					UInt_64 ch = p[i]
-					ch = ch & 255
-					if (ch == 10 || col + 1 >= 120)
-					{
-						rowbuf[col] = 0
-						Draw.DrawText(pad, bodyY, rowbuf)
-						bodyY = bodyY + lineH
-						col = 0
-						++row
-						if (row >= maxRows)
-							Break
-						if (ch != 10)
-						{
-							rowbuf[col] = ch
-							++col
-						}
-					}
+					Char_8 rowbuf[256]
+					if (g_bot_tab == 1)
+						BuildLog.CopyLine(crow, rowbuf, 256)
 					else
-					{
-						rowbuf[col] = ch
-						++col
-					}
-					++i
+						OutLog.CopyLine(crow, rowbuf, 256)
+					Draw.SetBrush(colText)
+					Draw.DrawText(ctextX, cry, rowbuf)
 				}
-				if (col != 0 && row < maxRows)
+				++cdrawn
+				++crow
+			}
+			Draw.ClearClip()
+			UInt_64 cinset = 2
+			if (g_con_sb_v != 0)
+			{
+				UInt_64 trackH = 1
+				if (listB > listY0)
+					trackH = listB - listY0
+				Draw.FillRect(listR, listY0, SB_THICK, trackH, COL_SB_TRACK)
+				UInt_64 thy = 0
+				UInt_64 thh = 0
+				ConSbVertThumb(listY0, trackH, &thy, &thh)
+				UInt_64 thumb = COL_SB_THUMB
+				if (g_con_sb_drag == 1)
+					thumb = COL_SB_THUMB_HI
+				Draw.FillRect(listR + cinset, thy, SB_THICK - cinset * 2, thh, thumb)
+			}
+			if (g_con_sb_h != 0)
+			{
+				UInt_64 trackW = 1
+				if (listR > listX0)
+					trackW = listR - listX0
+				if (g_con_sb_v != 0)
+					trackW = trackW + SB_THICK
+				Draw.FillRect(listX0, listB, trackW, SB_THICK, COL_SB_TRACK)
+				UInt_64 thx = 0
+				UInt_64 thw = 0
+				ConSbHorizThumb(listX0, listR - listX0, &thx, &thw)
+				UInt_64 thumbH = COL_SB_THUMB
+				if (g_con_sb_drag == 2)
+					thumbH = COL_SB_THUMB_HI
+				Draw.FillRect(thx, listB + cinset, thw, SB_THICK - cinset * 2, thumbH)
+			}
+			if (g_con_sb_v != 0)
+			{
+				if (g_con_sb_h != 0)
+					Draw.FillRect(listR, listB, SB_THICK, SB_THICK, COL_SB_CORNER)
+			}
+			/* Build tab is log-only; Console keeps the run-status strip. */
+			if (g_bot_tab == 0)
+			{
+				UInt_64 iy = y1 - inputH
+				Draw.HLine(0, iy, w, colBorder)
+				Draw.FillRect(0, iy + 1, w, inputH - 1, colMenu)
+				UInt_64 promptY = TextY(iy, inputH)
+				Draw.SetBrush(colMuted)
+				if (Build.IsRunning() != 0)
 				{
-					rowbuf[col] = 0
-					Draw.DrawText(pad, bodyY, rowbuf)
+					Char_8 run[] = "  (capturing output)"
+					Draw.DrawText(pad, promptY, run)
 				}
-			}
-			UInt_64 iy = y1 - inputH
-			Draw.HLine(0, iy, w, colBorder)
-			Draw.FillRect(0, iy + 1, w, inputH - 1, colMenu)
-			UInt_64 promptY = TextY(iy, inputH)
-			Draw.SetBrush(colMuted)
-			if (Build.IsRunning() != 0)
-			{
-				Char_8 run[] = "  (capturing output)"
-				Draw.DrawText(pad, promptY, run)
-			}
-			elif (Debugger.Pid() != 0)
-			{
-				Char_8 dbg[] = "  (debugging — see output above)"
-				Draw.DrawText(pad, promptY, dbg)
-			}
-			else
-			{
-				Char_8 idle[] = "  (not running)"
-				Draw.DrawText(pad, promptY, idle)
+				elif (Debugger.Pid() != 0)
+				{
+					Char_8 dbg[] = "  (debugging — see output above)"
+					Draw.DrawText(pad, promptY, dbg)
+				}
+				else
+				{
+					Char_8 idle[] = "  (not running)"
+					Draw.DrawText(pad, promptY, idle)
+				}
 			}
 			Return
 		}
@@ -6948,10 +8757,21 @@ Namespace ehs
 			DrawBotTabs(headerY, headerH)
 
 			UInt_64 bodyTop = headerY + headerH + 2
-			if (g_bot_tab == 1)
+			g_con_sb_v = 0
+			g_con_sb_h = 0
+			g_con_list_x0 = 0
+			g_con_list_y0 = 0
+			g_con_list_r = 0
+			g_con_list_b = 0
+			if (g_bot_tab == 2)
 			{
 				if (g_dbg_vis != 0)
 					DrawDebugContent(bodyTop, y1)
+			}
+			elif (g_bot_tab == 1)
+			{
+				if (g_bot_build != 0)
+					DrawConsoleBody(bodyTop, y1, y1)
 			}
 			else
 			{
@@ -7338,21 +9158,84 @@ Namespace ehs
 		{
 			UpdateHover()
 
-			/* Mouse wheel — scroll the editor without moving the caret. */
+			/* Mouse wheel — console / watch / stack / breakpoints, else editor. */
 			UInt_64 wDown = Window.TakeWheelDown()
 			UInt_64 wUp = Window.TakeWheelUp()
-			if (g_tab_count != 0)
+			if (wDown != 0 || wUp != 0)
 			{
-				if (wDown != 0 || wUp != 0)
+				UInt_64 wheelX = Window.MouseX()
+				UInt_64 wheelY = Window.MouseY()
+				if (HitConList(wheelX, wheelY) != 0)
 				{
-					/* Distinct names: compiler FindLocal used the first mx/my slot, so
-					   nested wheel locals stole click hit-testing when left uninitialized. */
-					UInt_64 wheelY = Window.MouseY()
+					UInt_64 prev = g_con_vscroll
+					if (wDown != 0)
+						g_con_vscroll = g_con_vscroll + wDown
+					if (wUp != 0)
+					{
+						if (g_con_vscroll > wUp)
+							g_con_vscroll = g_con_vscroll - wUp
+						else
+							g_con_vscroll = 0
+					}
+					ClampConScroll()
+					ConUpdateFollow()
+					if (g_con_vscroll != prev)
+						Window.MarkDirty()
+				}
+				elif (HitWatchList(wheelX, wheelY) != 0)
+				{
+					UInt_64 prev = g_watch_vscroll
+					if (wDown != 0)
+						g_watch_vscroll = g_watch_vscroll + wDown
+					if (wUp != 0)
+					{
+						if (g_watch_vscroll > wUp)
+							g_watch_vscroll = g_watch_vscroll - wUp
+						else
+							g_watch_vscroll = 0
+					}
+					ClampWatchScroll()
+					if (g_watch_vscroll != prev)
+						Window.MarkDirty()
+				}
+				elif (HitStackList(wheelX, wheelY) != 0)
+				{
+					UInt_64 prev = g_stack_vscroll
+					if (wDown != 0)
+						g_stack_vscroll = g_stack_vscroll + wDown
+					if (wUp != 0)
+					{
+						if (g_stack_vscroll > wUp)
+							g_stack_vscroll = g_stack_vscroll - wUp
+						else
+							g_stack_vscroll = 0
+					}
+					ClampStackScroll()
+					if (g_stack_vscroll != prev)
+						Window.MarkDirty()
+				}
+				elif (HitBpList(wheelX, wheelY) != 0)
+				{
+					UInt_64 prev = g_bp_vscroll
+					if (wDown != 0)
+						g_bp_vscroll = g_bp_vscroll + wDown
+					if (wUp != 0)
+					{
+						if (g_bp_vscroll > wUp)
+							g_bp_vscroll = g_bp_vscroll - wUp
+						else
+							g_bp_vscroll = 0
+					}
+					ClampBpScroll()
+					if (g_bp_vscroll != prev)
+						Window.MarkDirty()
+				}
+				elif (g_tab_count != 0)
+				{
 					if (wheelY >= g_ed_y0)
 					{
 						if (wheelY < g_ed_y1)
 						{
-							UInt_64 wheelX = Window.MouseX()
 							if (wheelX >= g_ed_x0)
 							{
 								Buffer.ScrollBy(wDown, wUp)
@@ -7392,6 +9275,17 @@ Namespace ehs
 					g_con_drag = 0
 					Window.SetCursorKind(18)
 					Window.MarkDirty()
+				}
+				Return
+			}
+			/* Explorer folder+ — new directory in root or folder. */
+			UInt_64 exFolder = HitExplorerAddFolder(mx, my)
+			if (exFolder != DD_NONE)
+			{
+				if (click != 0)
+				{
+					ExplorerAddFolder(exFolder)
+					Return
 				}
 				Return
 			}
@@ -7516,12 +9410,15 @@ Namespace ehs
 				}
 			}
 
-			/* Bottom panel Console / Debugger tabs. */
+			/* Bottom panel Console / Build / Debugger tabs. */
 			if (click != 0)
 			{
 				if (HitConClear(mx, my) != 0)
 				{
-					Build.ClearConsole()
+					if (g_bot_tab == 1)
+						Build.ClearBuild()
+					else
+						Build.ClearConsole()
 					Window.MarkDirty()
 					Return
 				}
@@ -7530,6 +9427,8 @@ Namespace ehs
 				{
 					if (botClose == 0)
 						CloseConsolePanel()
+					elif (botClose == 1)
+						CloseBuildPanel()
 					else
 						CloseDebugPanel()
 					Window.MarkDirty()
@@ -7546,6 +9445,310 @@ Namespace ehs
 					Window.MarkDirty()
 					Return
 				}
+			}
+
+			/* Watch / stack / breakpoints / console scrollbars. */
+			UInt_64 wSb = HitWatchScrollbar(mx, my)
+			if (wSb == 1)
+			{
+				UInt_64 trackY0 = g_watch_list_y0
+				UInt_64 trackH = 1
+				if (g_watch_list_b > g_watch_list_y0)
+					trackH = g_watch_list_b - g_watch_list_y0
+				UInt_64 thy = 0
+				UInt_64 thh = 0
+				WatchSbVertThumb(trackY0, trackH, &thy, &thh)
+				if (my < thy)
+				{
+					if (g_watch_vscroll > g_watch_view_rows)
+						g_watch_vscroll = g_watch_vscroll - g_watch_view_rows
+					else
+						g_watch_vscroll = 0
+					ClampWatchScroll()
+					Window.MarkDirty()
+					Return
+				}
+				if (my >= thy + thh)
+				{
+					g_watch_vscroll = g_watch_vscroll + g_watch_view_rows
+					ClampWatchScroll()
+					Window.MarkDirty()
+					Return
+				}
+				g_watch_sb_grab = my - thy
+				g_watch_sb_drag = 1
+				g_stack_sb_drag = 0
+				g_bp_sb_drag = 0
+				g_con_sb_drag = 0
+				g_sb_drag = 0
+				g_sb_drag_mx = mx
+				g_sb_drag_my = my
+				Window.MarkDirty()
+				Return
+			}
+			if (wSb == 2)
+			{
+				UInt_64 trackX0 = g_watch_list_x0
+				UInt_64 trackW = 1
+				if (g_watch_list_r > g_watch_list_x0)
+					trackW = g_watch_list_r - g_watch_list_x0
+				UInt_64 thx = 0
+				UInt_64 thw = 0
+				WatchSbHorizThumb(trackX0, trackW, &thx, &thw)
+				if (mx < thx)
+				{
+					if (g_watch_hscroll > g_watch_view_w)
+						g_watch_hscroll = g_watch_hscroll - g_watch_view_w
+					else
+						g_watch_hscroll = 0
+					ClampWatchScroll()
+					Window.MarkDirty()
+					Return
+				}
+				if (mx >= thx + thw)
+				{
+					g_watch_hscroll = g_watch_hscroll + g_watch_view_w
+					ClampWatchScroll()
+					Window.MarkDirty()
+					Return
+				}
+				g_watch_sb_grab = mx - thx
+				g_watch_sb_drag = 2
+				g_stack_sb_drag = 0
+				g_bp_sb_drag = 0
+				g_con_sb_drag = 0
+				g_sb_drag = 0
+				g_sb_drag_mx = mx
+				g_sb_drag_my = my
+				Window.MarkDirty()
+				Return
+			}
+			UInt_64 sSb = HitStackScrollbar(mx, my)
+			if (sSb == 1)
+			{
+				UInt_64 trackY0 = g_stack_list_y0
+				UInt_64 trackH = 1
+				if (g_stack_list_b > g_stack_list_y0)
+					trackH = g_stack_list_b - g_stack_list_y0
+				UInt_64 thy = 0
+				UInt_64 thh = 0
+				StackSbVertThumb(trackY0, trackH, &thy, &thh)
+				if (my < thy)
+				{
+					if (g_stack_vscroll > g_stack_view_rows)
+						g_stack_vscroll = g_stack_vscroll - g_stack_view_rows
+					else
+						g_stack_vscroll = 0
+					ClampStackScroll()
+					Window.MarkDirty()
+					Return
+				}
+				if (my >= thy + thh)
+				{
+					g_stack_vscroll = g_stack_vscroll + g_stack_view_rows
+					ClampStackScroll()
+					Window.MarkDirty()
+					Return
+				}
+				g_stack_sb_grab = my - thy
+				g_stack_sb_drag = 1
+				g_watch_sb_drag = 0
+				g_bp_sb_drag = 0
+				g_con_sb_drag = 0
+				g_sb_drag = 0
+				g_sb_drag_mx = mx
+				g_sb_drag_my = my
+				Window.MarkDirty()
+				Return
+			}
+			if (sSb == 2)
+			{
+				UInt_64 trackX0 = g_stack_list_x0
+				UInt_64 trackW = 1
+				if (g_stack_list_r > g_stack_list_x0)
+					trackW = g_stack_list_r - g_stack_list_x0
+				UInt_64 thx = 0
+				UInt_64 thw = 0
+				StackSbHorizThumb(trackX0, trackW, &thx, &thw)
+				if (mx < thx)
+				{
+					if (g_stack_hscroll > g_stack_view_w)
+						g_stack_hscroll = g_stack_hscroll - g_stack_view_w
+					else
+						g_stack_hscroll = 0
+					ClampStackScroll()
+					Window.MarkDirty()
+					Return
+				}
+				if (mx >= thx + thw)
+				{
+					g_stack_hscroll = g_stack_hscroll + g_stack_view_w
+					ClampStackScroll()
+					Window.MarkDirty()
+					Return
+				}
+				g_stack_sb_grab = mx - thx
+				g_stack_sb_drag = 2
+				g_watch_sb_drag = 0
+				g_bp_sb_drag = 0
+				g_con_sb_drag = 0
+				g_sb_drag = 0
+				g_sb_drag_mx = mx
+				g_sb_drag_my = my
+				Window.MarkDirty()
+				Return
+			}
+			UInt_64 bSb = HitBpScrollbar(mx, my)
+			if (bSb == 1)
+			{
+				UInt_64 trackY0 = g_bp_list_y0
+				UInt_64 trackH = 1
+				if (g_bp_list_b > g_bp_list_y0)
+					trackH = g_bp_list_b - g_bp_list_y0
+				UInt_64 thy = 0
+				UInt_64 thh = 0
+				BpSbVertThumb(trackY0, trackH, &thy, &thh)
+				if (my < thy)
+				{
+					if (g_bp_vscroll > g_bp_view_rows)
+						g_bp_vscroll = g_bp_vscroll - g_bp_view_rows
+					else
+						g_bp_vscroll = 0
+					ClampBpScroll()
+					Window.MarkDirty()
+					Return
+				}
+				if (my >= thy + thh)
+				{
+					g_bp_vscroll = g_bp_vscroll + g_bp_view_rows
+					ClampBpScroll()
+					Window.MarkDirty()
+					Return
+				}
+				g_bp_sb_grab = my - thy
+				g_bp_sb_drag = 1
+				g_watch_sb_drag = 0
+				g_stack_sb_drag = 0
+				g_con_sb_drag = 0
+				g_sb_drag = 0
+				g_sb_drag_mx = mx
+				g_sb_drag_my = my
+				Window.MarkDirty()
+				Return
+			}
+			if (bSb == 2)
+			{
+				UInt_64 trackX0 = g_bp_list_x0
+				UInt_64 trackW = 1
+				if (g_bp_list_r > g_bp_list_x0)
+					trackW = g_bp_list_r - g_bp_list_x0
+				UInt_64 thx = 0
+				UInt_64 thw = 0
+				BpSbHorizThumb(trackX0, trackW, &thx, &thw)
+				if (mx < thx)
+				{
+					if (g_bp_hscroll > g_bp_view_w)
+						g_bp_hscroll = g_bp_hscroll - g_bp_view_w
+					else
+						g_bp_hscroll = 0
+					ClampBpScroll()
+					Window.MarkDirty()
+					Return
+				}
+				if (mx >= thx + thw)
+				{
+					g_bp_hscroll = g_bp_hscroll + g_bp_view_w
+					ClampBpScroll()
+					Window.MarkDirty()
+					Return
+				}
+				g_bp_sb_grab = mx - thx
+				g_bp_sb_drag = 2
+				g_watch_sb_drag = 0
+				g_stack_sb_drag = 0
+				g_con_sb_drag = 0
+				g_sb_drag = 0
+				g_sb_drag_mx = mx
+				g_sb_drag_my = my
+				Window.MarkDirty()
+				Return
+			}
+			UInt_64 cSb = HitConScrollbar(mx, my)
+			if (cSb == 1)
+			{
+				UInt_64 trackY0 = g_con_list_y0
+				UInt_64 trackH = 1
+				if (g_con_list_b > g_con_list_y0)
+					trackH = g_con_list_b - g_con_list_y0
+				UInt_64 thy = 0
+				UInt_64 thh = 0
+				ConSbVertThumb(trackY0, trackH, &thy, &thh)
+				if (my < thy)
+				{
+					if (g_con_vscroll > g_con_view_rows)
+						g_con_vscroll = g_con_vscroll - g_con_view_rows
+					else
+						g_con_vscroll = 0
+					ClampConScroll()
+					ConUpdateFollow()
+					Window.MarkDirty()
+					Return
+				}
+				if (my >= thy + thh)
+				{
+					g_con_vscroll = g_con_vscroll + g_con_view_rows
+					ClampConScroll()
+					ConUpdateFollow()
+					Window.MarkDirty()
+					Return
+				}
+				g_con_sb_grab = my - thy
+				g_con_sb_drag = 1
+				g_watch_sb_drag = 0
+				g_stack_sb_drag = 0
+				g_bp_sb_drag = 0
+				g_sb_drag = 0
+				g_sb_drag_mx = mx
+				g_sb_drag_my = my
+				Window.MarkDirty()
+				Return
+			}
+			if (cSb == 2)
+			{
+				UInt_64 trackX0 = g_con_list_x0
+				UInt_64 trackW = 1
+				if (g_con_list_r > g_con_list_x0)
+					trackW = g_con_list_r - g_con_list_x0
+				UInt_64 thx = 0
+				UInt_64 thw = 0
+				ConSbHorizThumb(trackX0, trackW, &thx, &thw)
+				if (mx < thx)
+				{
+					if (g_con_hscroll > g_con_view_w)
+						g_con_hscroll = g_con_hscroll - g_con_view_w
+					else
+						g_con_hscroll = 0
+					ClampConScroll()
+					Window.MarkDirty()
+					Return
+				}
+				if (mx >= thx + thw)
+				{
+					g_con_hscroll = g_con_hscroll + g_con_view_w
+					ClampConScroll()
+					Window.MarkDirty()
+					Return
+				}
+				g_con_sb_grab = mx - thx
+				g_con_sb_drag = 2
+				g_watch_sb_drag = 0
+				g_stack_sb_drag = 0
+				g_bp_sb_drag = 0
+				g_sb_drag = 0
+				g_sb_drag_mx = mx
+				g_sb_drag_my = my
+				Window.MarkDirty()
+				Return
 			}
 
 			/* Debug panel action buttons / breakpoint rows. */
