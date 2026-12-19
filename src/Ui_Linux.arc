@@ -11,6 +11,7 @@
 #include "Decoration.arc"
 #include "Project.arc"
 #include "Dialog.arc"
+#include "Setup.arc"
 #include "Debugger.arc"
 /* Breakpoints.arc is pulled in via Debugger.arc */
 
@@ -213,6 +214,7 @@ Namespace ehs
 		Char_8 g_mi_open[] = "Open File..."
 		Char_8 g_mi_save[] = "Save"
 		Char_8 g_mi_saveproj[] = "Save Project"
+		Char_8 g_mi_arctyx[] = "Set Arctyx Path..."
 		Char_8 g_mi_exit[] = "Exit"
 		Char_8 g_mi_closeproj[] = "Close Project"
 		Char_8 g_mi_find[] = "Find"
@@ -2180,7 +2182,7 @@ Namespace ehs
 			{
 				RenderChrome()
 				DrawDropdowns()
-				Window.PresentRegion(0, 0, Window.Width(), 280)
+				Window.PresentRegion(0, 0, Window.Width(), 340)
 			}
 			Return
 		}
@@ -5777,7 +5779,7 @@ Namespace ehs
 		UInt_64 MenuItemCount(UInt_64 id)
 		{
 			if (id == 1)
-				Return 7
+				Return 8
 			if (id == 2)
 				Return 1
 			if (id == 3)
@@ -5872,6 +5874,8 @@ Namespace ehs
 					Return g_mi_save
 				if (row == 5)
 					Return g_mi_saveproj
+				if (row == 6)
+					Return g_mi_arctyx
 				Return g_mi_exit
 			}
 			if (menu == 2)
@@ -5904,6 +5908,8 @@ Namespace ehs
 					Return 4
 				if (row == 5)
 					Return 12
+				if (row == 6)
+					Return 18
 				Return 4
 			}
 			if (menu == 2)
@@ -6289,6 +6295,8 @@ Namespace ehs
 				elif (item == 5)
 					PersistProjectSession()
 				elif (item == 6)
+					Setup.Change()
+				elif (item == 7)
 					Window.RequestClose()
 			}
 			elif (menu == 2)

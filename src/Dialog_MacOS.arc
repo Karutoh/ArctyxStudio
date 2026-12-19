@@ -3,6 +3,7 @@
 
 Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_pick(Char_8 *title, Char_8 *dst, UInt_64 cap, UInt_64 folders)
 Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_ask(Char_8 *title, Char_8 *initial, Char_8 *dst, UInt_64 cap)
+Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_note(Char_8 *title, Char_8 *text)
 
 Namespace ehs
 {
@@ -45,6 +46,27 @@ Namespace ehs
 			Char_8 t[] = "New Folder"
 			Char_8 i[] = "NewFolder"
 			Return arctx_mac_ask(t, i, dst, cap)
+		}
+
+		UInt_64 AskArctyxPath(Char_8 *dst, UInt_64 cap)
+		{
+			Char_8 t[] = "Arctyx Path — type a folder or ArctyxTools path; OK with empty to browse"
+			Char_8 i[] = ""
+			Return arctx_mac_ask(t, i, dst, cap)
+		}
+
+		UInt_64 PickArctyxTools(Char_8 *dst, UInt_64 cap)
+		{
+			Char_8 t[] = "Select ArctyxTools"
+			Return arctx_mac_pick(t, dst, cap, 0)
+		}
+
+		Void TellBadArctyxPath()
+		{
+			Char_8 t[] = "Arctyx Path"
+			Char_8 m[] = "Could not find ArctyxTools and std/Heap at that path."
+			arctx_mac_note(t, m)
+			Return
 		}
 	}
 }

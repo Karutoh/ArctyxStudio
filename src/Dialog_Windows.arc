@@ -17,6 +17,7 @@ Extern "user32.dll" UInt_64 DispatchMessageA(UInt_64 msg)
 Extern "user32.dll" UInt_32 GetWindowTextA(UInt_64 hwnd, Char_8 *buf, UInt_32 cap)
 Extern "user32.dll" UInt_32 SetFocus(UInt_64 hwnd)
 Extern "kernel32.dll" UInt_64 GetModuleHandleA(Char_8 *name)
+Extern "user32.dll" UInt_32 MessageBoxA(UInt_64 hwnd, Char_8 *text, Char_8 *title, UInt_32 type)
 
 Namespace ehs
 {
@@ -250,6 +251,94 @@ Namespace ehs
 			Char_8 title[] = "New Folder"
 			Char_8 init[] = "NewFolder"
 			Return Ask(title, init, dst, cap)
+		}
+
+		UInt_64 AskArctyxPath(Char_8 *dst, UInt_64 cap)
+		{
+			UInt_64 inst = GetModuleHandleA(0)
+			if (g_prompt_class == 0)
+			{
+				UInt_64 wc = Libc.Malloc(72)
+				if (wc == 0)
+					Return 1
+				Libc.Memset(wc, 0, 72)
+				UInt_64 *q = (UInt_64 *)wc
+				UInt_64 proc = 0
+				proc = FnAddr(PromptProc)
+				q[1] = proc
+				q[3] = inst
+				Char_8 cls[] = "ArctyxPrompt"
+				q[8] = cls
+				RegisterClassA(wc)
+				Libc.Free(wc)
+				g_prompt_class = 1
+			}
+			g_prompt_done = 0
+			g_prompt_ok = 0
+			Char_8 cls2[] = "ArctyxPrompt"
+			Char_8 title[] = "Arctyx Path — type a folder or ArctyxTools path; OK with empty to browse"
+			Char_8 init[] = ""
+			/* WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_VISIBLE */
+			UInt_64 hwnd = CreateWindowExA(0, cls2, title, 282001408, 180, 180, 560, 140, 0, 0, inst, 0)
+			if (hwnd == 0)
+				Return 1
+			Char_8 editCls[] = "EDIT"
+			Char_8 btnCls[] = "BUTTON"
+			Char_8 ok[] = "OK"
+			Char_8 cancel[] = "Cancel"
+			/* WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL */
+			g_prompt_edit = CreateWindowExA(0, editCls, init, 1350631552, 16, 16, 510, 24, hwnd, 100, inst, 0)
+			CreateWindowExA(0, btnCls, ok, 1342177281, 350, 56, 80, 28, hwnd, 1, inst, 0)
+			CreateWindowExA(0, btnCls, cancel, 1342177280, 440, 56, 80, 28, hwnd, 2, inst, 0)
+			if (g_prompt_edit != 0)
+				SetFocus(g_prompt_edit)
+			ShowWindow(hwnd, 5)
+			UInt_64 msg = Libc.Malloc(48)
+			if (msg == 0)
+				Return 1
+			While (g_prompt_done == 0)
+			{
+				UInt_32 gm = GetMessageA(msg, 0, 0, 0)
+				if (gm == 0)
+					Break
+				TranslateMessage(msg)
+				DispatchMessageA(msg)
+			}
+			Libc.Free(msg)
+			if (g_prompt_ok == 0)
+				Return 1
+			g_prompt_edit = 0
+			CopyZ(dst, g_out, cap)
+			Return 0
+		}
+
+		UInt_64 PickArctyxTools(Char_8 *dst, UInt_64 cap)
+		{
+			Char_8 blob[80]
+			Char_8 a[] = "ArctyxTools"
+			CopyZ(blob, a, 80)
+			UInt_64 n = 0
+			While (blob[n] != 0)
+				++n
+			Char_8 pat[] = "ArctyxTools;ArctyxTools.exe"
+			UInt_64 i = 0
+			While (pat[i] != 0)
+			{
+				blob[n + 1 + i] = pat[i]
+				++i
+			}
+			blob[n + 1 + i] = 0
+			blob[n + 2 + i] = 0
+			Char_8 title[] = "Select ArctyxTools"
+			Return PickFile(blob, title, dst, cap)
+		}
+
+		Void TellBadArctyxPath()
+		{
+			Char_8 text[] = "Could not find ArctyxTools and std/Heap at that path."
+			Char_8 title[] = "Arctyx Path"
+			MessageBoxA(0, text, title, 16)
+			Return
 		}
 	}
 }

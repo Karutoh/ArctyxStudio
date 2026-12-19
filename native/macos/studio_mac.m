@@ -326,6 +326,19 @@ uint64_t arctx_mac_pick(const char *title, char *dst, uint64_t cap, uint64_t fol
 	}
 }
 
+uint64_t arctx_mac_note(const char *title, const char *text)
+{
+	@autoreleasepool {
+		NSAlert *alert = [[NSAlert alloc] init];
+		[alert setMessageText:title ? [NSString stringWithUTF8String:title] : @"Arctyx Studio"];
+		if (text)
+			[alert setInformativeText:[NSString stringWithUTF8String:text]];
+		[alert addButtonWithTitle:@"OK"];
+		[alert runModal];
+		return 0;
+	}
+}
+
 uint64_t arctx_mac_ask(const char *title, const char *initial, char *dst, uint64_t cap)
 {
 	@autoreleasepool {
@@ -333,7 +346,7 @@ uint64_t arctx_mac_ask(const char *title, const char *initial, char *dst, uint64
 		[alert setMessageText:title ? [NSString stringWithUTF8String:title] : @"Name"];
 		[alert addButtonWithTitle:@"OK"];
 		[alert addButtonWithTitle:@"Cancel"];
-		NSTextField *field = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 240, 24)];
+		NSTextField *field = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 420, 24)];
 		if (initial)
 			[field setStringValue:[NSString stringWithUTF8String:initial]];
 		[alert setAccessoryView:field];

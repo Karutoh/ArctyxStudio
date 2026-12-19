@@ -1,6 +1,7 @@
 #include "../../Arctyx/std/Console.arc"
 #include "Window.arc"
 #include "Ui.arc"
+#include "Setup.arc"
 
 UInt_8 Main(const Char_8 *args)
 {
@@ -13,6 +14,15 @@ UInt_8 Main(const Char_8 *args)
 	{
 		Char_8 fail[] = "Window.Open failed"
 		Console.WriteLn(fail, 18)
+		Return 1
+	}
+
+	UInt_64 setupRc = Setup.Ensure()
+	if (setupRc != 0)
+	{
+		Char_8 failSetup[] = "Arctyx path is required"
+		Console.WriteLn(failSetup, 23)
+		Window.Close()
 		Return 1
 	}
 
@@ -52,7 +62,7 @@ UInt_8 Main(const Char_8 *args)
 			Ui.RenderChrome()
 			Ui.DrawDropdowns()
 			/* MENU_H + tallest dropdown (File items / arch-target list). */
-			Window.PresentRegion(0, 0, Window.Width(), 280)
+			Window.PresentRegion(0, 0, Window.Width(), 340)
 		}
 	}
 

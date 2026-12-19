@@ -17,6 +17,7 @@ Namespace ehs
 		Char_8 g_prefer_out[512]
 		UInt_64 g_debug = 1
 		UInt_64 g_ready = 0
+		UInt_64 g_locked = 0
 		UInt_64 g_last_rc = 0
 		UInt_64 g_has_exit = 0
 		/* Async RunOut — polled from Ui.Tick so the Stop button can kill it. */
@@ -75,6 +76,7 @@ Namespace ehs
 			g_prefer_out[0] = 0
 			g_debug = 1
 			g_ready = 1
+			g_locked = 0
 			g_last_rc = 0
 			g_has_exit = 0
 			g_run_pid = 0
@@ -397,9 +399,20 @@ Namespace ehs
 			Return
 		}
 
+		Void LockPaths(Char_8 *tools, Char_8 *heap)
+		{
+			Ensure()
+			CopyZ(g_tools, tools, 512)
+			CopyZ(g_heap, heap, 512)
+			g_locked = 1
+			Return
+		}
+
 		Void ResolveTools()
 		{
 			Ensure()
+			if (g_locked != 0)
+				Return
 			Char_8 env[] = "ARCTYX_TOOLS"
 			Char_8 *e = getenv(env)
 			if (e != 0)
@@ -435,6 +448,8 @@ Namespace ehs
 		Void ResolveHeap()
 		{
 			Ensure()
+			if (g_locked != 0)
+				Return
 			Char_8 env[] = "ARCTYX_HEAP"
 			Char_8 *e = getenv(env)
 			if (e != 0)

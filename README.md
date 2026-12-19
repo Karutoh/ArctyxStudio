@@ -69,7 +69,7 @@ make clean
 
 ## Usage
 
-1. Launch Studio on the host OS.
+1. Launch Studio on the host OS. On first launch, enter the Arctyx folder or `ArctyxTools` path, or leave the prompt empty to browse. The path is saved under `~/.config/arctyxstudio/arctyx_path`. Release packages that already set `ARCTYX_TOOLS` skip the prompt. Use **File → Set Arctyx Path…** to change it later.
 2. **File → Open Project…** to load an `.arctyx` project, or open individual sources.
 3. Edit in the main pane; use **Edit → Find** (Ctrl+F) for search.
 4. **Build** / **Run** from the menu or toolbar; use the bottom console for output.
