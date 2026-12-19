@@ -1,6 +1,6 @@
-#include "../../Arctyx/std/linux/Console.arc"
-#include "linux/Window.arc"
-#include "linux/Ui.arc"
+#include "../../Arctyx/std/Console.arc"
+#include "Window.arc"
+#include "Ui.arc"
 
 UInt_8 Main(const Char_8 *args)
 {

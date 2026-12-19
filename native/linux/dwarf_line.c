@@ -32,6 +32,7 @@ struct DwarfRow
 struct DwarfLocal
 {
 	char name[DW_NAME];
+	char type_name[DW_NAME];
 	int32_t rbp_off;
 	uint32_t size;
 	uint8_t is_param;
@@ -61,6 +62,8 @@ struct DwarfType
 {
 	uint32_t die_off;
 	uint32_t size;
+	uint8_t encoding;
+	char name[DW_NAME];
 };
 
 static struct DwarfFile g_files[DW_MAX_FILES];
@@ -165,9 +168,177 @@ static uint64_t Ru64(const uint8_t **p)
 	return v;
 }
 
+static uint16_t Rd16(const uint8_t *p)
+{
+	return (uint16_t)p[0] | ((uint16_t)p[1] << 8);
+}
+
+static uint32_t Rd32(const uint8_t *p)
+{
+	return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+static uint64_t Rd64(const uint8_t *p)
+{
+	uint64_t v = 0;
+	for (int i = 0; i < 8; ++i)
+		v |= (uint64_t)p[i] << (8 * i);
+	return v;
+}
+
+static int NameEq(const char *got, const char *want)
+{
+	return got && want && strcmp(got, want) == 0;
+}
+
+/* PE long names are "/offset" into the COFF string table. */
+static void PeSectionName(const uint8_t *file, size_t sz, uint32_t strtab, uint32_t strsz,
+	const uint8_t *raw, char *out, size_t cap)
+{
+	out[0] = 0;
+	if (raw[0] == '/')
+	{
+		uint32_t off = 0;
+		for (int i = 1; i < 8 && raw[i] >= '0' && raw[i] <= '9'; ++i)
+			off = off * 10 + (uint32_t)(raw[i] - '0');
+		if (strtab && off < strsz && (size_t)strtab + off < sz)
+		{
+			const char *s = (const char *)(file + strtab + off);
+			size_t n = 0;
+			while (n + 1 < cap && (size_t)strtab + off + n < sz && s[n])
+			{
+				out[n] = s[n];
+				++n;
+			}
+			out[n] = 0;
+		}
+		return;
+	}
+	size_t n = 0;
+	while (n < 8 && n + 1 < cap && raw[n])
+	{
+		out[n] = (char)raw[n];
+		++n;
+	}
+	out[n] = 0;
+}
+
+static int FindSectionPe(const uint8_t *file, size_t sz, const char *want,
+	const uint8_t **out, size_t *out_sz)
+{
+	if (sz < 0x40 || file[0] != 'M' || file[1] != 'Z')
+		return -1;
+	uint32_t lfanew = Rd32(file + 0x3c);
+	if ((size_t)lfanew + 24 > sz)
+		return -1;
+	if (file[lfanew] != 'P' || file[lfanew + 1] != 'E')
+		return -1;
+	uint32_t coff = lfanew + 4;
+	uint16_t nsec = Rd16(file + coff + 2);
+	uint32_t symptr = Rd32(file + coff + 8);
+	uint32_t nsyms = Rd32(file + coff + 12);
+	uint16_t optsz = Rd16(file + coff + 16);
+	uint32_t sect = coff + 20 + optsz;
+	uint32_t strtab = 0;
+	uint32_t strsz = 0;
+	if (symptr && (size_t)symptr + (size_t)nsyms * 18 + 4 <= sz)
+	{
+		strtab = symptr + nsyms * 18;
+		strsz = Rd32(file + strtab);
+		if (strsz < 4 || (size_t)strtab + strsz > sz)
+		{
+			strtab = 0;
+			strsz = 0;
+		}
+	}
+	if ((size_t)sect + (size_t)nsec * 40 > sz)
+		return -1;
+	for (uint16_t i = 0; i < nsec; ++i)
+	{
+		const uint8_t *sh = file + sect + (uint32_t)i * 40;
+		char name[32];
+		PeSectionName(file, sz, strtab, strsz, sh, name, sizeof(name));
+		if (!NameEq(name, want))
+			continue;
+		uint32_t rawsz = Rd32(sh + 16);
+		uint32_t rawptr = Rd32(sh + 20);
+		uint32_t vsz = Rd32(sh + 8);
+		uint32_t use = rawsz;
+		if (vsz && vsz < use)
+			use = vsz;
+		if ((size_t)rawptr + use > sz)
+			return -1;
+		*out = file + rawptr;
+		*out_sz = use;
+		return 0;
+	}
+	return -1;
+}
+
+static int FindSectionMachO(const uint8_t *file, size_t sz, const char *want,
+	const uint8_t **out, size_t *out_sz)
+{
+	if (sz < 32 || Rd32(file) != 0xfeedfacfu)
+		return -1;
+	uint32_t ncmds = Rd32(file + 16);
+	uint32_t off = 32;
+	char machoWant[32];
+	machoWant[0] = 0;
+	if (want && want[0] == '.')
+	{
+		/* ".debug_line" is stored as "__debug_line". */
+		machoWant[0] = '_';
+		machoWant[1] = '_';
+		size_t n = 1;
+		while (want[n] && n + 1 < sizeof(machoWant))
+		{
+			machoWant[n + 1] = want[n];
+			++n;
+		}
+		machoWant[n + 1] = 0;
+	}
+	for (uint32_t c = 0; c < ncmds; ++c)
+	{
+		if ((size_t)off + 8 > sz)
+			return -1;
+		uint32_t cmd = Rd32(file + off);
+		uint32_t cmdsize = Rd32(file + off + 4);
+		if (cmdsize < 8 || (size_t)off + cmdsize > sz)
+			return -1;
+		if (cmd == 0x19 && cmdsize >= 72)
+		{
+			uint32_t nsects = Rd32(file + off + 64);
+			if (72 + nsects * 80 > cmdsize)
+				return -1;
+			for (uint32_t s = 0; s < nsects; ++s)
+			{
+				const uint8_t *sh = file + off + 72 + s * 80;
+				char name[17];
+				memcpy(name, sh, 16);
+				name[16] = 0;
+				if (!NameEq(name, want) && !NameEq(name, machoWant))
+					continue;
+				uint64_t size = Rd64(sh + 40);
+				uint32_t foff = Rd32(sh + 48);
+				if ((size_t)foff + (size_t)size > sz)
+					return -1;
+				*out = file + foff;
+				*out_sz = (size_t)size;
+				return 0;
+			}
+		}
+		off += cmdsize;
+	}
+	return -1;
+}
+
 static int FindSection(const uint8_t *elf, size_t sz, const char *want,
 	const uint8_t **out, size_t *out_sz)
 {
+	if (sz >= 2 && elf[0] == 'M' && elf[1] == 'Z')
+		return FindSectionPe(elf, sz, want, out, out_sz);
+	if (sz >= 4 && Rd32(elf) == 0xfeedfacfu)
+		return FindSectionMachO(elf, sz, want, out, out_sz);
 	if (sz < 64 || elf[0] != 0x7f)
 		return -1;
 	uint64_t shoff = 0;
@@ -522,6 +693,14 @@ static uint32_t TypeSizeAt(struct DwarfType *types, uint32_t ntypes, uint32_t di
 	return 8;
 }
 
+static const char *TypeNameAt(struct DwarfType *types, uint32_t ntypes, uint32_t die_off)
+{
+	for (uint32_t i = 0; i < ntypes; ++i)
+		if (types[i].die_off == die_off)
+			return types[i].name[0] ? types[i].name : "UInt_64";
+	return "UInt_64";
+}
+
 static int ParseDebugInfo(const uint8_t *info, size_t info_sz,
 	const uint8_t *abbrev, size_t abbrev_sz,
 	const char *strtab, size_t str_sz)
@@ -585,6 +764,7 @@ static int ParseDebugInfo(const uint8_t *info, size_t info_sz,
 		int32_t rbp_off = 0;
 		int have_fbreg = 0;
 		uint32_t byte_size = 0;
+		uint8_t encoding = 0;
 		uint16_t tag = ab->tag;
 
 		for (uint8_t ai = 0; ai < ab->nat; ++ai)
@@ -611,6 +791,10 @@ static int ParseDebugInfo(const uint8_t *info, size_t info_sz,
 				type_ref = Ru32(&p);
 			else if (at == 0x0b && form == 0x0b) /* byte_size data1 */
 				byte_size = *p++;
+			else if (at == 0x0b && form == 0x05) /* byte_size data2 */
+				byte_size = Ru16(&p);
+			else if (at == 0x3e && form == 0x0b) /* encoding data1 */
+				encoding = *p++;
 			else if (at == 0x02 && form == 0x18) /* location exprloc */
 			{
 				uint64_t n = ReadUleb(&p, unit_end);
@@ -634,6 +818,8 @@ static int ParseDebugInfo(const uint8_t *info, size_t info_sz,
 			{
 				types[ntypes].die_off = die_off;
 				types[ntypes].size = byte_size ? byte_size : 8;
+				types[ntypes].encoding = encoding;
+				CopyPath(types[ntypes].name, DW_NAME, name[0] ? name : "UInt_64");
 				++ntypes;
 			}
 		}
@@ -657,6 +843,7 @@ static int ParseDebugInfo(const uint8_t *info, size_t info_sz,
 			{
 				struct DwarfLocal *loc = &g_locals[g_nlocals];
 				CopyPath(loc->name, DW_NAME, name[0] ? name : "?");
+				CopyPath(loc->type_name, DW_NAME, TypeNameAt(types, ntypes, type_ref));
 				loc->rbp_off = rbp_off;
 				loc->size = TypeSizeAt(types, ntypes, type_ref);
 				loc->is_param = (tag == 0x05) ? 1 : 0;
@@ -945,6 +1132,200 @@ uint64_t arctx_dwarf_local_at(uint64_t ip, uint64_t index,
 		m[2] = loc->is_param ? 1 : 0;
 	}
 	return 0;
+}
+
+/* Type name for local i of the function covering IP. Returns 0 on hit. */
+uint64_t arctx_dwarf_local_type(uint64_t ip, uint64_t index,
+	char *type_buf, uint64_t type_cap)
+{
+	int fi = FuncAtIp(ip);
+	if (fi < 0)
+		return 1;
+	if (index >= g_funcs[fi].local_n)
+		return 1;
+	struct DwarfLocal *loc = &g_locals[g_funcs[fi].local0 + index];
+	if (type_buf && type_cap)
+		snprintf(type_buf, (size_t)type_cap, "%s",
+			loc->type_name[0] ? loc->type_name : "UInt_64");
+	return 0;
+}
+
+/* IEEE-754 bit patterns → decimal text for the watch list. */
+uint64_t arctx_fmt_f32(uint64_t bits, char *buf, uint64_t cap)
+{
+	union { uint32_t u; float f; } x;
+	int n;
+	if (!buf || cap < 2)
+		return 0;
+	x.u = (uint32_t)bits;
+	n = snprintf(buf, (size_t)cap, "%.9g", (double)x.f);
+	if (n < 0)
+	{
+		buf[0] = 0;
+		return 0;
+	}
+	return (uint64_t)n;
+}
+
+uint64_t arctx_fmt_f64(uint64_t bits, char *buf, uint64_t cap)
+{
+	union { uint64_t u; double d; } x;
+	int n;
+	if (!buf || cap < 2)
+		return 0;
+	x.u = bits;
+	n = snprintf(buf, (size_t)cap, "%.17g", x.d);
+	if (n < 0)
+	{
+		buf[0] = 0;
+		return 0;
+	}
+	return (uint64_t)n;
+}
+
+/* Watch type ids — keep in sync with Debugger.arc WATCH_TY_*. */
+enum {
+	CW_DEFAULT = 0,
+	CW_BOOL = 1,
+	CW_CHAR = 2,
+	CW_U8 = 3,
+	CW_U16 = 4,
+	CW_U32 = 5,
+	CW_U64 = 6,
+	CW_S8 = 7,
+	CW_S16 = 8,
+	CW_S32 = 9,
+	CW_S64 = 10,
+	CW_F32 = 11,
+	CW_F64 = 12,
+	CW_PTR = 13,
+	CW_HEX = 14
+};
+
+static int cw_signed(uint64_t ty)
+{
+	return ty == CW_S8 || ty == CW_S16 || ty == CW_S32 || ty == CW_S64;
+}
+
+static int cw_bytes(uint64_t ty, uint64_t nativeSz)
+{
+	if (ty == CW_BOOL || ty == CW_CHAR || ty == CW_U8 || ty == CW_S8)
+		return 1;
+	if (ty == CW_U16 || ty == CW_S16)
+		return 2;
+	if (ty == CW_U32 || ty == CW_S32 || ty == CW_F32)
+		return 4;
+	if (ty == CW_U64 || ty == CW_S64 || ty == CW_PTR || ty == CW_F64)
+		return 8;
+	if (nativeSz == 0 || nativeSz > 8)
+		return 8;
+	return (int)nativeSz;
+}
+
+static uint64_t cw_mask(int bytes)
+{
+	if (bytes >= 8)
+		return ~0ULL;
+	if (bytes <= 0)
+		return 0xFFULL;
+	return (1ULL << (bytes * 8)) - 1ULL;
+}
+
+static int64_t cw_sext(uint64_t v, int bytes)
+{
+	uint64_t mask = cw_mask(bytes);
+	uint64_t sign;
+	v &= mask;
+	if (bytes >= 8)
+		return (int64_t)v;
+	sign = 1ULL << (bytes * 8 - 1);
+	if (v & sign)
+		v |= ~mask;
+	return (int64_t)v;
+}
+
+/* Cast a scalar watch value from srcTy to dstTy. Returns bits for the dest format. */
+uint64_t arctx_cast_watch(uint64_t bits, uint64_t srcTy, uint64_t dstTy, uint64_t nativeSz)
+{
+	int srcBytes = cw_bytes(srcTy, nativeSz);
+	int dstBytes;
+	double d = 0.0;
+	int64_t si = 0;
+	uint64_t ui = 0;
+	int srcFloat = 0;
+
+	if (srcTy == CW_DEFAULT)
+		srcTy = CW_U64;
+	if (dstTy == CW_DEFAULT)
+		return bits & cw_mask(srcBytes);
+	if (dstTy == CW_HEX)
+		return bits & cw_mask((int)((nativeSz == 0 || nativeSz > 8) ? 8 : nativeSz));
+
+	if (srcTy == CW_F32)
+	{
+		union { uint32_t u; float f; } x;
+		x.u = (uint32_t)bits;
+		d = (double)x.f;
+		srcFloat = 1;
+	}
+	else if (srcTy == CW_F64)
+	{
+		union { uint64_t u; double f; } x;
+		x.u = bits;
+		d = x.f;
+		srcFloat = 1;
+	}
+	else
+	{
+		ui = bits & cw_mask(srcBytes);
+		if (cw_signed(srcTy))
+		{
+			si = cw_sext(ui, srcBytes);
+			ui = (uint64_t)si;
+			d = (double)si;
+		}
+		else
+		{
+			si = (int64_t)ui;
+			d = (double)ui;
+		}
+	}
+
+	if (dstTy == CW_BOOL)
+	{
+		if (srcFloat)
+			return d != 0.0 ? 1 : 0;
+		if (cw_signed(srcTy))
+			return si != 0 ? 1 : 0;
+		return ui != 0 ? 1 : 0;
+	}
+	if (dstTy == CW_F32)
+	{
+		union { uint32_t u; float f; } x;
+		x.f = (float)d;
+		return (uint64_t)x.u;
+	}
+	if (dstTy == CW_F64)
+	{
+		union { uint64_t u; double f; } x;
+		x.f = d;
+		return x.u;
+	}
+
+	dstBytes = cw_bytes(dstTy, nativeSz);
+	if (srcFloat)
+	{
+		if (cw_signed(dstTy))
+			si = (int64_t)d;
+		else if (d < 0.0)
+			si = 0;
+		else
+			si = (int64_t)(uint64_t)d;
+		ui = (uint64_t)si;
+	}
+	else if (cw_signed(srcTy))
+		ui = (uint64_t)si;
+	return ui & cw_mask(dstBytes);
 }
 
 uint64_t arctx_dwarf_func_count(void)

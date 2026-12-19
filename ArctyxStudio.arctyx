@@ -8,5 +8,5 @@ target=linux
 mode=debug
 folder=.
 file=src/Main.arc
-file=src/linux/Window.arc
-file=src/linux/Editor.arc
+file=src/Window_Linux.arc
+file=src/Editor_Linux.arc

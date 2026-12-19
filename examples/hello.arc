@@ -1,6 +1,6 @@
 /* Arctyx Studio sample — build & run from the IDE (Build / Run).
    Requires the Arctyx std tree next to ArctyxStudio (../Arctyx/std). */
-#include "../../Arctyx/std/linux/Console.arc"
+#include "../../Arctyx/std/Console.arc"
 
 Namespace Hello
 {

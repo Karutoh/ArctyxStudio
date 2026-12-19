@@ -1,4 +1,4 @@
-/* Compile/run via ArctyxTools (fork + pipe capture). */
+/* Compile/run via ArctyxTools (fork + pipe capture) on macOS. */
 #include "Libc.arc"
 #include "OutLog.arc"
 #include "BuildLog.arc"
@@ -68,7 +68,7 @@ Namespace ehs
 		Void SetDefaults()
 		{
 			CopyZ(g_arch, g_arch_x64, 16)
-			CopyZ(g_target, g_tgt_linux, 16)
+			CopyZ(g_target, g_tgt_mac, 16)
 			g_tools[0] = 0
 			g_heap[0] = 0
 			g_out[0] = 0
@@ -417,7 +417,7 @@ Namespace ehs
 				g_tools[511] = 0
 				Return
 			}
-			Char_8 def[] = "/home/karutoh/CLionProjects/Arctyx/cmake-build-debug/ArctyxTools"
+			Char_8 def[] = "ArctyxTools"
 			UInt_64 j = 0
 			While (j + 1 < 512)
 			{
@@ -452,7 +452,7 @@ Namespace ehs
 				g_heap[511] = 0
 				Return
 			}
-			Char_8 def[] = "/home/karutoh/CLionProjects/Arctyx/std/linux/Heap.arc"
+			Char_8 def[] = "std/Heap"
 			UInt_64 j = 0
 			While (j + 1 < 512)
 			{

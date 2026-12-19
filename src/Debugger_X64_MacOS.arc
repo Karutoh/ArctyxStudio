@@ -1,0 +1,728 @@
+/* macOS x64 debug session: DWARF lines, ptrace stop, and RIP mapping. */
+#include "Libc.arc"
+#include "Dwarf.arc"
+#include "Breakpoints.arc"
+#include "Build.arc"
+#include "../../Arctyx/std/Debug.arc"
+
+Extern "/usr/lib/libSystem.B.dylib" UInt_32 mach_task_self()
+Extern "/usr/lib/libSystem.B.dylib" UInt_32 task_for_pid(UInt_32 task, UInt_32 pid, UInt_64 *outTask)
+Extern "/usr/lib/libSystem.B.dylib" UInt_32 task_threads(UInt_32 task, UInt_64 *list, UInt_64 *count)
+Extern "/usr/lib/libSystem.B.dylib" UInt_32 thread_get_state(UInt_32 thread, UInt_32 flavor, UInt_64 state, UInt_64 *count)
+Extern "/usr/lib/libSystem.B.dylib" UInt_32 task_info(UInt_32 task, UInt_32 flavor, UInt_64 info, UInt_64 *count)
+
+Namespace ehs
+{
+	Namespace Debugger
+	{
+		UInt_64 ST_IDLE = 0
+		UInt_64 ST_RUNNING = 1
+		UInt_64 ST_STOPPED = 2
+
+		UInt_64 g_state = 0
+		UInt_64 g_pid = 0
+		UInt_64 g_rip = 0
+		UInt_64 g_bias = 0
+		UInt_64 g_pref = 0
+		UInt_64 g_image_size = 0
+		UInt_64 g_load = 0
+		UInt_64 g_have_regs = 0
+		UInt_64 g_loc_ok = 0
+		UInt_64 g_loc_line = 0
+		UInt_64 g_loc_dirty = 0
+		UInt_64 g_stop_on = 0
+		UInt_64 g_stop_line = 0
+		Char_8 g_exe[512]
+		Char_8 g_msg[128]
+		Char_8 g_loc_file[256]
+		Char_8 g_empty[] = ""
+		Char_8 g_lab_idle[] = "Idle"
+		Char_8 g_lab_running[] = "Running"
+		Char_8 g_lab_stopped[] = "Stopped"
+
+		Void SetMsg(Char_8 *s)
+		{
+			UInt_64 i = 0
+			While (i + 1 < 128)
+			{
+				UInt_64 ch = s[i]
+				ch = ch & 255
+				g_msg[i] = ch
+				if (ch == 0)
+					Return
+				++i
+			}
+			g_msg[127] = 0
+			Return
+		}
+
+		Void CopyZ(Char_8 *dst, Char_8 *src, UInt_64 cap)
+		{
+			UInt_64 i = 0
+			While (i + 1 < cap)
+			{
+				UInt_64 ch = src[i]
+				ch = ch & 255
+				dst[i] = ch
+				if (ch == 0)
+					Return
+				++i
+			}
+			dst[cap - 1] = 0
+			Return
+		}
+
+		UInt_64 Pid()
+		{
+			Return g_pid
+		}
+
+		Char_8 *Exe()
+		{
+			Return g_exe
+		}
+
+		Char_8 *Msg()
+		{
+			Return g_msg
+		}
+
+		Char_8 *Label()
+		{
+			if (g_state == ST_RUNNING)
+				Return g_lab_running
+			if (g_state == ST_STOPPED)
+				Return g_lab_stopped
+			Return g_lab_idle
+		}
+
+		UInt_64 IsRunning()
+		{
+			if (g_state == ST_RUNNING)
+				Return 1
+			Return 0
+		}
+
+		UInt_64 IsStopped()
+		{
+			if (g_state == ST_STOPPED)
+				Return 1
+			Return 0
+		}
+
+		UInt_64 Peek64(UInt_64 addr)
+		{
+			UInt_64 buf = Libc.Malloc(8)
+			if (buf == 0)
+				Return 0
+			Debug.ReadMemory(g_pid, buf, addr, 8)
+			UInt_64 *p = (UInt_64 *)buf
+			UInt_64 v = p[0]
+			Libc.Free(buf)
+			Return v
+		}
+
+		Void ReadPreferred()
+		{
+			g_pref = 0
+			g_image_size = 0
+			Char_8 mode[] = "rb"
+			UInt_64 fp = fopen(g_exe, mode)
+			if (fp == 0)
+				Return
+			UInt_64 hdr = Libc.Malloc(32)
+			if (hdr == 0)
+			{
+				fclose(fp)
+				Return
+			}
+			UInt_64 n = fread(hdr, 1, 32, fp)
+			fclose(fp)
+			if (n < 32)
+			{
+				Libc.Free(hdr)
+				Return
+			}
+			UInt_32 *w = (UInt_32 *)hdr
+			UInt_64 magic = w[0]
+			UInt_64 ncmds = w[4]
+			UInt_64 sizeofcmds = w[5]
+			Libc.Free(hdr)
+			if (magic != 4277009103)
+				Return
+			fp = fopen(g_exe, mode)
+			if (fp == 0)
+				Return
+			UInt_64 need = 32 + sizeofcmds
+			UInt_64 buf = Libc.Malloc(need)
+			if (buf == 0)
+			{
+				fclose(fp)
+				Return
+			}
+			n = fread(buf, 1, need, fp)
+			fclose(fp)
+			if (n < need)
+			{
+				Libc.Free(buf)
+				Return
+			}
+			UInt_8 *b = (UInt_8 *)buf
+			UInt_64 off = 32
+			UInt_64 c = 0
+			While (c < ncmds)
+			{
+				UInt_64 cmd = b[off]
+				cmd = cmd | (b[off + 1] * 256)
+				cmd = cmd | (b[off + 2] * 65536)
+				cmd = cmd | (b[off + 3] * 16777216)
+				UInt_64 cmdsize = b[off + 4]
+				cmdsize = cmdsize | (b[off + 5] * 256)
+				cmdsize = cmdsize | (b[off + 6] * 65536)
+				cmdsize = cmdsize | (b[off + 7] * 16777216)
+				if (cmdsize < 8)
+					Break
+				if (cmd == 25)
+				{
+					UInt_64 name0 = b[off + 8]
+					UInt_64 name1 = b[off + 9]
+					UInt_64 name2 = b[off + 10]
+					UInt_64 name3 = b[off + 11]
+					UInt_64 name4 = b[off + 12]
+					UInt_64 name5 = b[off + 13]
+					if (name0 == 95)
+					{
+						if (name1 == 95)
+						{
+							if (name2 == 84)
+							{
+								if (name3 == 69)
+								{
+									if (name4 == 88)
+									{
+										if (name5 == 84)
+										{
+											UInt_64 *vm = (UInt_64 *)(buf + off + 24)
+											g_pref = vm[0]
+											g_image_size = vm[1]
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+				off = off + cmdsize
+				++c
+			}
+			Libc.Free(buf)
+			Return
+		}
+
+		Void ComputeSlide()
+		{
+			g_bias = 0
+			g_load = 0
+			if (g_pref == 0)
+				Return
+			UInt_64 taskOut = Libc.Malloc(8)
+			if (taskOut == 0)
+				Return
+			UInt_32 *tp = (UInt_32 *)taskOut
+			tp[0] = 0
+			UInt_32 kr = task_for_pid(mach_task_self(), g_pid, taskOut)
+			UInt_32 task = tp[0]
+			Libc.Free(taskOut)
+			if (kr != 0)
+				Return
+			UInt_64 info = Libc.Malloc(24)
+			UInt_64 count = Libc.Malloc(8)
+			if (info == 0)
+				Return
+			Libc.Memset(info, 0, 24)
+			UInt_32 *cp = (UInt_32 *)count
+			cp[0] = 5
+			kr = task_info(task, 17, info, count)
+			UInt_64 *ip = (UInt_64 *)info
+			UInt_64 infos = ip[0]
+			Libc.Free(info)
+			Libc.Free(count)
+			if (kr != 0)
+				Return
+			if (infos == 0)
+				Return
+			UInt_64 array = Peek64(infos + 8)
+			if (array == 0)
+				Return
+			g_load = Peek64(array)
+			if (g_load >= g_pref)
+				g_bias = g_load - g_pref
+			Return
+		}
+
+		UInt_64 InImage(UInt_64 addr)
+		{
+			if (g_load == 0)
+				Return 1
+			if (addr < g_load)
+				Return 0
+			if (g_image_size != 0)
+			{
+				if (addr >= g_load + g_image_size)
+					Return 0
+			}
+			Return 1
+		}
+
+		UInt_64 ReadRip()
+		{
+			UInt_64 taskOut = Libc.Malloc(8)
+			if (taskOut == 0)
+				Return 0
+			UInt_32 *tp = (UInt_32 *)taskOut
+			tp[0] = 0
+			UInt_32 self = mach_task_self()
+			UInt_32 kr = task_for_pid(self, g_pid, taskOut)
+			UInt_32 task = tp[0]
+			if (kr != 0)
+			{
+				Libc.Free(taskOut)
+				Return 0
+			}
+			UInt_64 listOut = Libc.Malloc(8)
+			UInt_64 countOut = Libc.Malloc(8)
+			if (listOut == 0)
+				Return 0
+			UInt_32 *cp = (UInt_32 *)countOut
+			cp[0] = 0
+			kr = task_threads(task, listOut, countOut)
+			UInt_64 *lp = (UInt_64 *)listOut
+			UInt_64 list = lp[0]
+			UInt_64 nthr = cp[0]
+			Libc.Free(taskOut)
+			if (kr != 0)
+				Return 0
+			if (nthr == 0)
+				Return 0
+			UInt_32 *threads = (UInt_32 *)list
+			UInt_32 thr = threads[0]
+			UInt_64 state = Libc.Malloc(336)
+			if (state == 0)
+				Return 0
+			Libc.Memset(state, 0, 336)
+			cp[0] = 42
+			kr = thread_get_state(thr, 4, state, countOut)
+			UInt_64 *regs = (UInt_64 *)state
+			UInt_64 rip = regs[16]
+			Libc.Free(state)
+			Libc.Free(listOut)
+			Libc.Free(countOut)
+			if (kr != 0)
+				Return 0
+			Return rip
+		}
+
+		Void RefreshLocation()
+		{
+			g_loc_ok = 0
+			g_loc_line = 0
+			g_loc_file[0] = 0
+			g_rip = ReadRip()
+			if (g_rip != 0)
+				g_have_regs = 1
+			else
+				g_have_regs = 0
+			if (g_have_regs == 0)
+				Return
+			UInt_64 ip = g_rip
+			if (ip >= g_bias)
+				ip = ip - g_bias
+			UInt_64 rc, line = Dwarf.Lookup(ip, g_loc_file, 256)
+			if (rc == 0)
+			{
+				g_loc_line = line
+				if (g_loc_line == 0)
+					g_loc_line = 1
+				g_loc_ok = 1
+				g_loc_dirty = 1
+				g_stop_line = g_loc_line
+				g_stop_on = 1
+			}
+			Return
+		}
+
+		UInt_64 DwarfOk()
+		{
+			Return Dwarf.Loaded()
+		}
+
+		UInt_64 Bias()
+		{
+			Return g_bias
+		}
+
+		UInt_64 HaveRegs()
+		{
+			Return g_have_regs
+		}
+
+		UInt_64 Reg(UInt_64 idx)
+		{
+			if (idx == 16)
+				Return g_rip
+			Return 0
+		}
+
+		UInt_64 LocOk()
+		{
+			Return g_loc_ok
+		}
+
+		UInt_64 LocLine()
+		{
+			Return g_loc_line
+		}
+
+		Char_8 *LocFile()
+		{
+			Return g_loc_file
+		}
+
+		UInt_64 StopOn()
+		{
+			Return g_stop_on
+		}
+
+		UInt_64 StopLine()
+		{
+			Return g_stop_line
+		}
+
+		UInt_64 TakeLocDirty()
+		{
+			UInt_64 d = g_loc_dirty
+			g_loc_dirty = 0
+			Return d
+		}
+
+		UInt_64 FrameCount()
+		{
+			Return 0
+		}
+
+		UInt_64 FrameSel()
+		{
+			Return 0
+		}
+
+		Char_8 *FrameLabel(UInt_64 i)
+		{
+			Return g_empty
+		}
+
+		Void SelectFrame(UInt_64 i)
+		{
+			Return
+		}
+
+		UInt_64 LocalCount()
+		{
+			Return 0
+		}
+
+		Char_8 *LocalType(UInt_64 i)
+		{
+			Return g_empty
+		}
+
+		Char_8 *LocalValue(UInt_64 i)
+		{
+			Return g_empty
+		}
+
+		Char_8 *WatchDisplayName(UInt_64 i)
+		{
+			Return g_empty
+		}
+
+		UInt_64 LocalCanHeapSize(UInt_64 i)
+		{
+			Return 0
+		}
+
+		UInt_64 LocalIsParam(UInt_64 i)
+		{
+			Return 0
+		}
+
+		UInt_64 LocalIsManual(UInt_64 i)
+		{
+			Return 0
+		}
+
+		Char_8 *WatchSizeText(UInt_64 i)
+		{
+			Return g_empty
+		}
+
+		UInt_64 WatchDdCount(UInt_64 watchIndex)
+		{
+			Return 0
+		}
+
+		UInt_64 WatchDdTyAt(UInt_64 watchIndex, UInt_64 row)
+		{
+			Return 0
+		}
+
+		Char_8 *WatchDdLabel(UInt_64 tyId, UInt_64 watchIndex)
+		{
+			Return g_empty
+		}
+
+		UInt_64 WatchSetType(UInt_64 i, UInt_64 ty)
+		{
+			Return 1
+		}
+
+		UInt_64 WatchAddByName(Char_8 *name)
+		{
+			Return 1
+		}
+
+		UInt_64 WatchApplySize(UInt_64 i, Char_8 *sizeText)
+		{
+			Return 1
+		}
+
+		UInt_64 WatchRemove(UInt_64 di)
+		{
+			Return 1
+		}
+
+		UInt_64 HitBp()
+		{
+			Return 0
+		}
+
+		UInt_64 ArmedCount()
+		{
+			Return 0
+		}
+
+		Void ClearAllBreakpoints()
+		{
+			Breakpoints.ClearAll()
+			Return
+		}
+
+		Void SyncBreakpoints()
+		{
+			Return
+		}
+
+		UInt_64 StepPending()
+		{
+			Return 0
+		}
+
+		UInt_64 StepTick()
+		{
+			Return 0
+		}
+
+		UInt_64 StepInto()
+		{
+			Return Cont()
+		}
+
+		UInt_64 StepOver()
+		{
+			Return Cont()
+		}
+
+		UInt_64 Pause()
+		{
+			Char_8 m[] = "Pause is not available in this macOS debug session"
+			SetMsg(m)
+			Return 1
+		}
+
+		UInt_64 Poll()
+		{
+			if (g_state != ST_RUNNING)
+				Return 0
+			if (g_pid == 0)
+				Return 0
+			UInt_64 stbuf = Libc.Malloc(8)
+			if (stbuf == 0)
+				Return 0
+			UInt_64 *st = (UInt_64 *)stbuf
+			st[0] = 0
+			/* WNOHANG | WUNTRACED */
+			UInt_64 r = waitpid(g_pid, stbuf, 3)
+			UInt_32 *sw = (UInt_32 *)stbuf
+			UInt_64 status = sw[0]
+			Libc.Free(stbuf)
+			if (r == 0)
+				Return 0
+			if (r > 9223372036854775807)
+				Return 0
+			UInt_64 low = status & 255
+			if (low == 127)
+			{
+				ComputeSlide()
+				UInt_64 rip = ReadRip()
+				if (InImage(rip) == 0)
+				{
+					Debug.Cont(g_pid, 0)
+					Return 0
+				}
+				g_state = ST_STOPPED
+				RefreshLocation()
+				Char_8 stopped[] = "Stopped"
+				SetMsg(stopped)
+				Return 1
+			}
+			g_pid = 0
+			g_state = ST_IDLE
+			g_have_regs = 0
+			g_loc_ok = 0
+			Build.FinishIoCapture(0)
+			Char_8 m[] = "Process ended"
+			SetMsg(m)
+			Return 1
+		}
+
+		UInt_64 Start(Char_8 *exe)
+		{
+			if (exe == 0)
+			{
+				Char_8 e0[] = "No executable — Build first"
+				SetMsg(e0)
+				Return 1
+			}
+			if (exe[0] == 0)
+			{
+				Char_8 e1[] = "No executable — Build first"
+				SetMsg(e1)
+				Return 1
+			}
+			if (g_pid != 0)
+				Stop()
+			CopyZ(g_exe, exe, 512)
+			Dwarf.Load(g_exe)
+			ReadPreferred()
+			g_bias = 0
+			g_load = 0
+			g_rip = 0
+			g_have_regs = 0
+			g_loc_ok = 0
+			g_loc_dirty = 0
+			if (Build.BeginIoCapture(g_exe) != 0)
+			{
+				Char_8 epipe[] = "console pipe failed"
+				SetMsg(epipe)
+				Return 1
+			}
+			UInt_64 wfd = Build.CaptureWriteFd()
+			UInt_64 argv = Libc.Malloc(16)
+			if (argv == 0)
+				Return 1
+			UInt_64 *a = (UInt_64 *)argv
+			a[0] = g_exe
+			a[1] = 0
+			UInt_64 pid = fork()
+			if (pid == 0)
+			{
+				if (wfd != 0)
+				{
+					dup2(wfd, 1)
+					dup2(wfd, 2)
+				}
+				Debug.Ptrace(0, 0, 0, 0)
+				execv(g_exe, argv)
+				exit(127)
+			}
+			Libc.Free(argv)
+			Build.CaptureParentDone()
+			if (pid > 9223372036854775807)
+			{
+				Build.AbortIoCapture()
+				Char_8 fail[] = "Could not start debuggee"
+				SetMsg(fail)
+				Return 1
+			}
+			g_pid = pid
+			g_state = ST_RUNNING
+			Char_8 started[] = "Debugging"
+			SetMsg(started)
+			UInt_64 stbuf = Libc.Malloc(8)
+			if (stbuf != 0)
+			{
+				UInt_64 *st = (UInt_64 *)stbuf
+				st[0] = 0
+				waitpid(g_pid, stbuf, 2)
+				UInt_32 *sw = (UInt_32 *)stbuf
+				UInt_64 status = sw[0]
+				Libc.Free(stbuf)
+				if ((status & 255) == 127)
+				{
+					g_state = ST_STOPPED
+					ComputeSlide()
+					UInt_64 rip = ReadRip()
+					UInt_64 hops = 0
+					While (hops < 8)
+					{
+						if (InImage(rip) != 0)
+							Break
+						Debug.Cont(g_pid, 0)
+						UInt_64 again = Libc.Malloc(8)
+						if (again == 0)
+							Break
+						UInt_64 *ap = (UInt_64 *)again
+						ap[0] = 0
+						waitpid(g_pid, again, 2)
+						Libc.Free(again)
+						rip = ReadRip()
+						++hops
+					}
+					RefreshLocation()
+					Char_8 stopped[] = "Stopped"
+					SetMsg(stopped)
+				}
+			}
+			Return 0
+		}
+
+		UInt_64 Cont()
+		{
+			if (g_pid == 0)
+				Return 1
+			Debug.Cont(g_pid, 0)
+			g_state = ST_RUNNING
+			g_have_regs = 0
+			Return 0
+		}
+
+		UInt_64 Stop()
+		{
+			if (g_pid != 0)
+			{
+				kill(g_pid, 9)
+				UInt_64 stbuf = Libc.Malloc(8)
+				if (stbuf != 0)
+				{
+					waitpid(g_pid, stbuf, 0)
+					Libc.Free(stbuf)
+				}
+			}
+			g_pid = 0
+			g_state = ST_IDLE
+			Build.AbortIoCapture()
+			Char_8 m[] = "Stopped"
+			SetMsg(m)
+			Return 0
+		}
+	}
+}

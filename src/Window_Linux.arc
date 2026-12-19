@@ -1,5 +1,5 @@
 /* Pure-Arctyx Wayland xdg-shell window (no libarctyx_studio.so). */
-#include "../../../Arctyx/std/linux/Console.arc"
+#include "../../Arctyx/std/Console.arc"
 #include "Libc.arc"
 #include "Wayland.arc"
 #include "XdgShell.arc"
@@ -7,6 +7,7 @@
 #include "Buffer.arc"
 #include "FindBar.arc"
 #include "WatchBar.arc"
+#include "WatchSizeBar.arc"
 #include "Decoration.arc"
 
 Namespace ehs
@@ -57,6 +58,8 @@ Namespace ehs
 		/* Wheel notches queued for Ui (seat v1 axis, applied immediately). */
 		UInt_64 g_wheel_down = 0
 		UInt_64 g_wheel_up = 0
+		UInt_64 g_wheel_right = 0
+		UInt_64 g_wheel_left = 0
 		UInt_64 g_ptr_serial = 0
 		UInt_64 g_keyboard = 0
 		UInt_64 g_kb_listener = 0
@@ -626,17 +629,32 @@ Namespace ehs
 
 		Void OnPointerAxis(UInt_64 data, UInt_64 pointer, UInt_64 time, UInt_64 axis, UInt_64 value)
 		{
-			/* WL_POINTER_AXIS_VERTICAL_SCROLL = 0; value is wl_fixed (24.8). */
+			/* WL_POINTER_AXIS_VERTICAL_SCROLL = 0; HORIZONTAL_SCROLL = 1.
+			   value is wl_fixed (24.8). */
 			if (axis != 0)
-				Return
+			{
+				if (axis != 1)
+					Return
+			}
 			UInt_64 raw = value & 4294967295
 			if (raw == 0)
 				Return
-			/* Positive fixed → scroll down (later lines); high bit → up. */
-			if (raw >= 2147483648)
-				g_wheel_up = g_wheel_up + 3
+			if (axis == 0)
+			{
+				/* Positive fixed → scroll down (later lines); high bit → up. */
+				if (raw >= 2147483648)
+					g_wheel_up = g_wheel_up + 3
+				else
+					g_wheel_down = g_wheel_down + 3
+			}
 			else
-				g_wheel_down = g_wheel_down + 3
+			{
+				/* Positive fixed → scroll right; high bit → left. */
+				if (raw >= 2147483648)
+					g_wheel_left = g_wheel_left + 3
+				else
+					g_wheel_right = g_wheel_right + 3
+			}
 			g_dirty = 2
 			Return
 		}
@@ -778,6 +796,40 @@ Namespace ehs
 			if (sym == 65472)
 			{
 				Buffer.FindNext(FindBar.Text(), FindBar.CaseSensitive())
+				Return
+			}
+			if (WatchSizeBar.Focused() != 0)
+			{
+				if (sym == 65307)
+				{
+					WatchSizeBar.Blur()
+					Return
+				}
+				if (sym == 65288)
+				{
+					WatchSizeBar.Backspace()
+					Return
+				}
+				if (sym == 65361)
+				{
+					WatchSizeBar.MoveLeft(Xkb.ShiftDown())
+					Return
+				}
+				if (sym == 65363)
+				{
+					WatchSizeBar.MoveRight(Xkb.ShiftDown())
+					Return
+				}
+				if (sym == 65293 || sym == 65290)
+				{
+					WatchSizeBar.RequestCommit()
+					Return
+				}
+				if (utf >= 32)
+				{
+					if (utf < 127)
+						WatchSizeBar.InsertChar(utf)
+				}
 				Return
 			}
 			if (WatchBar.Focused() != 0)
@@ -1390,7 +1442,7 @@ Namespace ehs
 			Return
 		}
 
-		UInt_64 GeomParseLine(Char_8 *line, Char_8 *keyOut, UInt_64 keyCap, UInt_64 *valOut)
+		UInt_64, UInt_64 GeomParseLine(Char_8 *line, Char_8 *keyOut, UInt_64 keyCap)
 		{
 			UInt_64 i = 0
 			UInt_64 k = 0
@@ -1399,7 +1451,7 @@ Namespace ehs
 				UInt_64 ch = line[i]
 				ch = ch & 255
 				if (ch == 0)
-					Return 1
+					Return 1, 0
 				if (ch == 61)
 					Break
 				if (k + 1 < keyCap)
@@ -1434,9 +1486,8 @@ Namespace ehs
 				++i
 			}
 			if (any == 0)
-				Return 1
-			valOut[0] = v
-			Return 0
+				Return 1, 0
+			Return 0, v
 		}
 
 		/* 0 = loaded saved geometry; 1 = no file / first run. */
@@ -1460,14 +1511,6 @@ Namespace ehs
 			}
 			Char_8 line[128]
 			Char_8 key[32]
-			UInt_64 valBuf = Libc.Malloc(8)
-			if (valBuf == 0)
-			{
-				fclose(fp)
-				g_want_max = 1
-				Return 1
-			}
-			UInt_64 *vp = (UInt_64 *)valBuf
 			UInt_64 maxv = 0
 			UInt_64 w = g_width
 			UInt_64 h = g_height
@@ -1478,10 +1521,9 @@ Namespace ehs
 			UInt_64 got = 0
 			While (fgets(line, 128, fp) != 0)
 			{
-				vp[0] = 0
-				if (GeomParseLine(line, key, 32, vp) != 0)
+				UInt_64 bad, v = GeomParseLine(line, key, 32)
+				if (bad != 0)
 					Continue
-				UInt_64 v = vp[0]
 				Char_8 kMax[] = "maximized"
 				Char_8 kW[] = "width"
 				Char_8 kH[] = "height"
@@ -1506,7 +1548,6 @@ Namespace ehs
 				got = 1
 			}
 			fclose(fp)
-			Libc.Free(valBuf)
 			if (got == 0)
 			{
 				g_want_max = 1
@@ -1947,6 +1988,20 @@ Namespace ehs
 		{
 			UInt_64 c = g_wheel_up
 			g_wheel_up = 0
+			Return c
+		}
+
+		UInt_64 TakeWheelRight()
+		{
+			UInt_64 c = g_wheel_right
+			g_wheel_right = 0
+			Return c
+		}
+
+		UInt_64 TakeWheelLeft()
+		{
+			UInt_64 c = g_wheel_left
+			g_wheel_left = 0
 			Return c
 		}
 

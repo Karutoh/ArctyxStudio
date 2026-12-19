@@ -7,6 +7,7 @@
 #include "OutLog.arc"
 #include "FindBar.arc"
 #include "WatchBar.arc"
+#include "WatchSizeBar.arc"
 #include "Decoration.arc"
 #include "Project.arc"
 #include "Dialog.arc"
@@ -155,6 +156,11 @@ Namespace ehs
 		Const UInt_64 MENU_COUNT = 4
 		/* 0 closed; 1 arch; 2 target; 3 Run/Debug launch; 4 build mode */
 		UInt_64 g_tb_dd = 0
+		/* Watch type dropdown: 0 closed; watch index+1 when open. */
+		UInt_64 g_watch_ty_dd = 0
+		UInt_64 g_watch_ty_wi = 0
+		UInt_64 g_watch_ty_x = 0
+		UInt_64 g_watch_ty_y = 0
 		/* 0 Run, 1 Debug — split-button mode. */
 		UInt_64 g_run_mode = 0
 		/* Hovered dropdown row, or DD_NONE. */
@@ -450,6 +456,8 @@ Namespace ehs
 		UInt_64 g_blink_repl_focus = 0
 		UInt_64 g_blink_watch_len = 18446744073709551615
 		UInt_64 g_blink_watch_focus = 0
+		UInt_64 g_blink_sz_len = 18446744073709551615
+		UInt_64 g_blink_sz_focus = 0
 		Char_8 g_timespec[16]
 
 		/* Hot ids: 0 none, 1 min, 2 max, 3 close, 4 arch, 5 tgt, 6 build, 7 run,
@@ -565,7 +573,7 @@ Namespace ehs
 			Char_8 k20[] = "DataAddr"
 			Char_8 k21[] = "TypeOf"
 			Char_8 k22[] = "IsA"
-			Char_8 k23[] = "Pub"
+			Char_8 k23[] = "Alias"
 			Char_8 k24[] = "Priv"
 			Char_8 k25[] = "Prot"
 			Char_8 t0[] = "Void"
@@ -2521,18 +2529,22 @@ Namespace ehs
 				}
 			}
 
-			/* Watch rows → 300 + local index (accounts for vertical scroll). */
-			if (HitWatchList(mx, my) != 0)
+			/* Watch rows → 300 + local index (accounts for vertical scroll).
+			   Type dropdown owns the pointer — do not hover-highlight rows. */
+			if (g_watch_ty_dd == 0)
 			{
-				UInt_64 ln = Debugger.LocalCount()
-				if (ln != 0)
+				if (HitWatchList(mx, my) != 0)
 				{
-					if (g_dbg_watch_h != 0)
+					UInt_64 ln = Debugger.LocalCount()
+					if (ln != 0)
 					{
-						UInt_64 rel = my - g_watch_list_y0
-						UInt_64 wi = g_watch_vscroll + rel / g_dbg_watch_h
-						if (wi < ln)
-							Return 300 + wi
+						if (g_dbg_watch_h != 0)
+						{
+							UInt_64 rel = my - g_watch_list_y0
+							UInt_64 wi = g_watch_vscroll + rel / g_dbg_watch_h
+							if (wi < ln)
+								Return 300 + wi
+						}
 					}
 				}
 			}
@@ -2560,9 +2572,9 @@ Namespace ehs
 			Char_8 hex[20]
 			FmtHexRaw16(hex, val)
 			Draw.SetBrush(COL_MUTED)
-			Draw.DrawText(x, y, name)
+			Draw.DrawTextHScroll(x, y, name, g_watch_hscroll)
 			Draw.SetBrush(COL_TEXT)
-			Draw.DrawText(x + 5 * CHAR_W, y, hex)
+			Draw.DrawTextHScroll(x + 5 * CHAR_W, y, hex, g_watch_hscroll)
 			Return
 		}
 
@@ -2581,18 +2593,43 @@ Namespace ehs
 			Return n
 		}
 
+		UInt_64 WatchTypeColX()
+		{
+			Return 23 * CHAR_W
+		}
+
+		UInt_64 WatchValColX()
+		{
+			Return 34 * CHAR_W
+		}
+
+		UInt_64 WatchSizeColX()
+		{
+			Return 12 * CHAR_W
+		}
+
+		UInt_64 WatchSizeColW()
+		{
+			Return 10 * CHAR_W
+		}
+
 		UInt_64 WatchContentMaxW()
 		{
 			UInt_64 cw = CHAR_W
-			UInt_64 maxw = 28 * cw
+			UInt_64 maxw = 40 * cw
 			UInt_64 ln = Debugger.LocalCount()
 			UInt_64 i = 0
 			While (i < ln)
 			{
-				UInt_64 nw = 2 + TextW(Debugger.LocalName(i))
+				UInt_64 nw = 2 + TextW(Debugger.WatchDisplayName(i))
+				if (Debugger.LocalCanHeapSize(i) != 0)
+					nw = WatchSizeColX() + WatchSizeColW() + 2
 				if (nw > maxw)
 					maxw = nw
-				UInt_64 vw = 12 * cw + TextW(Debugger.LocalValue(i)) + 4 * cw
+				UInt_64 tw = WatchTypeColX() + TextW(Debugger.LocalType(i)) + cw
+				if (tw > maxw)
+					maxw = tw
+				UInt_64 vw = WatchValColX() + TextW(Debugger.LocalValue(i)) + 4 * cw
 				if (vw > maxw)
 					maxw = vw
 				++i
@@ -2631,7 +2668,7 @@ Namespace ehs
 			Return
 		}
 
-		Void WatchSbVertThumb(UInt_64 trackY0, UInt_64 trackH, UInt_64 *outY, UInt_64 *outH)
+		UInt_64, UInt_64 WatchSbVertThumb(UInt_64 trackY0, UInt_64 trackH)
 		{
 			UInt_64 rows = g_watch_rows
 			UInt_64 view = g_watch_view_rows
@@ -2654,12 +2691,10 @@ Namespace ehs
 				UInt_64 range = trackH - th
 				ty = trackY0 + (range * g_watch_vscroll) / maxSy
 			}
-			*outY = ty
-			*outH = th
-			Return
+			Return ty, th
 		}
 
-		Void WatchSbHorizThumb(UInt_64 trackX0, UInt_64 trackW, UInt_64 *outX, UInt_64 *outW)
+		UInt_64, UInt_64 WatchSbHorizThumb(UInt_64 trackX0, UInt_64 trackW)
 		{
 			UInt_64 cols = g_watch_max_w
 			UInt_64 view = g_watch_view_w
@@ -2682,9 +2717,7 @@ Namespace ehs
 				UInt_64 range = trackW - tw
 				tx = trackX0 + (range * g_watch_hscroll) / maxSx
 			}
-			*outX = tx
-			*outW = tw
-			Return
+			Return tx, tw
 		}
 
 		Void ScrollWatchFromVertThumb(UInt_64 my)
@@ -2693,9 +2726,7 @@ Namespace ehs
 			UInt_64 trackH = 1
 			if (g_watch_list_b > g_watch_list_y0)
 				trackH = g_watch_list_b - g_watch_list_y0
-			UInt_64 thy = 0
-			UInt_64 thh = 0
-			WatchSbVertThumb(trackY0, trackH, &thy, &thh)
+			UInt_64 thy, thh = WatchSbVertThumb(trackY0, trackH)
 			UInt_64 maxSy = WatchMaxVScroll()
 			UInt_64 range = 0
 			if (trackH > thh)
@@ -2726,9 +2757,7 @@ Namespace ehs
 			UInt_64 trackW = 1
 			if (g_watch_list_r > g_watch_list_x0)
 				trackW = g_watch_list_r - g_watch_list_x0
-			UInt_64 thx = 0
-			UInt_64 thw = 0
-			WatchSbHorizThumb(trackX0, trackW, &thx, &thw)
+			UInt_64 thx, thw = WatchSbHorizThumb(trackX0, trackW)
 			UInt_64 maxSx = WatchMaxHScroll()
 			UInt_64 range = 0
 			if (trackW > thw)
@@ -2838,7 +2867,7 @@ Namespace ehs
 			Return
 		}
 
-		Void StackSbVertThumb(UInt_64 trackY0, UInt_64 trackH, UInt_64 *outY, UInt_64 *outH)
+		UInt_64, UInt_64 StackSbVertThumb(UInt_64 trackY0, UInt_64 trackH)
 		{
 			UInt_64 rows = g_stack_rows
 			UInt_64 view = g_stack_view_rows
@@ -2861,12 +2890,10 @@ Namespace ehs
 				UInt_64 range = trackH - th
 				ty = trackY0 + (range * g_stack_vscroll) / maxSy
 			}
-			*outY = ty
-			*outH = th
-			Return
+			Return ty, th
 		}
 
-		Void StackSbHorizThumb(UInt_64 trackX0, UInt_64 trackW, UInt_64 *outX, UInt_64 *outW)
+		UInt_64, UInt_64 StackSbHorizThumb(UInt_64 trackX0, UInt_64 trackW)
 		{
 			UInt_64 cols = g_stack_max_w
 			UInt_64 view = g_stack_view_w
@@ -2889,9 +2916,7 @@ Namespace ehs
 				UInt_64 range = trackW - tw
 				tx = trackX0 + (range * g_stack_hscroll) / maxSx
 			}
-			*outX = tx
-			*outW = tw
-			Return
+			Return tx, tw
 		}
 
 		Void ScrollStackFromVertThumb(UInt_64 my)
@@ -2900,9 +2925,7 @@ Namespace ehs
 			UInt_64 trackH = 1
 			if (g_stack_list_b > g_stack_list_y0)
 				trackH = g_stack_list_b - g_stack_list_y0
-			UInt_64 thy = 0
-			UInt_64 thh = 0
-			StackSbVertThumb(trackY0, trackH, &thy, &thh)
+			UInt_64 thy, thh = StackSbVertThumb(trackY0, trackH)
 			UInt_64 maxSy = StackMaxVScroll()
 			UInt_64 range = 0
 			if (trackH > thh)
@@ -2933,9 +2956,7 @@ Namespace ehs
 			UInt_64 trackW = 1
 			if (g_stack_list_r > g_stack_list_x0)
 				trackW = g_stack_list_r - g_stack_list_x0
-			UInt_64 thx = 0
-			UInt_64 thw = 0
-			StackSbHorizThumb(trackX0, trackW, &thx, &thw)
+			UInt_64 thx, thw = StackSbHorizThumb(trackX0, trackW)
 			UInt_64 maxSx = StackMaxHScroll()
 			UInt_64 range = 0
 			if (trackW > thw)
@@ -3075,7 +3096,7 @@ Namespace ehs
 			Return
 		}
 
-		Void BpSbVertThumb(UInt_64 trackY0, UInt_64 trackH, UInt_64 *outY, UInt_64 *outH)
+		UInt_64, UInt_64 BpSbVertThumb(UInt_64 trackY0, UInt_64 trackH)
 		{
 			UInt_64 rows = g_bp_rows
 			UInt_64 view = g_bp_view_rows
@@ -3098,12 +3119,10 @@ Namespace ehs
 				UInt_64 range = trackH - th
 				ty = trackY0 + (range * g_bp_vscroll) / maxSy
 			}
-			*outY = ty
-			*outH = th
-			Return
+			Return ty, th
 		}
 
-		Void BpSbHorizThumb(UInt_64 trackX0, UInt_64 trackW, UInt_64 *outX, UInt_64 *outW)
+		UInt_64, UInt_64 BpSbHorizThumb(UInt_64 trackX0, UInt_64 trackW)
 		{
 			UInt_64 cols = g_bp_max_w
 			UInt_64 view = g_bp_view_w
@@ -3126,9 +3145,7 @@ Namespace ehs
 				UInt_64 range = trackW - tw
 				tx = trackX0 + (range * g_bp_hscroll) / maxSx
 			}
-			*outX = tx
-			*outW = tw
-			Return
+			Return tx, tw
 		}
 
 		Void ScrollBpFromVertThumb(UInt_64 my)
@@ -3137,9 +3154,7 @@ Namespace ehs
 			UInt_64 trackH = 1
 			if (g_bp_list_b > g_bp_list_y0)
 				trackH = g_bp_list_b - g_bp_list_y0
-			UInt_64 thy = 0
-			UInt_64 thh = 0
-			BpSbVertThumb(trackY0, trackH, &thy, &thh)
+			UInt_64 thy, thh = BpSbVertThumb(trackY0, trackH)
 			UInt_64 maxSy = BpMaxVScroll()
 			UInt_64 range = 0
 			if (trackH > thh)
@@ -3170,9 +3185,7 @@ Namespace ehs
 			UInt_64 trackW = 1
 			if (g_bp_list_r > g_bp_list_x0)
 				trackW = g_bp_list_r - g_bp_list_x0
-			UInt_64 thx = 0
-			UInt_64 thw = 0
-			BpSbHorizThumb(trackX0, trackW, &thx, &thw)
+			UInt_64 thx, thw = BpSbHorizThumb(trackX0, trackW)
 			UInt_64 maxSx = BpMaxHScroll()
 			UInt_64 range = 0
 			if (trackW > thw)
@@ -3331,7 +3344,7 @@ Namespace ehs
 			Return
 		}
 
-		Void ConSbVertThumb(UInt_64 trackY0, UInt_64 trackH, UInt_64 *outY, UInt_64 *outH)
+		UInt_64, UInt_64 ConSbVertThumb(UInt_64 trackY0, UInt_64 trackH)
 		{
 			UInt_64 rows = g_con_rows
 			UInt_64 view = g_con_view_rows
@@ -3354,12 +3367,10 @@ Namespace ehs
 				UInt_64 range = trackH - th
 				ty = trackY0 + (range * g_con_vscroll) / maxSy
 			}
-			*outY = ty
-			*outH = th
-			Return
+			Return ty, th
 		}
 
-		Void ConSbHorizThumb(UInt_64 trackX0, UInt_64 trackW, UInt_64 *outX, UInt_64 *outW)
+		UInt_64, UInt_64 ConSbHorizThumb(UInt_64 trackX0, UInt_64 trackW)
 		{
 			UInt_64 cols = g_con_max_w
 			UInt_64 view = g_con_view_w
@@ -3382,9 +3393,7 @@ Namespace ehs
 				UInt_64 range = trackW - tw
 				tx = trackX0 + (range * g_con_hscroll) / maxSx
 			}
-			*outX = tx
-			*outW = tw
-			Return
+			Return tx, tw
 		}
 
 		Void ScrollConFromVertThumb(UInt_64 my)
@@ -3393,9 +3402,7 @@ Namespace ehs
 			UInt_64 trackH = 1
 			if (g_con_list_b > g_con_list_y0)
 				trackH = g_con_list_b - g_con_list_y0
-			UInt_64 thy = 0
-			UInt_64 thh = 0
-			ConSbVertThumb(trackY0, trackH, &thy, &thh)
+			UInt_64 thy, thh = ConSbVertThumb(trackY0, trackH)
 			UInt_64 maxSy = ConMaxVScroll()
 			UInt_64 range = 0
 			if (trackH > thh)
@@ -3427,9 +3434,7 @@ Namespace ehs
 			UInt_64 trackW = 1
 			if (g_con_list_r > g_con_list_x0)
 				trackW = g_con_list_r - g_con_list_x0
-			UInt_64 thx = 0
-			UInt_64 thw = 0
-			ConSbHorizThumb(trackX0, trackW, &thx, &thw)
+			UInt_64 thx, thw = ConSbHorizThumb(trackX0, trackW)
 			UInt_64 maxSx = ConMaxHScroll()
 			UInt_64 range = 0
 			if (trackW > thw)
@@ -3947,18 +3952,14 @@ Namespace ehs
 				if (srow >= g_stack_rows)
 					Break
 				UInt_64 sry = stackListY0 + sdrawn * LINE_H
-				UInt_64 stextX = stackListX0 + 2
-				if (stextX >= g_stack_hscroll)
-					stextX = stextX - g_stack_hscroll
-				else
-					stextX = 0
+				UInt_64 sOrigin = stackListX0 + 2
 				if (fn == 0)
 				{
 					if (srow == 0)
 					{
 						Char_8 ns[] = "(stop to unwind)"
 						Draw.SetBrush(COL_MUTED)
-						Draw.DrawText(stextX, sry, ns)
+						Draw.DrawTextHScroll(sOrigin, sry, ns, g_stack_hscroll)
 					}
 				}
 				else
@@ -3971,7 +3972,7 @@ Namespace ehs
 						face = COL_DD_HOVER
 					Draw.FillRect(stackListX0, sry, g_stack_view_w, LINE_H, face)
 					Draw.SetBrush(COL_TEXT)
-					Draw.DrawText(stextX, sry, Debugger.FrameLabel(fi))
+					Draw.DrawTextHScroll(sOrigin, sry, Debugger.FrameLabel(fi), g_stack_hscroll)
 					g_dbg_fr_vis = g_dbg_fr_vis + 1
 				}
 				++sdrawn
@@ -3985,9 +3986,7 @@ Namespace ehs
 				if (stackListB > stackListY0)
 					trackH = stackListB - stackListY0
 				Draw.FillRect(stackListR, stackListY0, SB_THICK, trackH, COL_SB_TRACK)
-				UInt_64 thy = 0
-				UInt_64 thh = 0
-				StackSbVertThumb(stackListY0, trackH, &thy, &thh)
+				UInt_64 thy, thh = StackSbVertThumb(stackListY0, trackH)
 				UInt_64 thumb = COL_SB_THUMB
 				if (g_stack_sb_drag == 1)
 					thumb = COL_SB_THUMB_HI
@@ -4001,9 +4000,7 @@ Namespace ehs
 				if (g_stack_sb_v != 0)
 					trackW = trackW + SB_THICK
 				Draw.FillRect(stackListX0, stackListB, trackW, SB_THICK, COL_SB_TRACK)
-				UInt_64 thx = 0
-				UInt_64 thw = 0
-				StackSbHorizThumb(stackListX0, stackListR - stackListX0, &thx, &thw)
+				UInt_64 thx, thw = StackSbHorizThumb(stackListX0, stackListR - stackListX0)
 				UInt_64 thumbH = COL_SB_THUMB
 				if (g_stack_sb_drag == 2)
 					thumbH = COL_SB_THUMB_HI
@@ -4184,31 +4181,78 @@ Namespace ehs
 				if (row >= g_watch_rows)
 					Break
 				UInt_64 ry = listY0 + drawn * LINE_H
-				UInt_64 textX = listX0 + 2
-				if (textX >= g_watch_hscroll)
-					textX = textX - g_watch_hscroll
-				else
-					textX = 0
-				UInt_64 valX = listX0 + 12 * cw
-				if (valX >= g_watch_hscroll)
-					valX = valX - g_watch_hscroll
-				else
-					valX = 0
+				UInt_64 textOrigin = listX0 + 2
+				UInt_64 typeOrigin = listX0 + WatchTypeColX()
+				UInt_64 valOrigin = listX0 + WatchValColX()
 				if (row < ln)
 				{
 					UInt_64 li = row
 					UInt_64 face = COL_CONSOLE
-					if (g_dbg_hit == 300 + li)
-						face = COL_DD_HOVER
+					if (g_watch_ty_dd == 0)
+					{
+						if (g_dbg_hit == 300 + li)
+							face = COL_DD_HOVER
+					}
 					Draw.FillRect(listX0, ry, g_watch_view_w, LINE_H, face)
 					Draw.SetBrush(COL_MUTED)
 					if (Debugger.LocalIsParam(li) != 0)
 						Draw.SetBrush(COL_ACCENT)
 					if (Debugger.LocalIsManual(li) != 0)
 						Draw.SetBrush(COL_DBG_MARK)
-					Draw.DrawText(textX, ry, Debugger.LocalName(li))
+					Draw.DrawTextHScroll(textOrigin, ry, Debugger.WatchDisplayName(li), g_watch_hscroll)
+					if (Debugger.LocalCanHeapSize(li) != 0)
+					{
+						UInt_64 sizeOrigin = listX0 + WatchSizeColX()
+						UInt_64 sw = WatchSizeColW()
+						UInt_64 sface = COL_INPUT
+						if (WatchSizeBar.Focused() != 0)
+						{
+							if (WatchSizeBar.Index() == li)
+								sface = COL_BTN
+						}
+						UInt_64 boxL = sizeOrigin
+						UInt_64 boxW = sw - 2
+						if (boxL >= g_watch_hscroll)
+						{
+							Draw.FillRect(boxL - g_watch_hscroll, ry + 2, boxW, LINE_H - 4, sface)
+						}
+						elif (boxL + boxW > g_watch_hscroll)
+						{
+							UInt_64 cut = g_watch_hscroll - boxL
+							if (cut < boxW)
+								Draw.FillRect(listX0, ry + 2, boxW - cut, LINE_H - 4, sface)
+						}
+						Draw.SetBrush(COL_MUTED)
+						Char_8 obr[] = "["
+						Char_8 cbr[] = "]"
+						Draw.DrawTextHScroll(sizeOrigin + 2, ry, obr, g_watch_hscroll)
+						Char_8 *szTxt = Debugger.WatchSizeText(li)
+						if (WatchSizeBar.Focused() != 0)
+						{
+							if (WatchSizeBar.Index() == li)
+								szTxt = WatchSizeBar.Text()
+						}
+						Draw.SetBrush(COL_TEXT)
+						Draw.DrawTextHScroll(sizeOrigin + 2 + CHAR_W, ry, szTxt, g_watch_hscroll)
+						Draw.SetBrush(COL_MUTED)
+						Draw.DrawTextHScroll(sizeOrigin + sw - 2 - CHAR_W, ry, cbr, g_watch_hscroll)
+						if (WatchSizeBar.Focused() != 0)
+						{
+							if (WatchSizeBar.Index() == li)
+							{
+								if (g_caret_visible != 0)
+								{
+									UInt_64 caretOrigin = sizeOrigin + 2 + CHAR_W + WatchSizeBar.Cursor() * CHAR_W
+									if (caretOrigin >= g_watch_hscroll)
+										Draw.FillRect(caretOrigin - g_watch_hscroll, ry + 4, 2, FONT_H - 4, COL_WHITE)
+								}
+							}
+						}
+					}
+					Draw.SetBrush(COL_ACCENT)
+					Draw.DrawTextHScroll(typeOrigin, ry, Debugger.LocalType(li), g_watch_hscroll)
 					Draw.SetBrush(COL_TEXT)
-					Draw.DrawText(valX, ry, Debugger.LocalValue(li))
+					Draw.DrawTextHScroll(valOrigin, ry, Debugger.LocalValue(li), g_watch_hscroll)
 					if (Debugger.LocalIsManual(li) != 0)
 					{
 						Draw.SetBrush(COL_CLOSE)
@@ -4226,14 +4270,14 @@ Namespace ehs
 						{
 							Char_8 nm[5]
 							UInt_64 idx = DbgRegAt(after, nm)
-							DrawDbgReg(textX, ry, nm, Debugger.Reg(idx))
+							DrawDbgReg(textOrigin, ry, nm, Debugger.Reg(idx))
 						}
 					}
 					elif (after == 0)
 					{
 						Char_8 nr[] = "(paused target only)"
 						Draw.SetBrush(COL_MUTED)
-						Draw.DrawText(textX, ry, nr)
+						Draw.DrawTextHScroll(textOrigin, ry, nr, g_watch_hscroll)
 					}
 				}
 				elif (ln == 0)
@@ -4242,7 +4286,7 @@ Namespace ehs
 					{
 						Char_8 nl[] = "(no watches)"
 						Draw.SetBrush(COL_MUTED)
-						Draw.DrawText(textX, ry, nl)
+						Draw.DrawTextHScroll(textOrigin, ry, nl, g_watch_hscroll)
 					}
 				}
 				++drawn
@@ -4258,9 +4302,7 @@ Namespace ehs
 				if (listB > listY0)
 					trackH = listB - listY0
 				Draw.FillRect(listR, listY0, SB_THICK, trackH, COL_SB_TRACK)
-				UInt_64 thy = 0
-				UInt_64 thh = 0
-				WatchSbVertThumb(trackY0, trackH, &thy, &thh)
+				UInt_64 thy, thh = WatchSbVertThumb(trackY0, trackH)
 				UInt_64 thumb = COL_SB_THUMB
 				if (g_watch_sb_drag == 1)
 					thumb = COL_SB_THUMB_HI
@@ -4275,9 +4317,7 @@ Namespace ehs
 				if (g_watch_sb_v != 0)
 					trackW = trackW + SB_THICK
 				Draw.FillRect(listX0, listB, trackW, SB_THICK, COL_SB_TRACK)
-				UInt_64 thx = 0
-				UInt_64 thw = 0
-				WatchSbHorizThumb(listX0, listR - listX0, &thx, &thw)
+				UInt_64 thx, thw = WatchSbHorizThumb(listX0, listR - listX0)
 				UInt_64 thumbH = COL_SB_THUMB
 				if (g_watch_sb_drag == 2)
 					thumbH = COL_SB_THUMB_HI
@@ -4413,23 +4453,15 @@ Namespace ehs
 				if (brow >= g_bp_rows)
 					Break
 				UInt_64 bry = bpListY0 + bdrawn * LINE_H
-				UInt_64 btextX = bpListX0 + cw
-				if (btextX >= g_bp_hscroll)
-					btextX = btextX - g_bp_hscroll
-				else
-					btextX = 0
-				UInt_64 bmarkX = bpListX0
-				if (bmarkX >= g_bp_hscroll)
-					bmarkX = bmarkX - g_bp_hscroll
-				else
-					bmarkX = 0
+				UInt_64 bOrigin = bpListX0 + cw
+				UInt_64 markOrigin = bpListX0
 				if (bpn == 0)
 				{
 					if (brow == 0)
 					{
 						Char_8 none[] = "click gutter to set"
 						Draw.SetBrush(COL_MUTED)
-						Draw.DrawText(btextX, bry, none)
+						Draw.DrawTextHScroll(bOrigin, bry, none, g_bp_hscroll)
 					}
 				}
 				else
@@ -4447,7 +4479,14 @@ Namespace ehs
 					UInt_64 mark = COL_BP
 					if (hitBp == bi)
 						mark = COL_ACCENT
-					Draw.FillRect(bmarkX, bry + 4, 4, LINE_H - 8, mark)
+					if (markOrigin >= g_bp_hscroll)
+						Draw.FillRect(markOrigin - g_bp_hscroll, bry + 4, 4, LINE_H - 8, mark)
+					elif (markOrigin + 4 > g_bp_hscroll)
+					{
+						UInt_64 mcut = g_bp_hscroll - markOrigin
+						if (mcut < 4)
+							Draw.FillRect(bpListX0, bry + 4, 4 - mcut, LINE_H - 8, mark)
+					}
 					Char_8 rowbuf[48]
 					Char_8 *bn = PathBase(bp)
 					UInt_64 rj = 0
@@ -4466,7 +4505,7 @@ Namespace ehs
 						rowbuf[rj] = 0
 					FmtU64At(rowbuf, rj, bln, 48)
 					Draw.SetBrush(COL_TEXT)
-					Draw.DrawText(btextX, bry, rowbuf)
+					Draw.DrawTextHScroll(bOrigin, bry, rowbuf, g_bp_hscroll)
 					g_dbg_bp_vis = g_dbg_bp_vis + 1
 				}
 				++bdrawn
@@ -4480,9 +4519,7 @@ Namespace ehs
 				if (bpListB > bpListY0)
 					trackH = bpListB - bpListY0
 				Draw.FillRect(bpListR, bpListY0, SB_THICK, trackH, COL_SB_TRACK)
-				UInt_64 thy = 0
-				UInt_64 thh = 0
-				BpSbVertThumb(bpListY0, trackH, &thy, &thh)
+				UInt_64 thy, thh = BpSbVertThumb(bpListY0, trackH)
 				UInt_64 thumb = COL_SB_THUMB
 				if (g_bp_sb_drag == 1)
 					thumb = COL_SB_THUMB_HI
@@ -4496,9 +4533,7 @@ Namespace ehs
 				if (g_bp_sb_v != 0)
 					trackW = trackW + SB_THICK
 				Draw.FillRect(bpListX0, bpListB, trackW, SB_THICK, COL_SB_TRACK)
-				UInt_64 thx = 0
-				UInt_64 thw = 0
-				BpSbHorizThumb(bpListX0, bpListR - bpListX0, &thx, &thw)
+				UInt_64 thx, thw = BpSbHorizThumb(bpListX0, bpListR - bpListX0)
 				UInt_64 thumbH = COL_SB_THUMB
 				if (g_bp_sb_drag == 2)
 					thumbH = COL_SB_THUMB_HI
@@ -5775,6 +5810,11 @@ Namespace ehs
 				g_tb_dd = 0
 				changed = 1
 			}
+			if (g_watch_ty_dd != 0)
+			{
+				g_watch_ty_dd = 0
+				changed = 1
+			}
 			g_dd_hot = DD_NONE
 			if (changed != 0)
 				Window.MarkDirty()
@@ -5784,6 +5824,7 @@ Namespace ehs
 		Void ToggleMenu(UInt_64 id)
 		{
 			g_tb_dd = 0
+			g_watch_ty_dd = 0
 			g_dd_hot = DD_NONE
 			if (g_menu == id)
 				g_menu = 0
@@ -5796,6 +5837,7 @@ Namespace ehs
 		Void ToggleTbDd(UInt_64 id)
 		{
 			g_menu = 0
+			g_watch_ty_dd = 0
 			g_dd_hot = DD_NONE
 			if (g_tb_dd == id)
 				g_tb_dd = 0
@@ -6007,6 +6049,169 @@ Namespace ehs
 					Draw.DrawText(x + ACTION_PAD_X, ty, Build.ModeAt(row))
 			}
 			Return
+		}
+
+		UInt_64 WatchTyDdCount()
+		{
+			Return Debugger.WatchDdCount(g_watch_ty_wi)
+		}
+
+		UInt_64 WatchTyDdW()
+		{
+			UInt_64 w = 12 * CHAR_W
+			UInt_64 n = WatchTyDdCount()
+			UInt_64 row = 0
+			While (row < n)
+			{
+				UInt_64 tyId = Debugger.WatchDdTyAt(g_watch_ty_wi, row)
+				UInt_64 lw = TextW(Debugger.WatchDdLabel(tyId, g_watch_ty_wi))
+				lw = lw + ACTION_PAD_X + ACTION_PAD_X
+				if (lw > w)
+					w = lw
+				++row
+			}
+			Return w
+		}
+
+		UInt_64 WatchTyItemH()
+		{
+			Return LINE_H + 4
+		}
+
+		Void DrawWatchTypeDropdown()
+		{
+			if (g_watch_ty_dd == 0)
+				Return
+			UInt_64 x = g_watch_ty_x
+			UInt_64 y = g_watch_ty_y
+			UInt_64 n = WatchTyDdCount()
+			UInt_64 ih = WatchTyItemH()
+			UInt_64 h = n * ih
+			UInt_64 w = WatchTyDdW()
+			UInt_64 winH = Window.Height()
+			if (y + h > winH)
+			{
+				if (h < winH)
+					y = winH - h
+			}
+			Draw.FillRect(x, y, w, h, COL_MENU)
+			Draw.HLine(x, y, w, COL_BORDER)
+			Draw.HLine(x, y + h - 1, w, COL_BORDER)
+			Draw.VLine(x, y, h, COL_BORDER)
+			Draw.VLine(x + w - 1, y, h, COL_BORDER)
+			For (UInt_64 row = 0; row < n; ++row)
+			{
+				UInt_64 iy = y + row * ih
+				UInt_64 face = DdRowFace(row)
+				if (face != 0)
+					Draw.FillRect(x + 1, iy, w - 2, ih, face)
+				UInt_64 ty = TextY(iy, ih)
+				if (face != 0)
+					Draw.SetBrush(COL_WHITE)
+				else
+					Draw.SetBrush(COL_TEXT)
+				UInt_64 tyId = Debugger.WatchDdTyAt(g_watch_ty_wi, row)
+				Draw.DrawText(x + ACTION_PAD_X, ty, Debugger.WatchDdLabel(tyId, g_watch_ty_wi))
+			}
+			Return
+		}
+
+		UInt_64 HitWatchTypeDdItem(UInt_64 mx, UInt_64 my)
+		{
+			if (g_watch_ty_dd == 0)
+				Return DD_NONE
+			UInt_64 x = g_watch_ty_x
+			UInt_64 y = g_watch_ty_y
+			UInt_64 n = WatchTyDdCount()
+			UInt_64 ih = WatchTyItemH()
+			UInt_64 h = n * ih
+			UInt_64 w = WatchTyDdW()
+			UInt_64 winH = Window.Height()
+			if (y + h > winH)
+			{
+				if (h < winH)
+					y = winH - h
+			}
+			if (mx < x)
+				Return DD_NONE
+			if (mx >= x + w)
+				Return DD_NONE
+			if (my < y)
+				Return DD_NONE
+			if (my >= y + h)
+				Return DD_NONE
+			UInt_64 row = my - y
+			row = row / ih
+			if (row >= n)
+				Return DD_NONE
+			Return row
+		}
+
+		UInt_64 HitWatchSizeCol(UInt_64 mx, UInt_64 my)
+		{
+			if (HitWatchList(mx, my) == 0)
+				Return DD_NONE
+			UInt_64 ln = Debugger.LocalCount()
+			if (ln == 0)
+				Return DD_NONE
+			if (g_dbg_watch_h == 0)
+				Return DD_NONE
+			UInt_64 rel = my - g_watch_list_y0
+			UInt_64 wi = g_watch_vscroll + rel / g_dbg_watch_h
+			if (wi >= ln)
+				Return DD_NONE
+			if (Debugger.LocalCanHeapSize(wi) == 0)
+				Return DD_NONE
+			UInt_64 origin = g_watch_list_x0 + WatchSizeColX()
+			UInt_64 contentX = mx + g_watch_hscroll
+			if (contentX < origin)
+				Return DD_NONE
+			if (contentX >= origin + WatchSizeColW())
+				Return DD_NONE
+			Return wi
+		}
+
+		UInt_64 HitWatchNameCol(UInt_64 mx, UInt_64 my)
+		{
+			if (HitWatchList(mx, my) == 0)
+				Return DD_NONE
+			UInt_64 ln = Debugger.LocalCount()
+			if (ln == 0)
+				Return DD_NONE
+			if (g_dbg_watch_h == 0)
+				Return DD_NONE
+			UInt_64 rel = my - g_watch_list_y0
+			UInt_64 wi = g_watch_vscroll + rel / g_dbg_watch_h
+			if (wi >= ln)
+				Return DD_NONE
+			UInt_64 typeOrigin = g_watch_list_x0 + WatchTypeColX()
+			UInt_64 contentX = mx + g_watch_hscroll
+			if (contentX >= typeOrigin)
+				Return DD_NONE
+			Return wi
+		}
+
+		UInt_64 HitWatchTypeCol(UInt_64 mx, UInt_64 my)
+		{
+			if (HitWatchList(mx, my) == 0)
+				Return DD_NONE
+			UInt_64 ln = Debugger.LocalCount()
+			if (ln == 0)
+				Return DD_NONE
+			if (g_dbg_watch_h == 0)
+				Return DD_NONE
+			UInt_64 rel = my - g_watch_list_y0
+			UInt_64 wi = g_watch_vscroll + rel / g_dbg_watch_h
+			if (wi >= ln)
+				Return DD_NONE
+			UInt_64 typeOrigin = g_watch_list_x0 + WatchTypeColX()
+			UInt_64 valOrigin = g_watch_list_x0 + WatchValColX()
+			UInt_64 contentX = mx + g_watch_hscroll
+			if (contentX < typeOrigin)
+				Return DD_NONE
+			if (contentX >= valOrigin)
+				Return DD_NONE
+			Return wi
 		}
 
 		UInt_64 HitTbDdItem(UInt_64 mx, UInt_64 my)
@@ -6687,6 +6892,8 @@ Namespace ehs
 				ddHot = HitMenuItem(mx, my)
 			elif (g_tb_dd != 0)
 				ddHot = HitTbDdItem(mx, my)
+			elif (g_watch_ty_dd != 0)
+				ddHot = HitWatchTypeDdItem(mx, my)
 			UInt_64 exHot = DD_NONE
 			UInt_64 exAdd = DD_NONE
 			UInt_64 exFolder = DD_NONE
@@ -6694,14 +6901,17 @@ Namespace ehs
 			{
 				if (g_tb_dd == 0)
 				{
-					if (HitExplorerSplit(mx, my) == 0)
+					if (g_watch_ty_dd == 0)
 					{
-						exFolder = HitExplorerAddFolder(mx, my)
-						exAdd = HitExplorerAdd(mx, my)
-						if (exFolder == DD_NONE)
+						if (HitExplorerSplit(mx, my) == 0)
 						{
-							if (exAdd == DD_NONE)
-								exHot = HitExplorerRow(mx, my)
+							exFolder = HitExplorerAddFolder(mx, my)
+							exAdd = HitExplorerAdd(mx, my)
+							if (exFolder == DD_NONE)
+							{
+								if (exAdd == DD_NONE)
+									exHot = HitExplorerRow(mx, my)
+							}
 						}
 					}
 				}
@@ -6741,7 +6951,7 @@ Namespace ehs
 				g_repl_all_hot = replAll
 				/* Bottom-panel tab close lives outside chrome — full redraw
 				   both when hover starts and when it clears. */
-				if (g_menu != 0 || g_tb_dd != 0 || exHot != DD_NONE || prevEx != DD_NONE || exAdd != DD_NONE || prevAdd != DD_NONE || exFolder != DD_NONE || prevFolder != DD_NONE || botClose != DD_NONE || prevBotClose != DD_NONE || conClr != 0 || prevConClr != 0 || findClose != 0 || prevFindClose != 0 || findCase != 0 || prevFindCase != 0 || findExp != 0 || prevFindExp != 0 || replNext != 0 || prevReplNext != 0 || replAll != 0 || prevReplAll != 0)
+				if (g_menu != 0 || g_tb_dd != 0 || g_watch_ty_dd != 0 || exHot != DD_NONE || prevEx != DD_NONE || exAdd != DD_NONE || prevAdd != DD_NONE || exFolder != DD_NONE || prevFolder != DD_NONE || botClose != DD_NONE || prevBotClose != DD_NONE || conClr != 0 || prevConClr != 0 || findClose != 0 || prevFindClose != 0 || findCase != 0 || prevFindCase != 0 || findExp != 0 || prevFindExp != 0 || replNext != 0 || prevReplNext != 0 || replAll != 0 || prevReplAll != 0)
 					Window.MarkDirty()
 				else
 					Window.MarkDirtyChrome()
@@ -6933,9 +7143,19 @@ Namespace ehs
 		{
 			if (WatchBar.Len() == 0)
 				Return
-			Debugger.WatchAddByName(WatchBar.Text())
-			WatchBar.Clear()
+			if (Debugger.WatchAddByName(WatchBar.Text()) == 0)
+				WatchBar.Clear()
 			WatchBar.Focus()
+			Window.MarkDirty()
+			Return
+		}
+
+		Void CommitWatchSize()
+		{
+			if (WatchSizeBar.Focused() == 0)
+				Return
+			Debugger.WatchApplySize(WatchSizeBar.Index(), WatchSizeBar.Text())
+			WatchSizeBar.Blur()
 			Window.MarkDirty()
 			Return
 		}
@@ -6945,6 +7165,8 @@ Namespace ehs
 		{
 			if (WatchBar.TakeCommit() != 0)
 				CommitWatchInput()
+			if (WatchSizeBar.TakeCommit() != 0)
+				CommitWatchSize()
 			PollStudioCmd()
 			UInt_64 hadPid = 0
 			if (Debugger.Pid() != 0)
@@ -7041,6 +7263,23 @@ Namespace ehs
 			if (watchFocus != g_blink_watch_focus)
 			{
 				g_blink_watch_focus = watchFocus
+				g_caret_visible = 1
+				g_blink_last_ms = now
+			}
+			UInt_64 szLen = WatchSizeBar.Cursor()
+			UInt_64 szFocus = WatchSizeBar.Focused()
+			if (szFocus != 0)
+			{
+				if (szLen != g_blink_sz_len)
+				{
+					g_blink_sz_len = szLen
+					g_caret_visible = 1
+					g_blink_last_ms = now
+				}
+			}
+			if (szFocus != g_blink_sz_focus)
+			{
+				g_blink_sz_focus = szFocus
 				g_caret_visible = 1
 				g_blink_last_ms = now
 			}
@@ -7507,7 +7746,7 @@ Namespace ehs
 		}
 
 		/* Track = editor text box; leave ≥1px travel whenever content can scroll. */
-		Void SbVertThumb(UInt_64 trackY0, UInt_64 trackH, UInt_64 *outY, UInt_64 *outH)
+		UInt_64, UInt_64 SbVertThumb(UInt_64 trackY0, UInt_64 trackH)
 		{
 			UInt_64 lines = Buffer.LineCount()
 			UInt_64 view = Buffer.ViewLines()
@@ -7530,12 +7769,10 @@ Namespace ehs
 				UInt_64 range = trackH - th
 				ty = trackY0 + (range * Buffer.Scroll()) / maxSy
 			}
-			*outY = ty
-			*outH = th
-			Return
+			Return ty, th
 		}
 
-		Void SbHorizThumb(UInt_64 trackX0, UInt_64 trackW, UInt_64 *outX, UInt_64 *outW)
+		UInt_64, UInt_64 SbHorizThumb(UInt_64 trackX0, UInt_64 trackW)
 		{
 			UInt_64 cols = Buffer.MaxCols()
 			UInt_64 view = Buffer.ViewCols()
@@ -7558,9 +7795,7 @@ Namespace ehs
 				UInt_64 range = trackW - tw
 				tx = trackX0 + (range * Buffer.HScroll()) / maxSx
 			}
-			*outX = tx
-			*outW = tw
-			Return
+			Return tx, tw
 		}
 
 		Void ScrollFromVertThumb(UInt_64 my)
@@ -7569,9 +7804,7 @@ Namespace ehs
 			UInt_64 trackH = 1
 			if (g_ed_text_b > g_ed_y0)
 				trackH = g_ed_text_b - g_ed_y0
-			UInt_64 thy = 0
-			UInt_64 thh = 0
-			SbVertThumb(trackY0, trackH, &thy, &thh)
+			UInt_64 thy, thh = SbVertThumb(trackY0, trackH)
 			UInt_64 maxSy = Buffer.MaxVScroll()
 			UInt_64 range = 0
 			if (trackH > thh)
@@ -7603,9 +7836,7 @@ Namespace ehs
 			UInt_64 trackW = 1
 			if (g_ed_text_r > g_ed_x0)
 				trackW = g_ed_text_r - g_ed_x0
-			UInt_64 thx = 0
-			UInt_64 thw = 0
-			SbHorizThumb(trackX0, trackW, &thx, &thw)
+			UInt_64 thx, thw = SbHorizThumb(trackX0, trackW)
 			UInt_64 maxSx = Buffer.MaxHScroll()
 			UInt_64 range = 0
 			if (trackW > thw)
@@ -8242,13 +8473,16 @@ Namespace ehs
 				{
 					if (WatchBar.Focused() == 0)
 					{
-						if (g_caret_visible != 0)
+						if (WatchSizeBar.Focused() == 0)
 						{
-							/* Allow caret at column 0 (empty lines); only skip if fully left of text. */
-							if (caretX + 2 > tx || caretX == tx)
+							if (g_caret_visible != 0)
 							{
-								if (caretX < textR)
-									Draw.FillRect(caretX, caretY, 2, fontH, colWhite)
+								/* Allow caret at column 0 (empty lines); only skip if fully left of text. */
+								if (caretX + 2 > tx || caretX == tx)
+								{
+									if (caretX < textR)
+										Draw.FillRect(caretX, caretY, 2, fontH, colWhite)
+								}
 							}
 						}
 					}
@@ -8264,9 +8498,7 @@ Namespace ehs
 				if (trackH == 0)
 					trackH = 1
 				Draw.FillRect(textR, y0, SB_THICK, trackH, COL_SB_TRACK)
-				UInt_64 thy = 0
-				UInt_64 thh = 0
-				SbVertThumb(trackY0, trackH, &thy, &thh)
+				UInt_64 thy, thh = SbVertThumb(trackY0, trackH)
 				UInt_64 thumb = COL_SB_THUMB
 				if (g_sb_drag == 1)
 					thumb = COL_SB_THUMB_HI
@@ -8281,9 +8513,7 @@ Namespace ehs
 				if (trackW == 0)
 					trackW = 1
 				Draw.FillRect(x0, textB, trackW, SB_THICK, COL_SB_TRACK)
-				UInt_64 thx = 0
-				UInt_64 thw = 0
-				SbHorizThumb(x0, textR - x0, &thx, &thw)
+				UInt_64 thx, thw = SbHorizThumb(x0, textR - x0)
 				UInt_64 thumb = COL_SB_THUMB
 				if (g_sb_drag == 2)
 					thumb = COL_SB_THUMB_HI
@@ -8625,11 +8855,7 @@ Namespace ehs
 				if (crow >= g_con_rows)
 					Break
 				UInt_64 cry = listY0 + cdrawn * LINE_H
-				UInt_64 ctextX = listX0 + pad
-				if (ctextX >= g_con_hscroll)
-					ctextX = ctextX - g_con_hscroll
-				else
-					ctextX = 0
+				UInt_64 cOrigin = listX0 + pad
 				UInt_64 logLen = OutLog.Len()
 				if (g_bot_tab == 1)
 					logLen = BuildLog.Len()
@@ -8639,7 +8865,7 @@ Namespace ehs
 					{
 						Char_8 empty[] = "(no output yet)"
 						Draw.SetBrush(colMuted)
-						Draw.DrawText(ctextX, cry, empty)
+						Draw.DrawTextHScroll(cOrigin, cry, empty, g_con_hscroll)
 					}
 				}
 				else
@@ -8650,7 +8876,7 @@ Namespace ehs
 					else
 						OutLog.CopyLine(crow, rowbuf, 256)
 					Draw.SetBrush(colText)
-					Draw.DrawText(ctextX, cry, rowbuf)
+					Draw.DrawTextHScroll(cOrigin, cry, rowbuf, g_con_hscroll)
 				}
 				++cdrawn
 				++crow
@@ -8663,9 +8889,7 @@ Namespace ehs
 				if (listB > listY0)
 					trackH = listB - listY0
 				Draw.FillRect(listR, listY0, SB_THICK, trackH, COL_SB_TRACK)
-				UInt_64 thy = 0
-				UInt_64 thh = 0
-				ConSbVertThumb(listY0, trackH, &thy, &thh)
+				UInt_64 thy, thh = ConSbVertThumb(listY0, trackH)
 				UInt_64 thumb = COL_SB_THUMB
 				if (g_con_sb_drag == 1)
 					thumb = COL_SB_THUMB_HI
@@ -8679,9 +8903,7 @@ Namespace ehs
 				if (g_con_sb_v != 0)
 					trackW = trackW + SB_THICK
 				Draw.FillRect(listX0, listB, trackW, SB_THICK, COL_SB_TRACK)
-				UInt_64 thx = 0
-				UInt_64 thw = 0
-				ConSbHorizThumb(listX0, listR - listX0, &thx, &thw)
+				UInt_64 thx, thw = ConSbHorizThumb(listX0, listR - listX0)
 				UInt_64 thumbH = COL_SB_THUMB
 				if (g_con_sb_drag == 2)
 					thumbH = COL_SB_THUMB_HI
@@ -9246,6 +9468,119 @@ Namespace ehs
 				}
 			}
 
+			/* Left / right wheel tilt — scroll the horizontal bar under the pointer. */
+			UInt_64 wRight = Window.TakeWheelRight()
+			UInt_64 wLeft = Window.TakeWheelLeft()
+			if (wRight != 0 || wLeft != 0)
+			{
+				UInt_64 wheelX = Window.MouseX()
+				UInt_64 wheelY = Window.MouseY()
+				UInt_64 hPix = 0
+				if (wRight != 0)
+					hPix = wRight * CHAR_W
+				UInt_64 hPixL = 0
+				if (wLeft != 0)
+					hPixL = wLeft * CHAR_W
+				UInt_64 onCon = 0
+				if (HitConList(wheelX, wheelY) != 0)
+					onCon = 1
+				elif (HitConScrollbar(wheelX, wheelY) == 2)
+					onCon = 1
+				UInt_64 onWatch = 0
+				if (HitWatchList(wheelX, wheelY) != 0)
+					onWatch = 1
+				elif (HitWatchScrollbar(wheelX, wheelY) == 2)
+					onWatch = 1
+				UInt_64 onStack = 0
+				if (HitStackList(wheelX, wheelY) != 0)
+					onStack = 1
+				elif (HitStackScrollbar(wheelX, wheelY) == 2)
+					onStack = 1
+				UInt_64 onBp = 0
+				if (HitBpList(wheelX, wheelY) != 0)
+					onBp = 1
+				elif (HitBpScrollbar(wheelX, wheelY) == 2)
+					onBp = 1
+				if (onCon != 0)
+				{
+					UInt_64 prev = g_con_hscroll
+					if (hPix != 0)
+						g_con_hscroll = g_con_hscroll + hPix
+					if (hPixL != 0)
+					{
+						if (g_con_hscroll > hPixL)
+							g_con_hscroll = g_con_hscroll - hPixL
+						else
+							g_con_hscroll = 0
+					}
+					ClampConScroll()
+					if (g_con_hscroll != prev)
+						Window.MarkDirty()
+				}
+				elif (onWatch != 0)
+				{
+					UInt_64 prev = g_watch_hscroll
+					if (hPix != 0)
+						g_watch_hscroll = g_watch_hscroll + hPix
+					if (hPixL != 0)
+					{
+						if (g_watch_hscroll > hPixL)
+							g_watch_hscroll = g_watch_hscroll - hPixL
+						else
+							g_watch_hscroll = 0
+					}
+					ClampWatchScroll()
+					if (g_watch_hscroll != prev)
+						Window.MarkDirty()
+				}
+				elif (onStack != 0)
+				{
+					UInt_64 prev = g_stack_hscroll
+					if (hPix != 0)
+						g_stack_hscroll = g_stack_hscroll + hPix
+					if (hPixL != 0)
+					{
+						if (g_stack_hscroll > hPixL)
+							g_stack_hscroll = g_stack_hscroll - hPixL
+						else
+							g_stack_hscroll = 0
+					}
+					ClampStackScroll()
+					if (g_stack_hscroll != prev)
+						Window.MarkDirty()
+				}
+				elif (onBp != 0)
+				{
+					UInt_64 prev = g_bp_hscroll
+					if (hPix != 0)
+						g_bp_hscroll = g_bp_hscroll + hPix
+					if (hPixL != 0)
+					{
+						if (g_bp_hscroll > hPixL)
+							g_bp_hscroll = g_bp_hscroll - hPixL
+						else
+							g_bp_hscroll = 0
+					}
+					ClampBpScroll()
+					if (g_bp_hscroll != prev)
+						Window.MarkDirty()
+				}
+				elif (g_tab_count != 0)
+				{
+					if (wheelY >= g_ed_y0)
+					{
+						if (wheelY < g_ed_y1)
+						{
+							if (wheelX >= g_ed_x0)
+							{
+								Buffer.ScrollHBy(wRight, wLeft)
+								Window.MarkDirty()
+							}
+						}
+					}
+				}
+			}
+
 			/* Consume pending key — do not map 1..8 to tabs while typing in the editor
 			   (that reloaded from disk and erased unsaved buffer contents). */
 			Window.TakeKey()
@@ -9376,6 +9711,7 @@ Namespace ehs
 				if (HitReplaceInput(mx, my) != 0)
 				{
 					WatchBar.Blur()
+					WatchSizeBar.Blur()
 					FindBar.FocusReplace()
 					UInt_64 rpos = FieldPosAt(2, mx)
 					if (Xkb.ShiftDown() != 0)
@@ -9390,6 +9726,7 @@ Namespace ehs
 				if (HitFindInput(mx, my) != 0)
 				{
 					WatchBar.Blur()
+					WatchSizeBar.Blur()
 					FindBar.Focus()
 					UInt_64 fpos = FieldPosAt(1, mx)
 					if (Xkb.ShiftDown() != 0)
@@ -9404,6 +9741,7 @@ Namespace ehs
 				if (HitFindBar(mx, my) != 0)
 				{
 					WatchBar.Blur()
+					WatchSizeBar.Blur()
 					FindBar.Focus()
 					Window.MarkDirty()
 					Return
@@ -9455,9 +9793,7 @@ Namespace ehs
 				UInt_64 trackH = 1
 				if (g_watch_list_b > g_watch_list_y0)
 					trackH = g_watch_list_b - g_watch_list_y0
-				UInt_64 thy = 0
-				UInt_64 thh = 0
-				WatchSbVertThumb(trackY0, trackH, &thy, &thh)
+				UInt_64 thy, thh = WatchSbVertThumb(trackY0, trackH)
 				if (my < thy)
 				{
 					if (g_watch_vscroll > g_watch_view_rows)
@@ -9492,9 +9828,7 @@ Namespace ehs
 				UInt_64 trackW = 1
 				if (g_watch_list_r > g_watch_list_x0)
 					trackW = g_watch_list_r - g_watch_list_x0
-				UInt_64 thx = 0
-				UInt_64 thw = 0
-				WatchSbHorizThumb(trackX0, trackW, &thx, &thw)
+				UInt_64 thx, thw = WatchSbHorizThumb(trackX0, trackW)
 				if (mx < thx)
 				{
 					if (g_watch_hscroll > g_watch_view_w)
@@ -9530,9 +9864,7 @@ Namespace ehs
 				UInt_64 trackH = 1
 				if (g_stack_list_b > g_stack_list_y0)
 					trackH = g_stack_list_b - g_stack_list_y0
-				UInt_64 thy = 0
-				UInt_64 thh = 0
-				StackSbVertThumb(trackY0, trackH, &thy, &thh)
+				UInt_64 thy, thh = StackSbVertThumb(trackY0, trackH)
 				if (my < thy)
 				{
 					if (g_stack_vscroll > g_stack_view_rows)
@@ -9567,9 +9899,7 @@ Namespace ehs
 				UInt_64 trackW = 1
 				if (g_stack_list_r > g_stack_list_x0)
 					trackW = g_stack_list_r - g_stack_list_x0
-				UInt_64 thx = 0
-				UInt_64 thw = 0
-				StackSbHorizThumb(trackX0, trackW, &thx, &thw)
+				UInt_64 thx, thw = StackSbHorizThumb(trackX0, trackW)
 				if (mx < thx)
 				{
 					if (g_stack_hscroll > g_stack_view_w)
@@ -9605,9 +9935,7 @@ Namespace ehs
 				UInt_64 trackH = 1
 				if (g_bp_list_b > g_bp_list_y0)
 					trackH = g_bp_list_b - g_bp_list_y0
-				UInt_64 thy = 0
-				UInt_64 thh = 0
-				BpSbVertThumb(trackY0, trackH, &thy, &thh)
+				UInt_64 thy, thh = BpSbVertThumb(trackY0, trackH)
 				if (my < thy)
 				{
 					if (g_bp_vscroll > g_bp_view_rows)
@@ -9642,9 +9970,7 @@ Namespace ehs
 				UInt_64 trackW = 1
 				if (g_bp_list_r > g_bp_list_x0)
 					trackW = g_bp_list_r - g_bp_list_x0
-				UInt_64 thx = 0
-				UInt_64 thw = 0
-				BpSbHorizThumb(trackX0, trackW, &thx, &thw)
+				UInt_64 thx, thw = BpSbHorizThumb(trackX0, trackW)
 				if (mx < thx)
 				{
 					if (g_bp_hscroll > g_bp_view_w)
@@ -9680,9 +10006,7 @@ Namespace ehs
 				UInt_64 trackH = 1
 				if (g_con_list_b > g_con_list_y0)
 					trackH = g_con_list_b - g_con_list_y0
-				UInt_64 thy = 0
-				UInt_64 thh = 0
-				ConSbVertThumb(trackY0, trackH, &thy, &thh)
+				UInt_64 thy, thh = ConSbVertThumb(trackY0, trackH)
 				if (my < thy)
 				{
 					if (g_con_vscroll > g_con_view_rows)
@@ -9719,9 +10043,7 @@ Namespace ehs
 				UInt_64 trackW = 1
 				if (g_con_list_r > g_con_list_x0)
 					trackW = g_con_list_r - g_con_list_x0
-				UInt_64 thx = 0
-				UInt_64 thw = 0
-				ConSbHorizThumb(trackX0, trackW, &thx, &thw)
+				UInt_64 thx, thw = ConSbHorizThumb(trackX0, trackW)
 				if (mx < thx)
 				{
 					if (g_con_hscroll > g_con_view_w)
@@ -9751,6 +10073,25 @@ Namespace ehs
 				Return
 			}
 
+			/* Watch type picker before debug-row hits (dropdown may overlap the list). */
+			UInt_64 wtyItem = HitWatchTypeDdItem(mx, my)
+			if (wtyItem != DD_NONE)
+			{
+				UInt_64 tyId = Debugger.WatchDdTyAt(g_watch_ty_wi, wtyItem)
+				Debugger.WatchSetType(g_watch_ty_wi, tyId)
+				g_watch_ty_dd = 0
+				g_dd_hot = DD_NONE
+				Window.MarkDirty()
+				Return
+			}
+			if (g_watch_ty_dd != 0)
+			{
+				g_watch_ty_dd = 0
+				g_dd_hot = DD_NONE
+				Window.MarkDirty()
+				Return
+			}
+
 			/* Debug panel action buttons / breakpoint rows. */
 			UInt_64 dbgBtn = HitDebugBtn(mx, my)
 			if (dbgBtn != 0)
@@ -9767,10 +10108,11 @@ Namespace ehs
 				if (dbgBtn == 500)
 				{
 					FindBar.Blur()
+					WatchSizeBar.Blur()
 					if (WatchBar.Len() != 0)
 					{
-						Debugger.WatchAddByName(WatchBar.Text())
-						WatchBar.Clear()
+						if (Debugger.WatchAddByName(WatchBar.Text()) == 0)
+							WatchBar.Clear()
 					}
 					WatchBar.Focus()
 					Window.MarkDirty()
@@ -9779,6 +10121,7 @@ Namespace ehs
 				if (dbgBtn == 501)
 				{
 					FindBar.Blur()
+					WatchSizeBar.Blur()
 					WatchBar.Focus()
 					UInt_64 wpos = FieldPosAt(3, mx)
 					if (Xkb.ShiftDown() != 0)
@@ -9793,17 +10136,54 @@ Namespace ehs
 				if (dbgBtn >= 300)
 				{
 					UInt_64 wi = dbgBtn - 300
-					/* Click near trailing x unpins manuals; else pin autos. */
+					/* Type column opens the display-type picker. */
+					UInt_64 tyHit = HitWatchTypeCol(mx, my)
+					if (tyHit != DD_NONE)
+					{
+						g_watch_ty_wi = tyHit
+						g_watch_ty_dd = 1
+						g_watch_ty_x = mx
+						g_watch_ty_y = my
+						g_menu = 0
+						g_tb_dd = 0
+						g_dd_hot = DD_NONE
+						if (g_dbg_hit >= 300)
+						{
+							if (g_dbg_hit < 500)
+								g_dbg_hit = 0
+						}
+						Window.MarkDirty()
+						Return
+					}
+					UInt_64 szHit = HitWatchSizeCol(mx, my)
+					if (szHit != DD_NONE)
+					{
+						FindBar.Blur()
+						WatchBar.Blur()
+						WatchSizeBar.SetText(Debugger.WatchSizeText(wi))
+						WatchSizeBar.Focus(wi)
+						UInt_64 spos = 0
+						UInt_64 sizeOrigin = g_watch_list_x0 + WatchSizeColX()
+						UInt_64 contentX = mx + g_watch_hscroll
+						if (contentX > sizeOrigin + 2 + CHAR_W)
+							spos = (contentX - (sizeOrigin + 2 + CHAR_W)) / CHAR_W
+						WatchSizeBar.SetCursor(spos)
+						Window.MarkDirty()
+						Return
+					}
+					/* Click near trailing x removes a manually added watch. */
 					UInt_64 nearX = 0
 					if (mx + 3 * CHAR_W >= g_dbg_watch_x0 + g_dbg_watch_w)
 						nearX = 1
 					if (Debugger.LocalIsManual(wi) != 0)
 					{
 						if (nearX != 0)
+						{
 							Debugger.WatchRemove(wi)
+							Window.MarkDirty()
+							Return
+						}
 					}
-					else
-						Debugger.WatchPin(wi)
 					Window.MarkDirty()
 					Return
 				}
@@ -9933,7 +10313,7 @@ Namespace ehs
 					Return
 				}
 			}
-			if (g_menu != 0 || g_tb_dd != 0)
+			if (g_menu != 0 || g_tb_dd != 0 || g_watch_ty_dd != 0)
 			{
 				CloseMenu()
 				Return
@@ -9976,9 +10356,7 @@ Namespace ehs
 				UInt_64 trackH = 1
 				if (g_ed_text_b > g_ed_y0)
 					trackH = g_ed_text_b - g_ed_y0
-				UInt_64 thy = 0
-				UInt_64 thh = 0
-				SbVertThumb(trackY0, trackH, &thy, &thh)
+				UInt_64 thy, thh = SbVertThumb(trackY0, trackH)
 				if (my < thy)
 				{
 					Buffer.ScrollBy(0, Buffer.ViewLines())
@@ -10005,9 +10383,7 @@ Namespace ehs
 				UInt_64 trackW = 1
 				if (g_ed_text_r > g_ed_x0)
 					trackW = g_ed_text_r - g_ed_x0
-				UInt_64 thx = 0
-				UInt_64 thw = 0
-				SbHorizThumb(trackX0, trackW, &thx, &thw)
+				UInt_64 thx, thw = SbHorizThumb(trackX0, trackW)
 				if (mx < thx)
 				{
 					Buffer.ScrollHBy(0, Buffer.ViewCols())
@@ -10107,6 +10483,7 @@ Namespace ehs
 							{
 								FindBar.Blur()
 								WatchBar.Blur()
+								WatchSizeBar.Blur()
 								UInt_64 pos = EditorPosAt(mx, my)
 								if (Xkb.ShiftDown() != 0)
 									Buffer.ExtendTo(pos)
@@ -10123,6 +10500,7 @@ Namespace ehs
 
 			FindBar.Blur()
 			WatchBar.Blur()
+			WatchSizeBar.Blur()
 			Return
 		}
 
@@ -10144,6 +10522,7 @@ Namespace ehs
 		{
 			DrawMenuDropdown()
 			DrawTbDropdown()
+			DrawWatchTypeDropdown()
 			Return
 		}
 

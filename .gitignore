@@ -2,6 +2,9 @@
 /ArctyxStudio
 /ArctyxStudio.new
 /ArctyxStudio.old
+/ArctyxStudio.exe
+/ArctyxStudio-macos
+*.exe
 /Arctyx Studio
 /Arctyx Studio.new
 /Arctyx Studio.old
@@ -14,6 +17,8 @@
 *.so.*
 /lib/*.so
 /lib/*.so.*
+/lib/*.dylib
+/lib/*.dll
 
 # --- Runtime / local machine ---
 Logs.txt

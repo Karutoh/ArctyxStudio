@@ -300,5 +300,69 @@ Namespace ehs
 			}
 			Return
 		}
+
+		/* Draw glyph columns col0..CELL_W-1 starting at x. */
+		Void DrawGlyphCols(UInt_64 x, UInt_64 y, UInt_64 ch, UInt_64 col0)
+		{
+			UInt_64 color = GetBrush()
+			UInt_64 ready = FontData.IsReady()
+			if (ready == 0)
+				Return
+			UInt_64 gp = FontData.GlyphPtr(ch)
+			if (gp == 0)
+				Return
+			Char_8 *glyph = (Char_8 *)gp
+			UInt_64 cw = FontData.CELL_W
+			UInt_64 chh = FontData.CELL_H
+			if (col0 >= cw)
+				Return
+			For (UInt_64 row = 0; row < chh; ++row)
+			{
+				UInt_64 rowOff = row * cw
+				UInt_64 col = col0
+				While (col < cw)
+				{
+					UInt_64 a = glyph[rowOff + col]
+					a = a & 255
+					if (a != 0)
+						PutCover(x + (col - col0), y + row, color, a)
+					++col
+				}
+			}
+			Return
+		}
+
+		/* Draw `s` at unscrolled originX, shifted left by hscroll pixels.
+		   Clip must already cover the viewport so a partial leading glyph
+		   can sit on the left edge. */
+		Void DrawTextHScroll(UInt_64 originX, UInt_64 y, Char_8 *s, UInt_64 hscroll)
+		{
+			if (s == 0)
+				Return
+			UInt_64 adv = GLYPH_ADVANCE
+			UInt_64 clipL = 0
+			if (g_clip_on != 0)
+				clipL = g_clip_x0
+			For (UInt_64 i = 0; 1; ++i)
+			{
+				UInt_64 ch = s[i]
+				ch = ch & 255
+				if (ch == 0)
+					Break
+				UInt_64 base = originX + i * adv
+				if (base >= hscroll)
+				{
+					DrawGlyph(base - hscroll, y, ch)
+				}
+				else
+				{
+					UInt_64 missing = hscroll - base
+					UInt_64 need = clipL + missing
+					if (need < adv)
+						DrawGlyphCols(clipL, y, ch, need)
+				}
+			}
+			Return
+		}
 	}
 }

@@ -1,0 +1,398 @@
+/* macOS debug session. Launch and stop work; source mapping needs DWARF in Mach-O. */
+#include "Libc.arc"
+#include "Dwarf.arc"
+#include "Breakpoints.arc"
+#include "Build.arc"
+
+Namespace ehs
+{
+	Namespace Debugger
+	{
+		UInt_64 ST_IDLE = 0
+		UInt_64 ST_RUNNING = 1
+		UInt_64 ST_STOPPED = 2
+
+		UInt_64 g_state = 0
+		UInt_64 g_pid = 0
+		Char_8 g_exe[512]
+		Char_8 g_msg[128]
+		Char_8 g_empty[] = ""
+		Char_8 g_lab_idle[] = "Idle"
+		Char_8 g_lab_running[] = "Running"
+		Char_8 g_lab_stopped[] = "Stopped"
+
+		Void SetMsg(Char_8 *s)
+		{
+			UInt_64 i = 0
+			While (i + 1 < 128)
+			{
+				UInt_64 ch = s[i]
+				ch = ch & 255
+				g_msg[i] = ch
+				if (ch == 0)
+					Return
+				++i
+			}
+			g_msg[127] = 0
+			Return
+		}
+
+		Void CopyZ(Char_8 *dst, Char_8 *src, UInt_64 cap)
+		{
+			UInt_64 i = 0
+			While (i + 1 < cap)
+			{
+				UInt_64 ch = src[i]
+				ch = ch & 255
+				dst[i] = ch
+				if (ch == 0)
+					Return
+				++i
+			}
+			dst[cap - 1] = 0
+			Return
+		}
+
+		UInt_64 Pid()
+		{
+			Return g_pid
+		}
+
+		Char_8 *Exe()
+		{
+			Return g_exe
+		}
+
+		Char_8 *Msg()
+		{
+			Return g_msg
+		}
+
+		Char_8 *Label()
+		{
+			if (g_state == ST_RUNNING)
+				Return g_lab_running
+			if (g_state == ST_STOPPED)
+				Return g_lab_stopped
+			Return g_lab_idle
+		}
+
+		UInt_64 IsRunning()
+		{
+			if (g_state == ST_RUNNING)
+				Return 1
+			Return 0
+		}
+
+		UInt_64 IsStopped()
+		{
+			if (g_state == ST_STOPPED)
+				Return 1
+			Return 0
+		}
+
+		UInt_64 DwarfOk()
+		{
+			Return Dwarf.Loaded()
+		}
+
+		UInt_64 Bias()
+		{
+			Return 0
+		}
+
+		UInt_64 HaveRegs()
+		{
+			Return 0
+		}
+
+		UInt_64 Reg(UInt_64 idx)
+		{
+			Return 0
+		}
+
+		UInt_64 LocOk()
+		{
+			Return 0
+		}
+
+		UInt_64 LocLine()
+		{
+			Return 0
+		}
+
+		Char_8 *LocFile()
+		{
+			Return g_empty
+		}
+
+		UInt_64 StopOn()
+		{
+			Return 0
+		}
+
+		UInt_64 StopLine()
+		{
+			Return 0
+		}
+
+		UInt_64 TakeLocDirty()
+		{
+			Return 0
+		}
+
+		UInt_64 FrameCount()
+		{
+			Return 0
+		}
+
+		UInt_64 FrameSel()
+		{
+			Return 0
+		}
+
+		Char_8 *FrameLabel(UInt_64 i)
+		{
+			Return g_empty
+		}
+
+		Void SelectFrame(UInt_64 i)
+		{
+			Return
+		}
+
+		UInt_64 LocalCount()
+		{
+			Return 0
+		}
+
+		Char_8 *LocalType(UInt_64 i)
+		{
+			Return g_empty
+		}
+
+		Char_8 *LocalValue(UInt_64 i)
+		{
+			Return g_empty
+		}
+
+		Char_8 *WatchDisplayName(UInt_64 i)
+		{
+			Return g_empty
+		}
+
+		UInt_64 LocalCanHeapSize(UInt_64 i)
+		{
+			Return 0
+		}
+
+		UInt_64 LocalIsParam(UInt_64 i)
+		{
+			Return 0
+		}
+
+		UInt_64 LocalIsManual(UInt_64 i)
+		{
+			Return 0
+		}
+
+		Char_8 *WatchSizeText(UInt_64 i)
+		{
+			Return g_empty
+		}
+
+		UInt_64 WatchDdCount(UInt_64 watchIndex)
+		{
+			Return 0
+		}
+
+		UInt_64 WatchDdTyAt(UInt_64 watchIndex, UInt_64 row)
+		{
+			Return 0
+		}
+
+		Char_8 *WatchDdLabel(UInt_64 tyId, UInt_64 watchIndex)
+		{
+			Return g_empty
+		}
+
+		UInt_64 WatchSetType(UInt_64 i, UInt_64 ty)
+		{
+			Return 1
+		}
+
+		UInt_64 WatchAddByName(Char_8 *name)
+		{
+			Return 1
+		}
+
+		UInt_64 WatchApplySize(UInt_64 i, Char_8 *sizeText)
+		{
+			Return 1
+		}
+
+		UInt_64 WatchRemove(UInt_64 di)
+		{
+			Return 1
+		}
+
+		UInt_64 HitBp()
+		{
+			Return 0
+		}
+
+		UInt_64 ArmedCount()
+		{
+			Return 0
+		}
+
+		Void ClearAllBreakpoints()
+		{
+			Breakpoints.ClearAll()
+			Return
+		}
+
+		Void SyncBreakpoints()
+		{
+			Return
+		}
+
+		UInt_64 StepPending()
+		{
+			Return 0
+		}
+
+		UInt_64 StepTick()
+		{
+			Return 0
+		}
+
+		UInt_64 StepInto()
+		{
+			Return Cont()
+		}
+
+		UInt_64 StepOver()
+		{
+			Return Cont()
+		}
+
+		UInt_64 Pause()
+		{
+			Char_8 m[] = "Pause is not available in this macOS debug session"
+			SetMsg(m)
+			Return 1
+		}
+
+		UInt_64 Poll()
+		{
+			if (g_state != ST_RUNNING)
+				Return 0
+			if (g_pid == 0)
+				Return 0
+			UInt_64 stbuf = Libc.Malloc(8)
+			if (stbuf == 0)
+				Return 0
+			UInt_64 *st = (UInt_64 *)stbuf
+			st[0] = 0
+			UInt_64 r = waitpid(g_pid, stbuf, 1)
+			Libc.Free(stbuf)
+			if (r == 0)
+				Return 0
+			if (r > 9223372036854775807)
+				Return 0
+			g_pid = 0
+			g_state = ST_IDLE
+			Build.FinishIoCapture(0)
+			Char_8 m[] = "Process ended"
+			SetMsg(m)
+			Return 1
+		}
+
+		UInt_64 Start(Char_8 *exe)
+		{
+			if (exe == 0)
+			{
+				Char_8 e0[] = "No executable — Build first"
+				SetMsg(e0)
+				Return 1
+			}
+			if (exe[0] == 0)
+			{
+				Char_8 e1[] = "No executable — Build first"
+				SetMsg(e1)
+				Return 1
+			}
+			if (g_pid != 0)
+				Stop()
+			CopyZ(g_exe, exe, 512)
+			Dwarf.Load(g_exe)
+			if (Build.BeginIoCapture(g_exe) != 0)
+			{
+				Char_8 epipe[] = "console pipe failed"
+				SetMsg(epipe)
+				Return 1
+			}
+			UInt_64 wfd = Build.CaptureWriteFd()
+			UInt_64 argv = Libc.Malloc(16)
+			if (argv == 0)
+				Return 1
+			UInt_64 *a = (UInt_64 *)argv
+			a[0] = g_exe
+			a[1] = 0
+			UInt_64 pid = fork()
+			if (pid == 0)
+			{
+				if (wfd != 0)
+				{
+					dup2(wfd, 1)
+					dup2(wfd, 2)
+				}
+				execv(g_exe, argv)
+				exit(127)
+			}
+			Libc.Free(argv)
+			Build.CaptureParentDone()
+			if (pid > 9223372036854775807)
+			{
+				Build.AbortIoCapture()
+				Char_8 fail[] = "Could not start debuggee"
+				SetMsg(fail)
+				Return 1
+			}
+			g_pid = pid
+			g_state = ST_RUNNING
+			Char_8 started[] = "Debugging"
+			SetMsg(started)
+			Return 0
+		}
+
+		UInt_64 Cont()
+		{
+			if (g_pid == 0)
+				Return 1
+			g_state = ST_RUNNING
+			Return 0
+		}
+
+		UInt_64 Stop()
+		{
+			if (g_pid != 0)
+			{
+				kill(g_pid, 9)
+				UInt_64 stbuf = Libc.Malloc(8)
+				if (stbuf != 0)
+				{
+					waitpid(g_pid, stbuf, 0)
+					Libc.Free(stbuf)
+				}
+			}
+			g_pid = 0
+			g_state = ST_IDLE
+			Build.AbortIoCapture()
+			Char_8 m[] = "Stopped"
+			SetMsg(m)
+			Return 0
+		}
+	}
+}

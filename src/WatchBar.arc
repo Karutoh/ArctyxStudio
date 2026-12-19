@@ -45,6 +45,27 @@ Namespace ehs
 			Return
 		}
 
+		Void SetText(Char_8 *s)
+		{
+			Clear()
+			if (s == 0)
+				Return
+			UInt_64 i = 0
+			While (i + 1 < CAP)
+			{
+				UInt_64 ch = s[i] & 255
+				if (ch == 0)
+					Break
+				g_text[i] = ch
+				++i
+			}
+			g_text[i] = 0
+			g_len = i
+			g_cur = i
+			g_anc = i
+			Return
+		}
+
 		Void CopySlot(Char_8 *dst, Char_8 *src)
 		{
 			UInt_64 k = 0
