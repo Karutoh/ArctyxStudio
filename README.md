@@ -35,6 +35,14 @@ Each archive includes the Studio binary, native helpers, assets, examples, and a
 
 A tag named `v*` publishes the packages. Pushes and pull requests to `main` build and test the same packages.
 
+On macOS and Linux, Homebrew can install the matching release package:
+
+```bash
+brew install karutoh/tap/arctyx-studio
+```
+
+Launch the installed IDE with `arctyx-studio`.
+
 Sibling layout (default Makefile paths):
 
 ```text
