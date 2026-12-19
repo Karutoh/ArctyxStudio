@@ -46,18 +46,18 @@ mac-helper: $(MAC_DYLIB)
 studio: $(SRC)
 ifeq ($(UNAME),Darwin)
 studio: $(MAC_DYLIB)
-	cd $(TOOLS_DIR) && ./$(TOOLS_BIN) --target macos --heap $(HEAP) $(SRC) $(OUT).new > /tmp/arctyx_studio_build.log 2>&1
+	cd $(TOOLS_DIR) && ./$(TOOLS_BIN) --target macos --heap $(HEAP) $(SRC) $(OUT).new > /tmp/arctyx_studio_build.log 2>&1 || { cat /tmp/arctyx_studio_build.log; exit 1; }
 	chmod +x $(OUT).new
 	mv -f $(OUT).new $(OUT)
 else ifeq ($(UNAME),Linux)
 studio: $(DWARF_SO)
 	# Write to .new then replace — ETXTBSY if the IDE is still running on $(OUT).
-	cd $(TOOLS_DIR) && ./$(TOOLS_BIN) -g --target linux --heap $(HEAP) $(SRC) $(OUT).new > /tmp/arctyx_studio_build.log 2>&1
+	cd $(TOOLS_DIR) && ./$(TOOLS_BIN) -g --target linux --heap $(HEAP) $(SRC) $(OUT).new > /tmp/arctyx_studio_build.log 2>&1 || { cat /tmp/arctyx_studio_build.log; exit 1; }
 	chmod +x $(OUT).new
 	mv -f $(OUT).new $(OUT)
 else
 studio:
-	cd $(TOOLS_DIR) && ./$(TOOLS_BIN) --target windows --heap $(HEAP) $(SRC) $(OUT).exe > /tmp/arctyx_studio_build.log 2>&1
+	cd $(TOOLS_DIR) && ./$(TOOLS_BIN) --target windows --heap $(HEAP) $(SRC) $(OUT).exe > /tmp/arctyx_studio_build.log 2>&1 || { cat /tmp/arctyx_studio_build.log; exit 1; }
 endif
 
 studio-windows: $(SRC)
