@@ -112,20 +112,28 @@ find_runtime_dll() {
 }
 
 if [[ -f $stage_dir/toolchain/ArctyxTools.exe ]]; then
-	cxx=$(find_windows_cxx) || {
-		echo "Could not find a MinGW C++ compiler to locate runtime DLLs." >&2
-		exit 1
-	}
 	copied=0
 	for dll in libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll libssp-0.dll libc++.dll libunwind.dll libatomic-1.dll; do
-		if dll_path=$(find_runtime_dll "$cxx" "$dll"); then
-			cp -a "$dll_path" "$stage_dir/toolchain/"
+		if [[ -f $arctyx_build/$dll ]]; then
+			cp -a "$arctyx_build/$dll" "$stage_dir/toolchain/"
 			copied=1
 		fi
 	done
 	if [[ $copied -eq 0 ]]; then
-		echo "MinGW runtime DLLs were not found for $cxx." >&2
-		exit 1
+		cxx=$(find_windows_cxx) || {
+			echo "Could not find a MinGW C++ compiler to locate runtime DLLs." >&2
+			exit 1
+		}
+		for dll in libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll libssp-0.dll libc++.dll libunwind.dll libatomic-1.dll; do
+			if dll_path=$(find_runtime_dll "$cxx" "$dll"); then
+				cp -a "$dll_path" "$stage_dir/toolchain/"
+				copied=1
+			fi
+		done
+		if [[ $copied -eq 0 ]]; then
+			echo "MinGW runtime DLLs were not found for $cxx." >&2
+			exit 1
+		fi
 	fi
 
 	cat > "$stage_dir/arctyx-studio.cmd" <<'EOF'

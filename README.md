@@ -33,7 +33,7 @@ Almost the entire application is written in Arctyx. Platform windowing uses the 
 
 Each archive includes the Studio binary, native helpers, assets, examples, and a matching Arctyx toolchain under `toolchain/`. Launch with `./arctyx-studio` on Linux and macOS, or `arctyx-studio.cmd` on Windows. Linux still needs a Wayland compositor plus `libwayland-client`, `libwayland-cursor`, and `libxkbcommon`.
 
-A tag named `v*` publishes the packages. Pushes and pull requests to `main` build and test the same packages.
+A tag named `v*` publishes the packages. Pushes and pull requests to `main` build and test the same packages. Each CI job downloads the matching archive from the latest [Arctyx release](https://github.com/Karutoh/Arctyx/releases) and compiles Studio with that toolchain.
 
 Sibling layout (default Makefile paths):
 
