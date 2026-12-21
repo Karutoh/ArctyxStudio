@@ -47,6 +47,10 @@ copy_if_exists "$studio_dir/LICENSE" "$stage_dir/"
 if [[ -f $arctyx_build/ArctyxTools.exe ]]; then
 	copy_if_exists "$arctyx_build/ArctyxTools.exe" "$stage_dir/toolchain/"
 	copy_if_exists "$arctyx_build/libArctyx.dll" "$stage_dir/toolchain/"
+	copy_if_exists "$arctyx_build/Arctyx.dll" "$stage_dir/toolchain/"
+	copy_if_exists "$arctyx_build/vcruntime140.dll" "$stage_dir/toolchain/"
+	copy_if_exists "$arctyx_build/vcruntime140_1.dll" "$stage_dir/toolchain/"
+	copy_if_exists "$arctyx_build/msvcp140.dll" "$stage_dir/toolchain/"
 elif [[ -f $arctyx_build/ArctyxTools ]]; then
 	copy_if_exists "$arctyx_build/ArctyxTools" "$stage_dir/toolchain/"
 	copy_if_exists "$arctyx_build/libArctyx.so" "$stage_dir/toolchain/"
@@ -116,27 +120,54 @@ find_runtime_dll() {
 
 if [[ -f $stage_dir/toolchain/ArctyxTools.exe ]]; then
 	copied=0
-	for dll in libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll libssp-0.dll libc++.dll libunwind.dll libatomic-1.dll; do
-		if [[ -f $arctyx_build/$dll ]]; then
-			cp -a "$arctyx_build/$dll" "$stage_dir/toolchain/"
-			copied=1
-		fi
-	done
-	if [[ $copied -eq 0 ]]; then
-		cxx=$(find_windows_cxx) || {
-			echo "Could not find a MinGW C++ compiler to locate runtime DLLs." >&2
-			exit 1
-		}
+	if [[ -f $stage_dir/toolchain/libArctyx.dll ]]; then
 		for dll in libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll libssp-0.dll libc++.dll libunwind.dll libatomic-1.dll; do
-			if dll_path=$(find_runtime_dll "$cxx" "$dll"); then
-				cp -a "$dll_path" "$stage_dir/toolchain/"
+			if [[ -f $arctyx_build/$dll ]]; then
+				cp -a "$arctyx_build/$dll" "$stage_dir/toolchain/"
 				copied=1
 			fi
 		done
 		if [[ $copied -eq 0 ]]; then
-			echo "MinGW runtime DLLs were not found for $cxx." >&2
+			cxx=$(find_windows_cxx) || {
+				echo "Could not find a MinGW C++ compiler to locate runtime DLLs." >&2
+				exit 1
+			}
+			for dll in libstdc++-6.dll libgcc_s_seh-1.dll libwinpthread-1.dll libssp-0.dll libc++.dll libunwind.dll libatomic-1.dll; do
+				if dll_path=$(find_runtime_dll "$cxx" "$dll"); then
+					cp -a "$dll_path" "$stage_dir/toolchain/"
+					copied=1
+				fi
+			done
+			if [[ $copied -eq 0 ]]; then
+				echo "MinGW runtime DLLs were not found for $cxx." >&2
+				exit 1
+			fi
+		fi
+	elif [[ -f $stage_dir/toolchain/Arctyx.dll ]]; then
+		for dll in vcruntime140.dll vcruntime140_1.dll msvcp140.dll; do
+			if [[ -f $stage_dir/toolchain/$dll ]]; then
+				copied=1
+			elif [[ -f $arctyx_build/$dll ]]; then
+				cp -a "$arctyx_build/$dll" "$stage_dir/toolchain/"
+				copied=1
+			elif [[ -f /c/Windows/System32/$dll ]]; then
+				cp -a "/c/Windows/System32/$dll" "$stage_dir/toolchain/"
+				copied=1
+			elif [[ -f /mnt/c/Windows/System32/$dll ]]; then
+				cp -a "/mnt/c/Windows/System32/$dll" "$stage_dir/toolchain/"
+				copied=1
+			elif command -v cygpath >/dev/null 2>&1 && [[ -f $(cygpath -u "$SYSTEMROOT")/System32/$dll ]]; then
+				cp -a "$(cygpath -u "$SYSTEMROOT")/System32/$dll" "$stage_dir/toolchain/"
+				copied=1
+			fi
+		done
+		if [[ $copied -eq 0 ]]; then
+			echo "MSVC runtime DLLs were not found." >&2
 			exit 1
 		fi
+	else
+		echo "Arctyx.dll was not found in $arctyx_build" >&2
+		exit 1
 	fi
 
 	cat > "$stage_dir/arctyx-studio.cmd" <<'EOF'
