@@ -8,6 +8,7 @@ Namespace ehs
 		Const UInt_64 PATH_CAP = 256
 		Const UInt_64 NAME_CAP = 64
 		Const UInt_64 FILE_MAX = 128
+		Const UInt_64 LIB_MAX = 16
 		Const UInt_64 OPEN_MAX = 8
 		Const UInt_64 BP_MAX = 64
 		Const UInt_64 LINE_CAP = 256
@@ -22,6 +23,8 @@ Namespace ehs
 		/* FILE_MAX * PATH_CAP = 32768 */
 		Char_8 g_files[32768]
 		UInt_64 g_file_n = 0
+		Char_8 g_libs[4096]
+		UInt_64 g_lib_n = 0
 		/* Editor session: open tabs + active path (relative when under root). */
 		Char_8 g_opens[2048]
 		UInt_64 g_open_n = 0
@@ -39,8 +42,10 @@ Namespace ehs
 		UInt_64 g_bot_build = 1
 		UInt_64 g_bot_debug = 0
 		UInt_64 g_bot_git = 1
-		/* 0 Console, 1 Build, 2 Debugger, 3 Git */
+		UInt_64 g_bot_deps = 1
+		/* 0 Console, 1 Build, 2 Debugger, 3 Git, 4 Dependencies */
 		UInt_64 g_bot_tab = 0
+		UInt_64 g_bot_order[5]
 		/* Set while parsing so old projects (tab 1 = Debugger) can migrate. */
 		UInt_64 g_saw_bot_build = 0
 		/* 0 Run, 1 Debug — launch split-button mode. */
@@ -56,6 +61,7 @@ Namespace ehs
 		Char_8 g_arch[64]
 		Char_8 g_tgt[64]
 		Char_8 g_mode[32]
+		Char_8 g_kind[32]
 		UInt_64 g_gui = 0
 
 		Char_8 g_kw_name[] = "name"
@@ -64,16 +70,20 @@ Namespace ehs
 		Char_8 g_kw_arch[] = "arch"
 		Char_8 g_kw_target[] = "target"
 		Char_8 g_kw_mode[] = "mode"
+		Char_8 g_kw_kind[] = "kind"
 		Char_8 g_kw_gui[] = "gui"
 		Char_8 g_kw_folder[] = "folder"
 		Char_8 g_kw_file[] = "file"
+		Char_8 g_kw_library[] = "library"
 		Char_8 g_kw_console[] = "console_h"
 		Char_8 g_kw_explorer[] = "explorer_w"
 		Char_8 g_kw_bot_console[] = "bot_console"
 		Char_8 g_kw_bot_build[] = "bot_build"
 		Char_8 g_kw_bot_debug[] = "bot_debug"
 		Char_8 g_kw_bot_git[] = "bot_git"
+		Char_8 g_kw_bot_deps[] = "bot_deps"
 		Char_8 g_kw_bot_tab[] = "bot_tab"
+		Char_8 g_kw_bot_order[] = "bot_order"
 		Char_8 g_kw_run_mode[] = "run_mode"
 		Char_8 g_kw_open[] = "open"
 		Char_8 g_kw_active[] = "active"
@@ -81,6 +91,13 @@ Namespace ehs
 		Char_8 g_kw_version[] = "version"
 		Char_8 g_mode_debug[] = "debug"
 		Char_8 g_mode_release[] = "release"
+		Char_8 g_kind_exe[] = "executable"
+		Char_8 g_kind_lib[] = "library"
+		Char_8 g_kind_shared[] = "shared"
+		Char_8 g_kind_exe_ui[] = "Executable"
+		Char_8 g_kind_lib_ui[] = "Static Library"
+		Char_8 g_kind_shared_ui[] = "Shared Library"
+		Char_8 g_kind_static[] = "static"
 		Char_8 g_dot_arctyx[] = ".arctyx"
 		Char_8 g_main_arc[] = "Main.arc"
 		Char_8 g_src_main[] = "src/Main.arc"
@@ -310,6 +327,150 @@ Namespace ehs
 			Return base + i * PATH_CAP
 		}
 
+		Char_8 *LibSlot(UInt_64 i)
+		{
+			Char_8 *base = g_libs
+			Return base + i * PATH_CAP
+		}
+
+		UInt_64 PathEqI(Char_8 *a, Char_8 *b)
+		{
+			UInt_64 i = 0
+			While (1)
+			{
+				UInt_64 ca = a[i]
+				ca = ca & 255
+				UInt_64 cb = b[i]
+				cb = cb & 255
+				If (IsSep(ca) != 0)
+					ca = 47
+				If (IsSep(cb) != 0)
+					cb = 47
+				If (ca >= 65)
+				{
+					If (ca <= 90)
+						ca = ca + 32
+				}
+				If (cb >= 65)
+				{
+					If (cb <= 90)
+						cb = cb + 32
+				}
+				If (ca != cb)
+					Return 0
+				If (ca == 0)
+					Return 1
+				++i
+			}
+			Return 0
+		}
+
+		UInt_64 EndsWithI(Char_8 *s, Char_8 *suf)
+		{
+			UInt_64 n = StrLen(s)
+			UInt_64 m = StrLen(suf)
+			If (m > n)
+				Return 0
+			UInt_64 i = 0
+			While (i < m)
+			{
+				UInt_64 a = s[n - m + i]
+				a = a & 255
+				UInt_64 b = suf[i]
+				b = b & 255
+				If (a >= 65)
+				{
+					If (a <= 90)
+						a = a + 32
+				}
+				If (b >= 65)
+				{
+					If (b <= 90)
+						b = b + 32
+				}
+				If (a != b)
+					Return 0
+				++i
+			}
+			Return 1
+		}
+
+		UInt_64 IsLibraryPath(Char_8 *path)
+		{
+			Char_8 arclib[] = ".arclib"
+			Char_8 dll[] = ".dll"
+			Char_8 so[] = ".so"
+			Char_8 dylib[] = ".dylib"
+			If (EndsWithI(path, arclib) != 0)
+				Return 1
+			If (EndsWithI(path, dll) != 0)
+				Return 1
+			If (EndsWithI(path, so) != 0)
+				Return 1
+			If (EndsWithI(path, dylib) != 0)
+				Return 1
+			Return 0
+		}
+
+		UInt_64 IsSharedLibPath(Char_8 *path)
+		{
+			Char_8 dll[] = ".dll"
+			Char_8 so[] = ".so"
+			Char_8 dylib[] = ".dylib"
+			If (EndsWithI(path, dll) != 0)
+				Return 1
+			If (EndsWithI(path, so) != 0)
+				Return 1
+			If (EndsWithI(path, dylib) != 0)
+				Return 1
+			Return 0
+		}
+
+		Void Relativize(Char_8 *abs, Char_8 *out, UInt_64 cap)
+		{
+			CopyZ(out, abs, cap)
+			If (g_root[0] == 0)
+				Return
+			UInt_64 rn = StrLen(g_root)
+			UInt_64 i = 0
+			While (i < rn)
+			{
+				UInt_64 ca = abs[i]
+				ca = ca & 255
+				UInt_64 cb = g_root[i]
+				cb = cb & 255
+				If (IsSep(ca) != 0)
+					ca = 47
+				If (IsSep(cb) != 0)
+					cb = 47
+				If (ca >= 65)
+				{
+					If (ca <= 90)
+						ca = ca + 32
+				}
+				If (cb >= 65)
+				{
+					If (cb <= 90)
+						cb = cb + 32
+				}
+				If (ca != cb)
+					Return
+				++i
+			}
+			UInt_64 next = abs[rn]
+			next = next & 255
+			If (next == 0)
+			{
+				out[0] = 46
+				out[1] = 0
+				Return
+			}
+			If (IsSep(next) == 0)
+				Return
+			CopyZ(out, abs + rn + 1, cap)
+			Return
+		}
+
 		Char_8 *OpenSlot(UInt_64 i)
 		{
 			Char_8 *base = g_opens
@@ -441,7 +602,13 @@ Namespace ehs
 			g_bot_build = 1
 			g_bot_debug = 0
 			g_bot_git = 1
+			g_bot_deps = 1
 			g_bot_tab = 0
+			g_bot_order[0] = 0
+			g_bot_order[1] = 1
+			g_bot_order[2] = 2
+			g_bot_order[3] = 3
+			g_bot_order[4] = 4
 			g_saw_bot_build = 0
 			g_run_mode = 0
 			Return
@@ -498,6 +665,14 @@ Namespace ehs
 			Return
 		}
 
+		Void SetBotDeps(UInt_64 depsOn)
+		{
+			g_bot_deps = 0
+			If (depsOn != 0)
+				g_bot_deps = 1
+			Return
+		}
+
 		Void SetBotPanel(UInt_64 consoleOn, UInt_64 buildOn, UInt_64 debugOn, UInt_64 tab)
 		{
 			g_bot_console = 0
@@ -516,6 +691,8 @@ Namespace ehs
 				g_bot_tab = 2
 			Elif (tab == 3)
 				g_bot_tab = 3
+			Elif (tab == 4)
+				g_bot_tab = 4
 			/* Active tab must refer to an open panel. */
 			If (g_bot_tab == 0)
 			{
@@ -527,6 +704,8 @@ Namespace ehs
 						g_bot_tab = 2
 					Elif (g_bot_git != 0)
 						g_bot_tab = 3
+					Elif (g_bot_deps != 0)
+						g_bot_tab = 4
 				}
 			}
 			Elif (g_bot_tab == 1)
@@ -539,6 +718,8 @@ Namespace ehs
 						g_bot_tab = 2
 					Elif (g_bot_git != 0)
 						g_bot_tab = 3
+					Elif (g_bot_deps != 0)
+						g_bot_tab = 4
 				}
 			}
 			Elif (g_bot_tab == 2)
@@ -551,9 +732,25 @@ Namespace ehs
 						g_bot_tab = 1
 					Elif (g_bot_git != 0)
 						g_bot_tab = 3
+					Elif (g_bot_deps != 0)
+						g_bot_tab = 4
 				}
 			}
-			Elif (g_bot_git == 0)
+			Elif (g_bot_tab == 3)
+			{
+				If (g_bot_git == 0)
+				{
+					If (g_bot_console != 0)
+						g_bot_tab = 0
+					Elif (g_bot_build != 0)
+						g_bot_tab = 1
+					Elif (g_bot_debug != 0)
+						g_bot_tab = 2
+					Elif (g_bot_deps != 0)
+						g_bot_tab = 4
+				}
+			}
+			Elif (g_bot_deps == 0)
 			{
 				If (g_bot_console != 0)
 					g_bot_tab = 0
@@ -561,6 +758,8 @@ Namespace ehs
 					g_bot_tab = 1
 				Elif (g_bot_debug != 0)
 					g_bot_tab = 2
+				Elif (g_bot_git != 0)
+					g_bot_tab = 3
 			}
 			Return
 		}
@@ -585,9 +784,129 @@ Namespace ehs
 			Return g_bot_git
 		}
 
+		UInt_64 BotDeps()
+		{
+			Return g_bot_deps
+		}
+
 		UInt_64 BotTab()
 		{
 			Return g_bot_tab
+		}
+
+		Void ResetBotOrder()
+		{
+			g_bot_order[0] = 0
+			g_bot_order[1] = 1
+			g_bot_order[2] = 2
+			g_bot_order[3] = 3
+			g_bot_order[4] = 4
+			Return
+		}
+
+		Void SetBotOrder(UInt_64 a, UInt_64 b, UInt_64 c, UInt_64 d, UInt_64 e)
+		{
+			UInt_64 seen0 = 0
+			UInt_64 seen1 = 0
+			UInt_64 seen2 = 0
+			UInt_64 seen3 = 0
+			UInt_64 seen4 = 0
+			UInt_64 vals[5]
+			vals[0] = a
+			vals[1] = b
+			vals[2] = c
+			vals[3] = d
+			vals[4] = e
+			UInt_64 i = 0
+			While (i < 5)
+			{
+				UInt_64 v = vals[i]
+				If (v == 0)
+					seen0 = 1
+				Elif (v == 1)
+					seen1 = 1
+				Elif (v == 2)
+					seen2 = 1
+				Elif (v == 3)
+					seen3 = 1
+				Elif (v == 4)
+					seen4 = 1
+				Else
+				{
+					ResetBotOrder()
+					Return
+				}
+				++i
+			}
+			If (seen0 == 0)
+			{
+				ResetBotOrder()
+				Return
+			}
+			If (seen1 == 0)
+			{
+				ResetBotOrder()
+				Return
+			}
+			If (seen2 == 0)
+			{
+				ResetBotOrder()
+				Return
+			}
+			If (seen3 == 0)
+			{
+				ResetBotOrder()
+				Return
+			}
+			If (seen4 == 0)
+			{
+				ResetBotOrder()
+				Return
+			}
+			g_bot_order[0] = a
+			g_bot_order[1] = b
+			g_bot_order[2] = c
+			g_bot_order[3] = d
+			g_bot_order[4] = e
+			Return
+		}
+
+		UInt_64 BotOrderAt(UInt_64 i)
+		{
+			If (i >= 5)
+				Return 0
+			Return g_bot_order[i]
+		}
+
+		Void ParseBotOrder(Char_8 *val)
+		{
+			ResetBotOrder()
+			If (val == 0)
+				Return
+			UInt_64 got[5]
+			UInt_64 n = 0
+			UInt_64 i = 0
+			While (val[i] != 0)
+			{
+				UInt_64 ch = val[i]
+				ch = ch & 255
+				If (ch >= 48)
+				{
+					If (ch <= 52)
+					{
+						If (n < 5)
+						{
+							got[n] = ch - 48
+							++n
+						}
+					}
+				}
+				++i
+			}
+			If (n != 5)
+				Return
+			SetBotOrder(got[0], got[1], got[2], got[3], got[4])
+			Return
 		}
 
 		Void AddOpen(Char_8 *rel)
@@ -731,8 +1050,10 @@ Namespace ehs
 			g_mode[3] = 117
 			g_mode[4] = 103
 			g_mode[5] = 0
+			CopyZ(g_kind, g_kind_exe, 32)
 			g_gui = 0
 			g_file_n = 0
+			g_lib_n = 0
 			ClearSession()
 			g_loaded = 0
 			g_dirty = 0
@@ -890,6 +1211,134 @@ Namespace ehs
 			Return 0
 		}
 
+		Void RemoveFile(Char_8 *rel)
+		{
+			If (rel == 0)
+				Return
+			If (g_loaded == 0)
+				Return
+			UInt_64 i = 0
+			While (i < g_file_n)
+			{
+				If (StrEq(FileSlot(i), rel) != 0)
+				{
+					UInt_64 j = i
+					While (j + 1 < g_file_n)
+					{
+						CopyZ(FileSlot(j), FileSlot(j + 1), PATH_CAP)
+						++j
+					}
+					g_file_n = g_file_n - 1
+					g_dirty = 1
+					Return
+				}
+				++i
+			}
+			Return
+		}
+
+		Void RenameFile(Char_8 *oldRel, Char_8 *newRel)
+		{
+			If (oldRel == 0)
+				Return
+			If (newRel == 0)
+				Return
+			If (g_loaded == 0)
+				Return
+			UInt_64 i = 0
+			While (i < g_file_n)
+			{
+				If (StrEq(FileSlot(i), oldRel) != 0)
+				{
+					CopyZ(FileSlot(i), newRel, PATH_CAP)
+					g_dirty = 1
+					Return
+				}
+				++i
+			}
+			Return
+		}
+
+		UInt_64 LibraryCount()
+		{
+			If (g_loaded == 0)
+				Return 0
+			Return g_lib_n
+		}
+
+		Char_8 *LibraryRel(UInt_64 i)
+		{
+			If (i >= g_lib_n)
+			{
+				g_abs[0] = 0
+				Return g_abs
+			}
+			Return LibSlot(i)
+		}
+
+		Char_8 *LibraryAbs(UInt_64 i)
+		{
+			Char_8 *rel = LibraryRel(i)
+			If (rel[0] == 0)
+				Return rel
+			Join(g_abs, PATH_CAP, g_root, rel)
+			Return g_abs
+		}
+
+		UInt_64 AddLibrary(Char_8 *abs)
+		{
+			If (abs == 0)
+				Return 1
+			If (abs[0] == 0)
+				Return 1
+			If (g_loaded == 0)
+				Return 1
+			If (IsLibraryPath(abs) == 0)
+				Return 1
+			Char_8 stored[256]
+			Relativize(abs, stored, PATH_CAP)
+			UInt_64 i = 0
+			While (i < g_lib_n)
+			{
+				If (PathEqI(LibSlot(i), stored) != 0)
+					Return 0
+				++i
+			}
+			If (g_lib_n >= LIB_MAX)
+				Return 1
+			CopyZ(LibSlot(g_lib_n), stored, PATH_CAP)
+			g_lib_n = g_lib_n + 1
+			g_dirty = 1
+			Return 0
+		}
+
+		UInt_64 RemoveLibraryAbs(Char_8 *abs)
+		{
+			If (abs == 0)
+				Return 1
+			If (g_loaded == 0)
+				Return 1
+			UInt_64 i = 0
+			While (i < g_lib_n)
+			{
+				Join(g_tmp, PATH_CAP, g_root, LibSlot(i))
+				If (PathEqI(g_tmp, abs) != 0)
+				{
+					UInt_64 j = i
+					While (j + 1 < g_lib_n)
+					{
+						CopyZ(LibSlot(j), LibSlot(j + 1), PATH_CAP)
+						++j
+					}
+					g_lib_n = g_lib_n - 1
+					g_dirty = 1
+					Return 0
+				}
+				++i
+			}
+			Return 1
+		}
+
 		/* Create an empty file at abs path (0644). Returns 0 on success. */
 		UInt_64 CreateEmptyFile(Char_8 *abs)
 		{
@@ -958,6 +1407,24 @@ Namespace ehs
 			Return g_proj_path + cut
 		}
 
+		Void ApplyKind(Char_8 *kind)
+		{
+			If (StrEq(kind, g_kind_lib) != 0)
+				ehs::Build::SetKindAt(1)
+			Elif (StrEq(kind, g_kind_static) != 0)
+				ehs::Build::SetKindAt(1)
+			Elif (StrEq(kind, g_kind_lib_ui) != 0)
+				ehs::Build::SetKindAt(1)
+			Elif (StrEq(kind, g_kind_shared) != 0)
+				ehs::Build::SetKindAt(2)
+			Elif (StrEq(kind, g_kind_shared_ui) != 0)
+				ehs::Build::SetKindAt(2)
+			Else
+				ehs::Build::SetKindAt(0)
+			CopyZ(g_kind, ehs::Build::KindKey(), 32)
+			Return
+		}
+
 		Void ApplyBuild(Char_8 *arch, Char_8 *target, Char_8 *mode)
 		{
 			ehs::Build::Ensure()
@@ -979,6 +1446,7 @@ Namespace ehs
 			Else
 				ehs::Build::SetModeAt(0)
 			CopyZ(g_mode, ehs::Build::Mode(), 32)
+			ApplyKind(g_kind)
 			ehs::Build::SetGui(g_gui)
 			Return
 		}
@@ -1056,6 +1524,8 @@ Namespace ehs
 				CopyZ(g_tgt, val, 64)
 			Elif (StrEq(key, g_kw_mode) != 0)
 				CopyZ(g_mode, val, 32)
+			Elif (StrEq(key, g_kw_kind) != 0)
+				CopyZ(g_kind, val, 32)
 			Elif (StrEq(key, g_kw_gui) != 0)
 			{
 				g_gui = 0
@@ -1070,6 +1540,14 @@ Namespace ehs
 				{
 					CopyZ(FileSlot(g_file_n), val, PATH_CAP)
 					g_file_n = g_file_n + 1
+				}
+			}
+			Elif (StrEq(key, g_kw_library) != 0)
+			{
+				If (g_lib_n < LIB_MAX)
+				{
+					CopyZ(LibSlot(g_lib_n), val, PATH_CAP)
+					g_lib_n = g_lib_n + 1
 				}
 			}
 			Elif (StrEq(key, g_kw_console) != 0)
@@ -1111,6 +1589,12 @@ Namespace ehs
 				If (ParseUInt(val) != 0)
 					g_bot_git = 1
 			}
+			Elif (StrEq(key, g_kw_bot_deps) != 0)
+			{
+				g_bot_deps = 0
+				If (ParseUInt(val) != 0)
+					g_bot_deps = 1
+			}
 			Elif (StrEq(key, g_kw_bot_tab) != 0)
 			{
 				UInt_64 t = ParseUInt(val)
@@ -1121,7 +1605,11 @@ Namespace ehs
 					g_bot_tab = 2
 				Elif (t == 3)
 					g_bot_tab = 3
+				Elif (t == 4)
+					g_bot_tab = 4
 			}
+			Elif (StrEq(key, g_kw_bot_order) != 0)
+				ParseBotOrder(val)
 			Elif (StrEq(key, g_kw_run_mode) != 0)
 			{
 				g_run_mode = 0
@@ -1245,7 +1733,7 @@ Namespace ehs
 					g_tmp[n + 7] = 0
 				}
 			}
-			Char_8 modeW[] = "w"
+			Char_8 modeW[] = "wb"
 			UInt_64 fp = fopen(g_tmp, modeW)
 			If (fp == 0)
 				Return 1
@@ -1258,6 +1746,9 @@ Namespace ehs
 			WriteKV(fp, g_kw_target, ehs::Build::Target())
 			WriteKV(fp, g_kw_mode, ehs::Build::Mode())
 			CopyZ(g_mode, ehs::Build::Mode(), 32)
+			WriteKV(fp, g_kw_kind, ehs::Build::KindKey())
+			CopyZ(g_kind, ehs::Build::KindKey(), 32)
+			g_gui = ehs::Build::Gui()
 			If (g_gui != 0)
 			{
 				Char_8 one[] = "1"
@@ -1276,6 +1767,12 @@ Namespace ehs
 					WriteKV(fp, g_kw_file, rel)
 				++i
 			}
+			i = 0
+			While (i < g_lib_n)
+			{
+				WriteKV(fp, g_kw_library, LibSlot(i))
+				++i
+			}
 			FormatUInt(g_num, 32, g_bot_console)
 			WriteKV(fp, g_kw_bot_console, g_num)
 			FormatUInt(g_num, 32, g_bot_build)
@@ -1284,8 +1781,22 @@ Namespace ehs
 			WriteKV(fp, g_kw_bot_debug, g_num)
 			FormatUInt(g_num, 32, g_bot_git)
 			WriteKV(fp, g_kw_bot_git, g_num)
+			FormatUInt(g_num, 32, g_bot_deps)
+			WriteKV(fp, g_kw_bot_deps, g_num)
 			FormatUInt(g_num, 32, g_bot_tab)
 			WriteKV(fp, g_kw_bot_tab, g_num)
+			Char_8 ord[16]
+			ord[0] = 48 + g_bot_order[0]
+			ord[1] = 44
+			ord[2] = 48 + g_bot_order[1]
+			ord[3] = 44
+			ord[4] = 48 + g_bot_order[2]
+			ord[5] = 44
+			ord[6] = 48 + g_bot_order[3]
+			ord[7] = 44
+			ord[8] = 48 + g_bot_order[4]
+			ord[9] = 0
+			WriteKV(fp, g_kw_bot_order, ord)
 			FormatUInt(g_num, 32, g_run_mode)
 			WriteKV(fp, g_kw_run_mode, g_num)
 			i = 0
@@ -1318,7 +1829,7 @@ Namespace ehs
 
 		UInt_64 WriteSeedMain(Char_8 *path)
 		{
-			Char_8 modeW[] = "w"
+			Char_8 modeW[] = "wb"
 			UInt_64 fp = fopen(path, modeW)
 			If (fp == 0)
 				Return 1
@@ -1408,6 +1919,8 @@ Namespace ehs
 			chdir(g_root)
 			g_loaded = 1
 			g_dirty = 1
+			ehs::Build::SetKindAt(0)
+			CopyZ(g_kind, ehs::Build::KindKey(), 32)
 			If (Save(0) != 0)
 				Return 1
 			Return 0

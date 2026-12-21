@@ -58,6 +58,7 @@ Namespace ehs
 		UInt_64 g_ptr_buttons = 0
 		UInt_64 g_ptr_click = 0
 		UInt_64 g_ptr_dblclick = 0
+		UInt_64 g_ptr_rclick = 0
 		UInt_64 g_last_click_ms = 0
 		UInt_64 g_last_click_x = 0
 		UInt_64 g_last_click_y = 0
@@ -611,6 +612,16 @@ Namespace ehs
 		Void OnPointerButton(UInt_64 data, UInt_64 pointer, UInt_64 serial, UInt_64 time, UInt_64 button, UInt_64 state)
 		{
 			g_ptr_serial = serial
+			/* BTN_RIGHT = 0x111 */
+			If (button == 273)
+			{
+				If (state == 1)
+				{
+					g_ptr_rclick = 1
+					g_dirty = 2
+				}
+				Return
+			}
 			/* BTN_LEFT = 0x110 */
 			If (button != 272)
 				Return
@@ -2008,6 +2019,13 @@ Namespace ehs
 		{
 			UInt_64 c = g_ptr_dblclick
 			g_ptr_dblclick = 0
+			Return c
+		}
+
+		UInt_64 TakeRightClick()
+		{
+			UInt_64 c = g_ptr_rclick
+			g_ptr_rclick = 0
 			Return c
 		}
 

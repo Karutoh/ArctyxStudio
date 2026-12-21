@@ -24,6 +24,11 @@ Namespace ehs
 		UInt_64 g_view_cols = 1
 		Char_8 g_path[512]
 		UInt_64 g_ready = 0
+		/* Last disk snapshot while waiting for an external write to settle. */
+		UInt_64 g_disk = 0
+		UInt_64 g_pend = 0
+		UInt_64 g_pend_len = 0
+		UInt_64 g_pend_on = 0
 		/* Undo/redo — edit records (old||new bytes in a malloc blob).
 		   Static UInt_64[] only stores 1 byte per index in Arctyx codegen;
 		   use heap + UInt_64* so stores are full 8-byte words (see Debugger). */
@@ -1460,6 +1465,11 @@ Namespace ehs
 						dest[i] = 0
 					Return offset + 1
 				}
+				If (ch == 13)
+				{
+					++offset
+					Continue
+				}
 				If (i + 1 < destCap)
 				{
 					dest[i] = ch
@@ -1472,7 +1482,28 @@ Namespace ehs
 			Return g_len
 		}
 
-		UInt_64 Load(Char_8 *path)
+			/* Drop CR so Windows CRLF files do not show a trailing space on each line. */
+			UInt_64 StripCR(UInt_64 buf, UInt_64 n)
+			{
+				Char_8 *p = (Char_8 *)buf
+				UInt_64 r = 0
+				UInt_64 w = 0
+				While (r < n)
+				{
+					UInt_64 ch = p[r]
+					ch = ch & 255
+					If (ch != 13)
+					{
+						p[w] = ch
+						++w
+					}
+					++r
+				}
+				p[w] = 0
+				Return w
+			}
+
+			UInt_64 Load(Char_8 *path)
 		{
 			If (Init() != 0)
 				Return 1
@@ -1483,6 +1514,7 @@ Namespace ehs
 			close(fd)
 			If (n > CAP)
 				Return 1
+			n = StripCR(g_data, n)
 			g_len = n
 			Char_8 *p = (Char_8 *)g_data
 			p[g_len] = 0
@@ -1493,6 +1525,112 @@ Namespace ehs
 			g_modified = 0
 			ClearHistory()
 			SetPath(path)
+			g_pend_on = 0
+			g_pend_len = 0
+			Return 0
+		}
+
+		UInt_64 EnsureDiskBufs()
+		{
+			If (g_disk == 0)
+			{
+				g_disk = ehs::Libc::Malloc(CAP)
+				If (g_disk == 0)
+					Return 1
+			}
+			If (g_pend == 0)
+			{
+				g_pend = ehs::Libc::Malloc(CAP)
+				If (g_pend == 0)
+					Return 1
+			}
+			Return 0
+		}
+
+		UInt_64 BytesEq(UInt_64 a, UInt_64 b, UInt_64 n)
+		{
+			Char_8 *pa = (Char_8 *)a
+			Char_8 *pb = (Char_8 *)b
+			UInt_64 i = 0
+			While (i < n)
+			{
+				UInt_64 ca = pa[i]
+				ca = ca & 255
+				UInt_64 cb = pb[i]
+				cb = cb & 255
+				If (ca != cb)
+					Return 0
+				++i
+			}
+			Return 1
+		}
+
+		/* 1 if the open file changed on disk and the editor now shows that text. */
+		UInt_64 ReloadFromDisk()
+		{
+			If (g_path[0] == 0)
+				Return 0
+			If (Init() != 0)
+				Return 0
+			If (EnsureDiskBufs() != 0)
+				Return 0
+			UInt_64 fd = ehs::Libc::OpenFile(g_path, ehs::Libc::O_RDONLY, 0)
+			If (fd > 9223372036854775807)
+				Return 0
+			UInt_64 n = read(fd, g_disk, CAP - 1)
+			close(fd)
+			If (n > CAP)
+				Return 0
+			n = StripCR(g_disk, n)
+			Char_8 *disk = (Char_8 *)g_disk
+			disk[n] = 0
+			If (n == g_len)
+			{
+				If (BytesEq(g_disk, g_data, n) != 0)
+				{
+					g_pend_on = 0
+					g_pend_len = 0
+					Return 0
+				}
+			}
+			If (g_modified != 0)
+				Return 0
+			If (g_pend_on != 0)
+			{
+				If (n == g_pend_len)
+				{
+					If (BytesEq(g_disk, g_pend, n) != 0)
+					{
+						UInt_64 cur = g_cursor
+						UInt_64 anc = g_anchor
+						UInt_64 scr = g_scroll
+						UInt_64 hscr = g_hscroll
+						If (n != 0)
+							ehs::Libc::Memcpy(g_data, g_disk, n)
+						g_len = n
+						Char_8 *p = (Char_8 *)g_data
+						p[g_len] = 0
+						If (cur > g_len)
+							cur = g_len
+						If (anc > g_len)
+							anc = g_len
+						g_cursor = cur
+						g_anchor = anc
+						g_scroll = scr
+						g_hscroll = hscr
+						ClampScroll()
+						g_modified = 0
+						ClearHistory()
+						g_pend_on = 0
+						g_pend_len = 0
+						Return 1
+					}
+				}
+			}
+			If (n != 0)
+				ehs::Libc::Memcpy(g_pend, g_disk, n)
+			g_pend_len = n
+			g_pend_on = 1
 			Return 0
 		}
 

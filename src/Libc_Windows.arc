@@ -27,6 +27,8 @@ Extern "kernel32.dll" UInt_32 SetFilePointer(UInt_64 handle, UInt_32 low, UInt_6
 Extern "kernel32.dll" UInt_32 GetFileAttributesA(Char_8 *path)
 Extern "kernel32.dll" UInt_32 CreateDirectoryA(Char_8 *path, UInt_64 sec)
 Extern "kernel32.dll" UInt_32 DeleteFileA(Char_8 *path)
+Extern "kernel32.dll" UInt_32 RemoveDirectoryA(Char_8 *path)
+Extern "kernel32.dll" UInt_32 MoveFileA(Char_8 *src, Char_8 *dst)
 Extern "kernel32.dll" UInt_32 GetCurrentDirectoryA(UInt_32 cap, Char_8 *buf)
 Extern "kernel32.dll" UInt_32 SetCurrentDirectoryA(Char_8 *path)
 Extern "kernel32.dll" UInt_64 GetTickCount64()
@@ -368,6 +370,22 @@ UInt_64 mkdir(Char_8 *path, UInt_64 mode)
 UInt_64 unlink(Char_8 *path)
 {
 	UInt_32 ok = DeleteFileA(path)
+	If (ok == 0)
+		Return 18446744073709551615
+	Return 0
+}
+
+UInt_64 rmdir(Char_8 *path)
+{
+	UInt_32 ok = RemoveDirectoryA(path)
+	If (ok == 0)
+		Return 18446744073709551615
+	Return 0
+}
+
+UInt_64 rename(Char_8 *src, Char_8 *dst)
+{
+	UInt_32 ok = MoveFileA(src, dst)
 	If (ok == 0)
 		Return 18446744073709551615
 	Return 0

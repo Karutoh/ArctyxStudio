@@ -6,6 +6,7 @@ output=ArctyxStudio
 arch=x64
 target=windows
 mode=debug
+kind=executable
 gui=1
 folder=.
 file=src/Main.arc

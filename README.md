@@ -16,7 +16,7 @@ Almost the entire application is written in Arctyx. Platform windowing uses the 
 
 | Dependency | Notes |
 |------------|--------|
-| [Arctyx](https://github.com/Karutoh/Arctyx) toolchain | `ArctyxTools` built (default `../Arctyx/build/ArctyxTools`). Release packages already bundle a matching toolchain. |
+| [Arctyx](https://github.com/Karutoh/Arctyx) toolchain | `ArctyxTools` from a local build or a release package. Release packages already bundle a matching toolchain. |
 | Linux | Wayland compositor, `libwayland-client`, XKB |
 | Windows | Win32 (`user32`, `gdi32`, `comdlg32`). Cross-build from Linux with `--target windows` |
 | macOS | Cocoa through AppKit, Foundation, Core Graphics, and the Objective-C runtime |
@@ -44,37 +44,33 @@ ArctyxProjects/
   ArctyxStudio/           # this repository
 ```
 
-Makefile uses `../../CLionProjects/Arctyx` when that folder exists, otherwise the sibling `../Arctyx` tree. Override with `ARCTYX_ROOT` / `ARCTYX_TOOLS` if your trees differ.
+Local builds use `ArctyxTools` with `ArctyxStudio.arctyx`. Pass `--heap` when the heap unit is not next to `ArctyxTools`.
 
 ## Build
 
-```bash
-make
-```
+`ArctyxStudio.arctyx` sets `entry=src/Main.arc`, `output=ArctyxStudio`, `arch=x64`, `target=windows`, `mode=debug`, and `gui=1`. Command-line flags override the matching project values.
 
-On Linux this writes `ArctyxStudio`. On macOS it writes `ArctyxStudio`. On Windows it writes `ArctyxStudio.exe`.
-
-The same Studio binary can be built from the project file:
+Host build:
 
 ```bash
 ArctyxTools --heap /path/to/Heap ArctyxStudio.arctyx
 ```
 
-`ArctyxStudio.arctyx` sets `entry=src/Main.arc`, `output=ArctyxStudio`, `mode=debug`, and `gui=1`. Command-line `--arch` and `--target` override the project when cross-compiling.
+On Windows this writes `ArctyxStudio.exe`. On Linux and macOS, override the project target:
+
+```bash
+ArctyxTools --arch x64 --target linux --heap /path/to/Heap -o ArctyxStudio ArctyxStudio.arctyx
+ArctyxTools --arch aarch64 --target macos --heap /path/to/Heap -o ArctyxStudio ArctyxStudio.arctyx
+```
 
 Cross-compile from Linux:
 
 ```bash
-make studio-windows
-make studio-macos
+ArctyxTools --gui --arch x64 --target windows --heap /path/to/Heap -o ArctyxStudio.exe ArctyxStudio.arctyx
+ArctyxTools --arch x64 --target macos --heap /path/to/Heap -o ArctyxStudio-macos ArctyxStudio.arctyx
 ```
 
-`studio-macos` writes the Mach-O executable.
-
-```bash
-make run          # build (if needed) and launch
-make clean
-```
+Release packages compile with `--release` and the architecture, target, heap, output, kind, and Windows GUI or console flags for that platform.
 
 ## Usage
 
@@ -99,7 +95,6 @@ src/Dwarf.arc             DWARF 4 reader for ELF, PE, and Mach-O
 src/Cocoa_MacOS.arc       Cocoa window, dialogs, and framebuffer present
 assets/                   Bitmap fonts
 examples/                 Sample Arctyx sources
-Makefile                  Build & run
 ArctyxStudio.arctyx       Studio’s own project manifest
 ```
 

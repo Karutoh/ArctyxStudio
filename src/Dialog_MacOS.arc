@@ -18,6 +18,12 @@ Namespace ehs
 			Return ehs::Cocoa::Pick(t, dst, cap, 0)
 		}
 
+		UInt_64 PickLibraryFile(Char_8 *dst, UInt_64 cap)
+		{
+			Char_8 t[] = "Add Library"
+			Return ehs::Cocoa::Pick(t, dst, cap, 0)
+		}
+
 		UInt_64 PickFolder(Char_8 *dst, UInt_64 cap)
 		{
 			Char_8 t[] = "Project Folder"
@@ -36,6 +42,17 @@ Namespace ehs
 			Char_8 t[] = "New File"
 			Char_8 i[] = "New.arc"
 			Return ehs::Cocoa::Ask(t, i, dst, cap)
+		}
+
+		UInt_64 AskRename(Char_8 *initial, Char_8 *dst, UInt_64 cap)
+		{
+			Char_8 t[] = "Rename"
+			Return ehs::Cocoa::Ask(t, initial, dst, cap)
+		}
+
+		UInt_64 Confirm(Char_8 *text)
+		{
+			Return ehs::Cocoa::Confirm(text)
 		}
 
 		UInt_64 AskFolderName(Char_8 *dst, UInt_64 cap)

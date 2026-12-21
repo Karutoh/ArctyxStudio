@@ -34,6 +34,7 @@ Namespace ehs
 		UInt_64 g_buttons = 0
 		UInt_64 g_click = 0
 		UInt_64 g_dbl = 0
+		UInt_64 g_rclick = 0
 		UInt_64 g_wd = 0
 		UInt_64 g_wu = 0
 		UInt_64 g_wr = 0
@@ -551,7 +552,7 @@ Namespace ehs
 			{
 				NoteMouse(ev)
 				g_buttons = g_buttons | 2
-				g_click = 1
+				g_rclick = 1
 			}
 			Elif (ty == 4)
 			{
@@ -982,6 +983,13 @@ Namespace ehs
 			Return v
 		}
 
+		UInt_64 TakeRightClick()
+		{
+			UInt_64 v = g_rclick
+			g_rclick = 0
+			Return v
+		}
+
 		UInt_64 TakeWd()
 		{
 			UInt_64 v = g_wd
@@ -1277,6 +1285,28 @@ Namespace ehs
 			Msg1(alert, "addButtonWithTitle:", NSStr(ok))
 			Msg0(alert, "runModal")
 			PopPool()
+			Return 0
+		}
+
+		UInt_64 Confirm(Char_8 *text)
+		{
+			If (Ensure() == 0)
+				Return 0
+			PushPool()
+			Char_8 acls[] = "NSAlert"
+			UInt_64 alert = Msg0(Cls0(acls, "alloc"), "init")
+			Char_8 def[] = "Arctyx Studio"
+			Msg1(alert, "setMessageText:", NSStr(def))
+			If (text != 0)
+				Msg1(alert, "setInformativeText:", NSStr(text))
+			Char_8 yes[] = "Delete"
+			Char_8 no[] = "Cancel"
+			Msg1(alert, "addButtonWithTitle:", NSStr(yes))
+			Msg1(alert, "addButtonWithTitle:", NSStr(no))
+			UInt_64 rc = Msg0(alert, "runModal")
+			PopPool()
+			If (rc == 1000)
+				Return 1
 			Return 0
 		}
 

@@ -64,6 +64,7 @@ Namespace ehs
 		UInt_64 g_ptr_buttons = 0
 		UInt_64 g_ptr_click = 0
 		UInt_64 g_ptr_dblclick = 0
+		UInt_64 g_ptr_rclick = 0
 		UInt_64 g_last_click_ms = 0
 		UInt_64 g_last_click_x = 0
 		UInt_64 g_last_click_y = 0
@@ -825,6 +826,14 @@ Namespace ehs
 					g_dirty = 1
 				Return 0
 			}
+			/* WM_RBUTTONDOWN — context menu. */
+			If (msg == 516)
+			{
+				OnMouse(lp)
+				g_ptr_rclick = 1
+				g_dirty = 2
+				Return 0
+			}
 			If (msg == 522)
 			{
 				/* WM_MOUSEWHEEL: positive delta is away from the user (scroll up). */
@@ -1358,6 +1367,13 @@ Namespace ehs
 		{
 			UInt_64 c = g_ptr_dblclick
 			g_ptr_dblclick = 0
+			Return c
+		}
+
+		UInt_64 TakeRightClick()
+		{
+			UInt_64 c = g_ptr_rclick
+			g_ptr_rclick = 0
 			Return c
 		}
 

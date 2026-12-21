@@ -187,6 +187,26 @@ Namespace ehs
 			Return PickFile(blob, a, dst, cap)
 		}
 
+		UInt_64 PickLibraryFile(Char_8 *dst, UInt_64 cap)
+		{
+			Char_8 blob[80]
+			Char_8 a[] = "Arctyx Library"
+			CopyZ(blob, a, 80)
+			UInt_64 n = 0
+			While (blob[n] != 0)
+				++n
+			Char_8 pat[] = "*.arclib;*.dll;*.so;*.dylib"
+			UInt_64 i = 0
+			While (pat[i] != 0)
+			{
+				blob[n + 1 + i] = pat[i]
+				++i
+			}
+			blob[n + 1 + i] = 0
+			blob[n + 2 + i] = 0
+			Return PickFile(blob, a, dst, cap)
+		}
+
 		UInt_64 PickSourceFile(Char_8 *dst, UInt_64 cap)
 		{
 			Char_8 blob[48]
@@ -244,6 +264,22 @@ Namespace ehs
 			Char_8 title[] = "New File"
 			Char_8 init[] = "New.arc"
 			Return Ask(title, init, dst, cap)
+		}
+
+		UInt_64 AskRename(Char_8 *initial, Char_8 *dst, UInt_64 cap)
+		{
+			Char_8 title[] = "Rename"
+			Return Ask(title, initial, dst, cap)
+		}
+
+		UInt_64 Confirm(Char_8 *text)
+		{
+			Char_8 title[] = "Arctyx Studio"
+			/* MB_YESNO | MB_ICONWARNING */
+			UInt_32 rc = MessageBoxA(0, text, title, 52)
+			If (rc == 6)
+				Return 1
+			Return 0
 		}
 
 		UInt_64 AskFolderName(Char_8 *dst, UInt_64 cap)

@@ -610,6 +610,11 @@ Namespace ehs
 			Return ehs::Cocoa::TakeDbl()
 		}
 
+		UInt_64 TakeRightClick()
+		{
+			Return ehs::Cocoa::TakeRightClick()
+		}
+
 		UInt_64 TakeWheelDown()
 		{
 			Return ehs::Cocoa::TakeWd()

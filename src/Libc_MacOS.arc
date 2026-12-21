@@ -20,6 +20,8 @@ Extern "/usr/lib/libSystem.B.dylib" UInt_64 fgets(Char_8 *buf, UInt_64 size, UIn
 Extern "/usr/lib/libSystem.B.dylib" UInt_64 mkdir(Char_8 *path, UInt_64 mode)
 Extern "/usr/lib/libSystem.B.dylib" UInt_64 access(Char_8 *path, UInt_64 mode)
 Extern "/usr/lib/libSystem.B.dylib" UInt_64 unlink(Char_8 *path)
+Extern "/usr/lib/libSystem.B.dylib" UInt_64 rmdir(Char_8 *path)
+Extern "/usr/lib/libSystem.B.dylib" UInt_64 rename(Char_8 *src, Char_8 *dst)
 Extern "/usr/lib/libSystem.B.dylib" UInt_64 getcwd(Char_8 *buf, UInt_64 size)
 Extern "/usr/lib/libSystem.B.dylib" UInt_64 chdir(Char_8 *path)
 Extern "/usr/lib/libSystem.B.dylib" UInt_64 open(Char_8 *path, UInt_64 flags, UInt_64 mode)

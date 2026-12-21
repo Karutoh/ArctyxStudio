@@ -17,6 +17,8 @@ Namespace ehs
 		Char_8 g_prefer_out[512]
 		UInt_64 g_debug = 1
 		UInt_64 g_gui = 0
+		/* 0 executable, 1 static library, 2 shared library */
+		UInt_64 g_kind = 0
 		UInt_64 g_ready = 0
 		UInt_64 g_locked = 0
 		UInt_64 g_last_rc = 0
@@ -29,12 +31,35 @@ Namespace ehs
 		UInt_64 g_cap_wfd = 0
 
 		Char_8 g_flag_g[] = "-g"
+		Char_8 g_flag_rel[] = "--release"
 		Char_8 g_msg_term[] = "[Process terminated]\n"
 		Char_8 g_msg_dbg[] = "Debugging "
 		Char_8 g_flag_arch[] = "--arch"
 		Char_8 g_flag_tgt[] = "--target"
 		Char_8 g_flag_heap[] = "--heap"
 		Char_8 g_flag_gui[] = "--gui"
+		Char_8 g_flag_con[] = "--console"
+		Char_8 g_flag_exe[] = "--executable"
+		Char_8 g_flag_lib[] = "--library"
+		Char_8 g_flag_shared[] = "--shared"
+		Char_8 g_flag_o[] = "-o"
+		Char_8 g_links[4096]
+		UInt_64 g_link_n = 0
+		Char_8 g_link_tmp[512]
+		Char_8 g_link_dst[512]
+		Char_8 g_kind_exe[] = "Executable"
+		Char_8 g_kind_lib[] = "Static Library"
+		Char_8 g_kind_shared[] = "Shared Library"
+		Char_8 g_kind_exe_key[] = "executable"
+		Char_8 g_kind_lib_key[] = "library"
+		Char_8 g_kind_shared_key[] = "shared"
+		Char_8 g_gui_console[] = "Console"
+		Char_8 g_gui_gui[] = "GUI"
+		Char_8 g_ext_arclib[] = ".arclib"
+		Char_8 g_ext_dll[] = ".dll"
+		Char_8 g_ext_so[] = ".so"
+		Char_8 g_ext_dylib[] = ".dylib"
+		Char_8 g_ext_exe[] = ".exe"
 		/* Stable option labels (locals expire after return). */
 		Char_8 g_arch_x64[] = "x64"
 		Char_8 g_arch_a64[] = "aarch64"
@@ -78,6 +103,8 @@ Namespace ehs
 			g_prefer_out[0] = 0
 			g_debug = 1
 			g_gui = 0
+			g_kind = 0
+			g_link_n = 0
 			g_ready = 1
 			g_locked = 0
 			g_last_rc = 0
@@ -411,6 +438,329 @@ Namespace ehs
 			Return
 		}
 
+		UInt_64 Gui()
+		{
+			Ensure()
+			Return g_gui
+		}
+
+		UInt_64 GuiCount()
+		{
+			Return 2
+		}
+
+		Char_8 *GuiAt(UInt_64 i)
+		{
+			If (i == 1)
+				Return g_gui_gui
+			Return g_gui_console
+		}
+
+		Char_8 *GuiLabel()
+		{
+			Ensure()
+			Return GuiAt(g_gui)
+		}
+
+		UInt_64 GuiIndex()
+		{
+			Ensure()
+			Return g_gui
+		}
+
+		Void SetGuiAt(UInt_64 i)
+		{
+			Ensure()
+			g_gui = 0
+			If (i == 1)
+				g_gui = 1
+			Return
+		}
+
+		UInt_64 GuiChoiceVisible()
+		{
+			Ensure()
+			If (g_kind != 0)
+				Return 0
+			UInt_64 i = 0
+			While (i < 16)
+			{
+				UInt_64 ca = g_target[i]
+				ca = ca & 255
+				UInt_64 cb = g_tgt_win[i]
+				cb = cb & 255
+				If (ca != cb)
+					Return 0
+				If (ca == 0)
+					Return 1
+				++i
+			}
+			Return 0
+		}
+
+		UInt_64 KindCount()
+		{
+			Return 3
+		}
+
+		Char_8 *KindAt(UInt_64 i)
+		{
+			If (i == 1)
+				Return g_kind_lib
+			If (i == 2)
+				Return g_kind_shared
+			Return g_kind_exe
+		}
+
+		Char_8 *Kind()
+		{
+			Ensure()
+			Return KindAt(g_kind)
+		}
+
+		Char_8 *KindKey()
+		{
+			Ensure()
+			If (g_kind == 1)
+				Return g_kind_lib_key
+			If (g_kind == 2)
+				Return g_kind_shared_key
+			Return g_kind_exe_key
+		}
+
+		UInt_64 KindIndex()
+		{
+			Ensure()
+			Return g_kind
+		}
+
+		Void SetKindAt(UInt_64 i)
+		{
+			Ensure()
+			g_kind = 0
+			If (i == 1)
+				g_kind = 1
+			Elif (i == 2)
+				g_kind = 2
+			Return
+		}
+
+		Char_8 *LinkSlot(UInt_64 i)
+		{
+			Char_8 *base = g_links
+			Return base + i * 256
+		}
+
+		Void ClearLinks()
+		{
+			Ensure()
+			g_link_n = 0
+			Return
+		}
+
+		Void AddLink(Char_8 *path)
+		{
+			Ensure()
+			If (path == 0)
+				Return
+			If (path[0] == 0)
+				Return
+			If (g_link_n >= 16)
+				Return
+			CopyZ(LinkSlot(g_link_n), path, 256)
+			g_link_n = g_link_n + 1
+			Return
+		}
+
+		UInt_64 CopyFileZ(Char_8 *src, Char_8 *dst)
+		{
+			Char_8 modeR[] = "rb"
+			Char_8 modeW[] = "wb"
+			UInt_64 in = fopen(src, modeR)
+			If (in == 0)
+				Return 1
+			UInt_64 out = fopen(dst, modeW)
+			If (out == 0)
+			{
+				fclose(in)
+				Return 1
+			}
+			Char_8 buf[512]
+			While (1)
+			{
+				UInt_64 n = fread(buf, 1, 512, in)
+				If (n == 0)
+					Break
+				fwrite(buf, 1, n, out)
+			}
+			fclose(in)
+			fclose(out)
+			Return 0
+		}
+
+		Char_8 *BaseNameZ(Char_8 *path)
+		{
+			UInt_64 n = 0
+			UInt_64 cut = 0
+			While (n < 512)
+			{
+				UInt_64 ch = path[n]
+				ch = ch & 255
+				If (ch == 0)
+					Break
+				If (ch == 47)
+					cut = n + 1
+				If (ch == 92)
+					cut = n + 1
+				++n
+			}
+			Return path + cut
+		}
+
+		Void DirnameOut(Char_8 *out, UInt_64 cap)
+		{
+			CopyZ(out, g_out, cap)
+			UInt_64 n = ehs::Libc::StrLen(out)
+			While (n != 0)
+			{
+				--n
+				UInt_64 ch = out[n]
+				ch = ch & 255
+				If (ch == 47)
+				{
+					out[n] = 0
+					Return
+				}
+				If (ch == 92)
+				{
+					out[n] = 0
+					Return
+				}
+			}
+			out[0] = 46
+			out[1] = 0
+			Return
+		}
+
+		Void CopySharedOne(Char_8 *src)
+		{
+			DirnameOut(g_link_tmp, 512)
+			UInt_64 n = ehs::Libc::StrLen(g_link_tmp)
+			If (n + 1 >= 512)
+				Return
+			g_link_tmp[n] = 47
+			g_link_tmp[n + 1] = 0
+			UInt_64 m = ehs::Libc::StrLen(BaseNameZ(src))
+			If (n + 1 + m + 1 >= 512)
+				Return
+			CopyZ(g_link_dst, g_link_tmp, 512)
+			UInt_64 i = 0
+			Char_8 *bn = BaseNameZ(src)
+			While (i < m)
+			{
+				UInt_64 ch = bn[i]
+				ch = ch & 255
+				g_link_dst[n + 1 + i] = ch
+				++i
+			}
+			g_link_dst[n + 1 + m] = 0
+			If (ehs::Libc::StrCmp(src, g_link_dst) == 0)
+				Return
+			CopyFileZ(src, g_link_dst)
+			Return
+		}
+
+		Void CopySharedLinks()
+		{
+			Ensure()
+			UInt_64 i = 0
+			While (i < g_link_n)
+			{
+				Char_8 *src = LinkSlot(i)
+				If (EndsWithZ(src, g_ext_dll) != 0)
+					CopySharedOne(src)
+				Elif (EndsWithZ(src, g_ext_so) != 0)
+					CopySharedOne(src)
+				Elif (EndsWithZ(src, g_ext_dylib) != 0)
+					CopySharedOne(src)
+				++i
+			}
+			Return
+		}
+
+		UInt_64 EndsWithZ(Char_8 *s, Char_8 *suf)
+		{
+			UInt_64 n = ehs::Libc::StrLen(s)
+			UInt_64 m = ehs::Libc::StrLen(suf)
+			If (m == 0)
+				Return 1
+			If (n < m)
+				Return 0
+			UInt_64 i = 0
+			While (i < m)
+			{
+				UInt_64 a = s[n - m + i]
+				UInt_64 b = suf[i]
+				a = a & 255
+				b = b & 255
+				If (a >= 65)
+				{
+					If (a <= 90)
+						a = a + 32
+				}
+				If (b >= 65)
+				{
+					If (b <= 90)
+						b = b + 32
+				}
+				If (a != b)
+					Return 0
+				++i
+			}
+			Return 1
+		}
+
+		Void AppendOutExt(Char_8 *ext)
+		{
+			If (EndsWithZ(g_out, ext) != 0)
+				Return
+			UInt_64 n = ehs::Libc::StrLen(g_out)
+			UInt_64 m = ehs::Libc::StrLen(ext)
+			If (n + m + 1 >= 512)
+				Return
+			UInt_64 i = 0
+			While (i < m)
+			{
+				UInt_64 ch = ext[i]
+				ch = ch & 255
+				g_out[n + i] = ch
+				++i
+			}
+			g_out[n + m] = 0
+			Return
+		}
+
+		Void ApplyKindOut()
+		{
+			Ensure()
+			If (g_kind == 1)
+			{
+				AppendOutExt(g_ext_arclib)
+				Return
+			}
+			If (g_kind != 2)
+				Return
+			Char_8 win[] = "windows"
+			Char_8 mac[] = "macos"
+			If (ehs::Libc::StrCmp(g_target, win) == 0)
+				AppendOutExt(g_ext_dll)
+			Elif (ehs::Libc::StrCmp(g_target, mac) == 0)
+				AppendOutExt(g_ext_dylib)
+			Else
+				AppendOutExt(g_ext_so)
+			Return
+		}
+
 		Void LockPaths(Char_8 *tools, Char_8 *heap)
 		{
 			Ensure()
@@ -533,9 +883,11 @@ Namespace ehs
 			{
 				CopyZ(g_out, g_prefer_out, 512)
 				g_prefer_out[0] = 0
+				ApplyKindOut()
 				Return
 			}
 			ExeFromSrc(src)
+			ApplyKindOut()
 			Return
 		}
 
@@ -615,8 +967,8 @@ Namespace ehs
 			ehs::BuildLog::AppendZ(g_out)
 			ehs::BuildLog::AppendZ(g_msg_comp_end)
 
-			/* argv: tools, [-g], [--gui], --arch, arch, --target, target, --heap, heap, src, out, NULL */
-			UInt_64 argv = ehs::Libc::Malloc(96)
+			/* argv: tools, -g|--release, [--gui|--console], --executable|--library|--shared, --arch, arch, --target, target, --heap, heap, -o, out, [lib]*, src, NULL */
+			UInt_64 argv = ehs::Libc::Malloc(512)
 			If (argv == 0)
 				Return 1
 			UInt_64 *a = (UInt_64 *)argv
@@ -628,9 +980,37 @@ Namespace ehs
 				a[i] = g_flag_g
 				++i
 			}
-			If (g_gui != 0)
+			Else
 			{
-				a[i] = g_flag_gui
+				a[i] = g_flag_rel
+				++i
+			}
+			If (GuiChoiceVisible() != 0)
+			{
+				If (g_gui != 0)
+				{
+					a[i] = g_flag_gui
+					++i
+				}
+				Else
+				{
+					a[i] = g_flag_con
+					++i
+				}
+			}
+			If (g_kind == 1)
+			{
+				a[i] = g_flag_lib
+				++i
+			}
+			Elif (g_kind == 2)
+			{
+				a[i] = g_flag_shared
+				++i
+			}
+			Else
+			{
+				a[i] = g_flag_exe
 				++i
 			}
 			a[i] = g_flag_arch
@@ -645,9 +1025,18 @@ Namespace ehs
 			++i
 			a[i] = g_heap
 			++i
-			a[i] = src
+			a[i] = g_flag_o
 			++i
 			a[i] = g_out
+			++i
+			UInt_64 li = 0
+			While (li < g_link_n)
+			{
+				a[i] = LinkSlot(li)
+				++i
+				++li
+			}
+			a[i] = src
 			++i
 			a[i] = 0
 
@@ -656,6 +1045,7 @@ Namespace ehs
 			If (rc == 0)
 			{
 				chmod(g_out, 493)
+				CopySharedLinks()
 				ehs::BuildLog::AppendZ(g_msg_ok)
 			}
 			Else
@@ -713,6 +1103,146 @@ Namespace ehs
 			If (ehs::Buffer::Modified() != 0)
 				ehs::Buffer::Save()
 			Return CompilePath(path)
+		}
+
+		/* Compile a project by passing the .arctyx to ArctyxTools. */
+		UInt_64 CompileProject(Char_8 *path)
+		{
+			If (path == 0)
+				Return CompileBuffer()
+			If (path[0] == 0)
+				Return CompileBuffer()
+			If (ehs::Buffer::Modified() != 0)
+				ehs::Buffer::Save()
+
+			ehs::BuildLog::Init()
+			ehs::BuildLog::Clear()
+			g_has_exit = 0
+			g_last_rc = 0
+			ResolveTools()
+			ResolveHeap()
+			ResolveOut(path)
+			If (g_kind == 0)
+			{
+				Char_8 win[] = "windows"
+				If (ehs::Libc::StrCmp(g_target, win) == 0)
+					AppendOutExt(g_ext_exe)
+			}
+			ehs::BuildLog::AppendZ(g_msg_comp)
+			ehs::BuildLog::AppendZ(path)
+			ehs::BuildLog::AppendZ(g_msg_arrow)
+			ehs::BuildLog::AppendZ(g_out)
+			ehs::BuildLog::AppendZ(g_msg_comp_end)
+
+			/* argv: tools, -g|--release, [--gui|--console], --executable|--library|--shared, --arch, arch, --target, target, --heap, heap, -o, out, [lib]*, project.arctyx, NULL */
+			UInt_64 argv = ehs::Libc::Malloc(512)
+			If (argv == 0)
+				Return 1
+			UInt_64 *a = (UInt_64 *)argv
+			UInt_64 i = 0
+			a[i] = g_tools
+			++i
+			If (g_debug != 0)
+			{
+				a[i] = g_flag_g
+				++i
+			}
+			Else
+			{
+				a[i] = g_flag_rel
+				++i
+			}
+			If (GuiChoiceVisible() != 0)
+			{
+				If (g_gui != 0)
+				{
+					a[i] = g_flag_gui
+					++i
+				}
+				Else
+				{
+					a[i] = g_flag_con
+					++i
+				}
+			}
+			If (g_kind == 1)
+			{
+				a[i] = g_flag_lib
+				++i
+			}
+			Elif (g_kind == 2)
+			{
+				a[i] = g_flag_shared
+				++i
+			}
+			Else
+			{
+				a[i] = g_flag_exe
+				++i
+			}
+			a[i] = g_flag_arch
+			++i
+			a[i] = g_arch
+			++i
+			a[i] = g_flag_tgt
+			++i
+			a[i] = g_target
+			++i
+			a[i] = g_flag_heap
+			++i
+			a[i] = g_heap
+			++i
+			a[i] = g_flag_o
+			++i
+			a[i] = g_out
+			++i
+			UInt_64 li = 0
+			While (li < g_link_n)
+			{
+				a[i] = LinkSlot(li)
+				++i
+				++li
+			}
+			a[i] = path
+			++i
+			a[i] = 0
+
+			UInt_64 rc = RunCapture(g_tools, argv)
+			ehs::Libc::Free(argv)
+			If (rc == 0)
+			{
+				chmod(g_out, 493)
+				CopySharedLinks()
+				ehs::BuildLog::AppendZ(g_msg_ok)
+			}
+			Else
+			{
+				ehs::BuildLog::AppendZ(g_msg_bad)
+				Char_8 digits[8]
+				UInt_64 p = 0
+				UInt_64 v = rc & 255
+				If (v >= 100)
+				{
+					digits[p] = 48 + (v / 100)
+					++p
+				}
+				If (v >= 10)
+				{
+					digits[p] = 48 + ((v / 10) % 10)
+					++p
+				}
+				digits[p] = 48 + (v % 10)
+				++p
+				digits[p] = 93
+				++p
+				digits[p] = 10
+				++p
+				digits[p] = 0
+				ehs::BuildLog::AppendZ(digits)
+			}
+			g_last_rc = rc
+			g_has_exit = 1
+			Return rc
 		}
 
 		Void CloseRunPipe()
