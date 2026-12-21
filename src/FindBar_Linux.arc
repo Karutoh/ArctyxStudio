@@ -574,9 +574,9 @@ Namespace ehs
 			UInt_64 a = SelStart()
 			UInt_64 n = SelEnd() - a
 			if (g_focus == 2)
-				Clipboard.Set(g_repl + a, n)
+				ehs::Clipboard::Set(g_repl + a, n)
 			else
-				Clipboard.Set(g_text + a, n)
+				ehs::Clipboard::Set(g_text + a, n)
 			Return
 		}
 
@@ -591,8 +591,8 @@ Namespace ehs
 
 		Void Paste()
 		{
-			Clipboard.Pull()
-			UInt_64 n = Clipboard.Len()
+			ehs::Clipboard::Pull()
+			UInt_64 n = ehs::Clipboard::Len()
 			if (n == 0)
 				Return
 			if (HasSel() != 0)
@@ -600,7 +600,7 @@ Namespace ehs
 			else
 				PushHist()
 			g_h_lock = 1
-			Char_8 *src = Clipboard.Text()
+			Char_8 *src = ehs::Clipboard::Text()
 			UInt_64 i = 0
 			While (i < n)
 			{

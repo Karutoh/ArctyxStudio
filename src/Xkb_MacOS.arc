@@ -1,8 +1,6 @@
-/* Modifier state filled by the Cocoa window helper. */
+/* Modifier state filled by the Cocoa window. */
 #include "Libc.arc"
-
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_shift()
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_ctrl()
+#include "Cocoa.arc"
 
 Namespace ehs
 {
@@ -30,12 +28,12 @@ Namespace ehs
 
 		UInt_64 CtrlDown()
 		{
-			Return arctx_mac_ctrl()
+			Return ehs::Cocoa::Ctrl()
 		}
 
 		UInt_64 ShiftDown()
 		{
-			Return arctx_mac_shift()
+			Return ehs::Cocoa::Shift()
 		}
 
 		UInt_64 Ready()

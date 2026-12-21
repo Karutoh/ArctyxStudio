@@ -14,10 +14,10 @@ Namespace ehs
 		{
 			if (g_ready != 0)
 				Return 0
-			g_buf = Libc.Malloc(CAP)
+			g_buf = ehs::Libc::Malloc(CAP)
 			if (g_buf == 0)
 				Return 1
-			Libc.Memset(g_buf, 0, CAP)
+			ehs::Libc::Memset(g_buf, 0, CAP)
 			g_len = 0
 			g_ready = 1
 			Return 0
@@ -27,7 +27,7 @@ Namespace ehs
 		{
 			if (g_buf == 0)
 				Return
-			Libc.Memset(g_buf, 0, CAP)
+			ehs::Libc::Memset(g_buf, 0, CAP)
 			g_len = 0
 			Return
 		}
@@ -39,7 +39,7 @@ Namespace ehs
 			if (s == 0)
 				Return
 			if (n == 0)
-				n = Libc.StrLen(s)
+				n = ehs::Libc::StrLen(s)
 			if (n == 0)
 				Return
 			if (g_len + n >= CAP)

@@ -1,5 +1,5 @@
 /* Pure-Arctyx Wayland xdg-shell window (no libarctyx_studio.so). */
-#include "../../Arctyx/std/Console.arc"
+#include "../../../CLionProjects/Arctyx/std/Console.arc"
 #include "Libc.arc"
 #include "Wayland.arc"
 #include "XdgShell.arc"
@@ -8,7 +8,9 @@
 #include "FindBar.arc"
 #include "WatchBar.arc"
 #include "WatchSizeBar.arc"
+#include "Git.arc"
 #include "Decoration.arc"
+#include "Setup.arc"
 
 Namespace ehs
 {
@@ -36,6 +38,10 @@ Namespace ehs
 		UInt_64 g_pos_y = 0
 		UInt_64 g_want_max = 0
 		UInt_64 g_geom_loaded = 0
+		UInt_64 g_output = 0
+		UInt_64 g_out_listener = 0
+		UInt_64 g_out_w = 0
+		UInt_64 g_out_h = 0
 		UInt_64 g_running = 0
 		UInt_64 g_configured = 0
 		UInt_64 g_reg_listener = 0
@@ -66,6 +72,14 @@ Namespace ehs
 		UInt_64 g_kb_focused = 0
 		UInt_64 g_kb_key = 0
 		UInt_64 g_kb_pending = 0
+		UInt_64 g_hold_on = 0
+		UInt_64 g_hold_key = 0
+		UInt_64 g_hold_sym = 0
+		UInt_64 g_hold_utf = 0
+		UInt_64 g_hold_down = 0
+		UInt_64 g_hold_last = 0
+		UInt_64 g_hold_ts = 0
+		UInt_64 g_key_replay = 0
 		/* 0 clean, 1 chrome strip, 2 full frame */
 		UInt_64 g_dirty = 2
 		UInt_64 g_pending_w = 0
@@ -120,47 +134,62 @@ Namespace ehs
 		Void TryBindCompositor(UInt_64 registry, UInt_64 name, UInt_64 iface, UInt_64 version)
 		{
 			Char_8 nComp[] = "wl_compositor"
-			UInt_64 cmp = Libc.StrCmp(iface, nComp)
+			UInt_64 cmp = ehs::Libc::StrCmp(iface, nComp)
 			if (cmp != 0)
 				Return
-			UInt_64 ic = Wayland.IfaceCompositor()
-			g_compositor = Wayland.RegistryBind(registry, name, ic, 4)
+			UInt_64 ic = ehs::Wayland::IfaceCompositor()
+			g_compositor = ehs::Wayland::RegistryBind(registry, name, ic, 4)
 			Return
 		}
 
 		Void TryBindShm(UInt_64 registry, UInt_64 name, UInt_64 iface)
 		{
 			Char_8 nShm[] = "wl_shm"
-			UInt_64 cmp = Libc.StrCmp(iface, nShm)
+			UInt_64 cmp = ehs::Libc::StrCmp(iface, nShm)
 			if (cmp != 0)
 				Return
-			UInt_64 ic = Wayland.IfaceShm()
-			g_shm = Wayland.RegistryBind(registry, name, ic, 1)
+			UInt_64 ic = ehs::Wayland::IfaceShm()
+			g_shm = ehs::Wayland::RegistryBind(registry, name, ic, 1)
 			Return
 		}
 
 		Void TryBindXdg(UInt_64 registry, UInt_64 name, UInt_64 iface, UInt_64 version)
 		{
 			Char_8 nXdg[] = "xdg_wm_base"
-			UInt_64 cmp = Libc.StrCmp(iface, nXdg)
+			UInt_64 cmp = ehs::Libc::StrCmp(iface, nXdg)
 			if (cmp != 0)
 				Return
-			UInt_64 ic = XdgShell.IfaceWmBase()
-			g_wm = Wayland.RegistryBind(registry, name, ic, 1)
+			UInt_64 ic = ehs::XdgShell::IfaceWmBase()
+			g_wm = ehs::Wayland::RegistryBind(registry, name, ic, 1)
 			Return
 		}
 
 		Void TryBindSeat(UInt_64 registry, UInt_64 name, UInt_64 iface)
 		{
 			Char_8 nSeat[] = "wl_seat"
-			UInt_64 cmp = Libc.StrCmp(iface, nSeat)
+			UInt_64 cmp = ehs::Libc::StrCmp(iface, nSeat)
 			if (cmp != 0)
 				Return
 			if (g_seat != 0)
 				Return
-			UInt_64 ic = Wayland.IfaceSeat()
+			UInt_64 ic = ehs::Wayland::IfaceSeat()
 			/* v1: capabilities only; pointer listener has 5 slots. */
-			g_seat = Wayland.RegistryBind(registry, name, ic, 1)
+			g_seat = ehs::Wayland::RegistryBind(registry, name, ic, 1)
+			Return
+		}
+
+		Void TryBindOutput(UInt_64 registry, UInt_64 name, UInt_64 iface)
+		{
+			Char_8 nOut[] = "wl_output"
+			UInt_64 cmp = ehs::Libc::StrCmp(iface, nOut)
+			if (cmp != 0)
+				Return
+			if (g_output != 0)
+				Return
+			UInt_64 ic = ehs::Wayland::IfaceOutput()
+			if (ic == 0)
+				Return
+			g_output = ehs::Wayland::RegistryBind(registry, name, ic, 1)
 			Return
 		}
 
@@ -170,6 +199,7 @@ Namespace ehs
 			TryBindShm(registry, name, iface)
 			TryBindXdg(registry, name, iface, version)
 			TryBindSeat(registry, name, iface)
+			TryBindOutput(registry, name, iface)
 			Return
 		}
 
@@ -180,7 +210,7 @@ Namespace ehs
 
 		Void OnWmPing(UInt_64 data, UInt_64 wm, UInt_64 serial)
 		{
-			XdgShell.Pong(wm, serial)
+			ehs::XdgShell::Pong(wm, serial)
 			Return
 		}
 
@@ -269,7 +299,7 @@ Namespace ehs
 			UInt_64 sz = PendSzAt(i)
 			UInt_64 fd = PendFdAt(i)
 			if (buf != 0)
-				Wayland.Destroy(buf)
+				ehs::Wayland::Destroy(buf)
 			if (pix != 0)
 			{
 				if (sz != 0)
@@ -347,7 +377,7 @@ Namespace ehs
 				}
 				if (g_pool != 0)
 				{
-					Wayland.Destroy(g_pool)
+					ehs::Wayland::Destroy(g_pool)
 					g_pool = 0
 				}
 				Return
@@ -355,14 +385,14 @@ Namespace ehs
 			EnsureBufReleaseListener()
 			UInt_64 slot = AcquirePendingSlot()
 			PendSet(slot, g_buffer, g_pixels, g_map_bytes, g_pool_fd)
-			Wayland.AddListener(g_buffer, g_buf_rel_listener, slot)
+			ehs::Wayland::AddListener(g_buffer, g_buf_rel_listener, slot)
 			g_buffer = 0
 			g_pixels = 0
 			g_map_bytes = 0
 			g_pool_fd = neg1
 			if (g_pool != 0)
 			{
-				Wayland.Destroy(g_pool)
+				ehs::Wayland::Destroy(g_pool)
 				g_pool = 0
 			}
 			Return
@@ -373,12 +403,12 @@ Namespace ehs
 			UInt_64 neg1 = 18446744073709551615
 			if (g_buffer != 0)
 			{
-				Wayland.Destroy(g_buffer)
+				ehs::Wayland::Destroy(g_buffer)
 				g_buffer = 0
 			}
 			if (g_pool != 0)
 			{
-				Wayland.Destroy(g_pool)
+				ehs::Wayland::Destroy(g_pool)
 				g_pool = 0
 			}
 			if (g_pixels != 0)
@@ -421,7 +451,7 @@ Namespace ehs
 				close(fd)
 				Return 1
 			}
-			UInt_64 pool = Wayland.ShmCreatePool(g_shm, fd, size)
+			UInt_64 pool = ehs::Wayland::ShmCreatePool(g_shm, fd, size)
 			if (pool == 0)
 			{
 				munmap(map, size)
@@ -429,9 +459,9 @@ Namespace ehs
 				Return 1
 			}
 			/* WL_SHM_FORMAT_XRGB8888 = 1 */
-			UInt_64 buf = Wayland.PoolCreateBuffer(pool, 0, w, h, stride, 1)
+			UInt_64 buf = ehs::Wayland::PoolCreateBuffer(pool, 0, w, h, stride, 1)
 			/* Pool can go after the buffer exists. */
-			Wayland.Destroy(pool)
+			ehs::Wayland::Destroy(pool)
 			if (buf == 0)
 			{
 				munmap(map, size)
@@ -482,7 +512,7 @@ Namespace ehs
 		{
 			/* Size changes dirty inside ApplyPendingSize; other configures must not. */
 			ApplyPendingSize()
-			XdgShell.AckConfigure(xdg, serial)
+			ehs::XdgShell::AckConfigure(xdg, serial)
 			g_configured = 1
 			Return
 		}
@@ -592,16 +622,16 @@ Namespace ehs
 				{
 					UInt_64 dt = time - g_last_click_ms
 					dt = dt & 4294967295
-					if (dt < 400)
+					if (dt < 500)
 					{
 						UInt_64 near = 1
-						if (g_ptr_x > g_last_click_x + 8)
+						if (g_ptr_x > g_last_click_x + 16)
 							near = 0
-						if (g_last_click_x > g_ptr_x + 8)
+						if (g_last_click_x > g_ptr_x + 16)
 							near = 0
-						if (g_ptr_y > g_last_click_y + 8)
+						if (g_ptr_y > g_last_click_y + 16)
 							near = 0
-						if (g_last_click_y > g_ptr_y + 8)
+						if (g_last_click_y > g_ptr_y + 16)
 							near = 0
 						if (near != 0)
 							dbl = 1
@@ -661,7 +691,7 @@ Namespace ehs
 
 		Void OnKeyboardKeymap(UInt_64 data, UInt_64 keyboard, UInt_64 format, UInt_64 fd, UInt_64 size)
 		{
-			Xkb.LoadKeymapFd(format, fd, size)
+			ehs::Xkb::LoadKeymapFd(format, fd, size)
 			Return
 		}
 
@@ -675,6 +705,31 @@ Namespace ehs
 		Void OnKeyboardLeave(UInt_64 data, UInt_64 keyboard, UInt_64 serial, UInt_64 surface)
 		{
 			g_kb_focused = 0
+			ClearKeyHold()
+			Return
+		}
+
+		UInt_64 NowMs()
+		{
+			if (g_hold_ts == 0)
+				g_hold_ts = ehs::Libc::Malloc(16)
+			if (g_hold_ts == 0)
+				Return 0
+			clock_gettime(1, g_hold_ts)
+			UInt_64 *t = (UInt_64 *)g_hold_ts
+			UInt_64 ms = t[0] * 1000
+			ms = ms + t[1] / 1000000
+			Return ms
+		}
+
+		Void ClearKeyHold()
+		{
+			g_hold_on = 0
+			g_hold_key = 0
+			g_hold_sym = 0
+			g_hold_utf = 0
+			g_hold_down = 0
+			g_hold_last = 0
 			Return
 		}
 
@@ -685,109 +740,139 @@ Namespace ehs
 			UInt_64 pressed = 0
 			if (state == 1)
 				pressed = 1
-			UInt_64 utf = Xkb.FeedKey(key, pressed)
-			if (pressed == 0)
-				Return
+			UInt_64 utf = 0
+			UInt_64 sym = 0
+			if (g_key_replay != 0)
+			{
+				utf = g_hold_utf
+				sym = g_hold_sym
+				pressed = 1
+			}
+			else
+			{
+				utf = ehs::Xkb::FeedKey(key, pressed)
+				if (pressed == 0)
+				{
+					if (key == g_hold_key)
+						ClearKeyHold()
+					Return
+				}
+				sym = ehs::Xkb::LastSym()
+				UInt_64 now = NowMs()
+				g_hold_on = 1
+				g_hold_key = key
+				g_hold_sym = sym
+				g_hold_utf = utf
+				g_hold_down = now
+				g_hold_last = now
+			}
 			g_kb_key = key
 			g_kb_pending = 1
 			g_dirty = 2
-			UInt_64 sym = Xkb.LastSym()
 			/* Ctrl shortcuts (s/f/g/a/c/x/v). */
-			if (Xkb.CtrlDown() != 0)
+			if (ehs::Xkb::CtrlDown() != 0)
 			{
 				if (sym == 115 || sym == 83)
 				{
-					Buffer.Save()
+					ehs::Buffer::Save()
 					Return
 				}
 				if (sym == 102 || sym == 70)
 				{
-					WatchBar.Blur()
-					FindBar.Focus()
+					ehs::WatchBar::Blur()
+					ehs::FindBar::Focus()
 					Return
 				}
 				/* Ctrl+G — Find Next (same as F3). */
 				if (sym == 103 || sym == 71)
 				{
-					Buffer.FindNext(FindBar.Text(), FindBar.CaseSensitive())
+					ehs::Buffer::FindNext(ehs::FindBar::Text(), ehs::FindBar::CaseSensitive())
 					Return
 				}
-				/* Ctrl+A / C / X / V — focused field, else editor. */
+				/* Ctrl+A / C / X / V — focused field, console/build selection, else editor. */
 				if (sym == 97 || sym == 65)
 				{
-					if (FindBar.Focused() != 0)
-						FindBar.SelectAll()
-					elif (WatchBar.Focused() != 0)
-						WatchBar.SelectAll()
+					if (ehs::FindBar::Focused() != 0)
+						ehs::FindBar::SelectAll()
+					elif (ehs::WatchBar::Focused() != 0)
+						ehs::WatchBar::SelectAll()
+					elif (ehs::Ui::ConFocused() != 0)
+						ehs::Ui::ConSelectAll()
 					else
 					{
-						Char_8 *p = Buffer.Path()
+						Char_8 *p = ehs::Buffer::Path()
 						if (p[0] != 0)
-							Buffer.SelectAll()
+							ehs::Buffer::SelectAll()
 					}
 					Return
 				}
 				if (sym == 99 || sym == 67)
 				{
-					if (FindBar.Focused() != 0)
-						FindBar.Copy()
-					elif (WatchBar.Focused() != 0)
-						WatchBar.Copy()
+					if (ehs::FindBar::Focused() != 0)
+						ehs::FindBar::Copy()
+					elif (ehs::WatchBar::Focused() != 0)
+						ehs::WatchBar::Copy()
+					elif (ehs::Ui::ConHasSel() != 0)
+						ehs::Ui::ConCopy()
 					else
-						Buffer.Copy()
+						ehs::Buffer::Copy()
 					Return
 				}
 				if (sym == 120 || sym == 88)
 				{
-					if (FindBar.Focused() != 0)
-						FindBar.Cut()
-					elif (WatchBar.Focused() != 0)
-						WatchBar.Cut()
+					if (ehs::FindBar::Focused() != 0)
+						ehs::FindBar::Cut()
+					elif (ehs::WatchBar::Focused() != 0)
+						ehs::WatchBar::Cut()
+					elif (ehs::Ui::ConFocused() != 0)
+						Return
 					else
-						Buffer.Cut()
+						ehs::Buffer::Cut()
 					Return
 				}
 				if (sym == 118 || sym == 86)
 				{
-					if (FindBar.Focused() != 0)
-						FindBar.Paste()
-					elif (WatchBar.Focused() != 0)
-						WatchBar.Paste()
+					if (ehs::FindBar::Focused() != 0)
+						ehs::FindBar::Paste()
+					elif (ehs::WatchBar::Focused() != 0)
+						ehs::WatchBar::Paste()
+					elif (ehs::Ui::ConFocused() != 0)
+						Return
 					else
-						Buffer.Paste()
+						ehs::Buffer::Paste()
 					Return
 				}
 				/* Ctrl+Z undo; Ctrl+Y or Ctrl+Shift+Z redo. */
 				if (sym == 122 || sym == 90)
 				{
-					if (Xkb.ShiftDown() != 0)
+					if (ehs::Xkb::ShiftDown() != 0)
 					{
-						if (FindBar.Focused() != 0)
-							FindBar.Redo()
-						elif (WatchBar.Focused() != 0)
-							WatchBar.Redo()
+						if (ehs::FindBar::Focused() != 0)
+							ehs::FindBar::Redo()
+						elif (ehs::WatchBar::Focused() != 0)
+							ehs::WatchBar::Redo()
 						else
-							Buffer.Redo()
+							ehs::Buffer::Redo()
 					}
 					else
 					{
-						if (FindBar.Focused() != 0)
-							FindBar.Undo()
-						elif (WatchBar.Focused() != 0)
-							WatchBar.Undo()
+						if (ehs::FindBar::Focused() != 0)
+							ehs::FindBar::Undo()
+						elif (ehs::WatchBar::Focused() != 0)
+							ehs::WatchBar::Undo()
 						else
-							Buffer.Undo()
+							ehs::Buffer::Undo()
 					}
 					Return
 				}
 				if (sym == 121 || sym == 89)
 				{
-					if (FindBar.Focused() != 0)
-						FindBar.Redo()
-					elif (WatchBar.Focused() != 0)
-						WatchBar.Redo()
+					if (ehs::FindBar::Focused() != 0)
+						ehs::FindBar::Redo()
+					elif (ehs::WatchBar::Focused() != 0)
+						ehs::WatchBar::Redo()
 					else
-						Buffer.Redo()
+						ehs::Buffer::Redo()
 					Return
 				}
 				Return
@@ -795,168 +880,202 @@ Namespace ehs
 			/* F3 — Find Next. */
 			if (sym == 65472)
 			{
-				Buffer.FindNext(FindBar.Text(), FindBar.CaseSensitive())
+				ehs::Buffer::FindNext(ehs::FindBar::Text(), ehs::FindBar::CaseSensitive())
 				Return
 			}
-			if (WatchSizeBar.Focused() != 0)
+			if (ehs::Git::MsgFocused() != 0)
 			{
 				if (sym == 65307)
 				{
-					WatchSizeBar.Blur()
+					ehs::Git::BlurMsg()
 					Return
 				}
 				if (sym == 65288)
 				{
-					WatchSizeBar.Backspace()
+					ehs::Git::Backspace()
 					Return
 				}
 				if (sym == 65361)
 				{
-					WatchSizeBar.MoveLeft(Xkb.ShiftDown())
+					ehs::Git::MoveLeft()
 					Return
 				}
 				if (sym == 65363)
 				{
-					WatchSizeBar.MoveRight(Xkb.ShiftDown())
+					ehs::Git::MoveRight()
 					Return
 				}
 				if (sym == 65293 || sym == 65290)
 				{
-					WatchSizeBar.RequestCommit()
+					ehs::Git::RequestCommit()
 					Return
 				}
 				if (utf >= 32)
 				{
 					if (utf < 127)
-						WatchSizeBar.InsertChar(utf)
+						ehs::Git::InsertChar(utf)
 				}
 				Return
 			}
-			if (WatchBar.Focused() != 0)
+			if (ehs::WatchSizeBar::Focused() != 0)
 			{
 				if (sym == 65307)
 				{
-					WatchBar.Blur()
+					ehs::WatchSizeBar::Blur()
 					Return
 				}
 				if (sym == 65288)
 				{
-					WatchBar.Backspace()
+					ehs::WatchSizeBar::Backspace()
 					Return
 				}
 				if (sym == 65361)
 				{
-					WatchBar.MoveLeft(Xkb.ShiftDown())
+					ehs::WatchSizeBar::MoveLeft(ehs::Xkb::ShiftDown())
 					Return
 				}
 				if (sym == 65363)
 				{
-					WatchBar.MoveRight(Xkb.ShiftDown())
+					ehs::WatchSizeBar::MoveRight(ehs::Xkb::ShiftDown())
 					Return
 				}
 				if (sym == 65293 || sym == 65290)
 				{
-					WatchBar.RequestCommit()
+					ehs::WatchSizeBar::RequestCommit()
 					Return
 				}
 				if (utf >= 32)
 				{
 					if (utf < 127)
-						WatchBar.InsertChar(utf)
+						ehs::WatchSizeBar::InsertChar(utf)
 				}
 				Return
 			}
-			if (FindBar.Focused() != 0)
+			if (ehs::WatchBar::Focused() != 0)
 			{
 				if (sym == 65307)
 				{
-					FindBar.Close()
+					ehs::WatchBar::Blur()
 					Return
 				}
 				if (sym == 65288)
 				{
-					FindBar.Backspace()
+					ehs::WatchBar::Backspace()
 					Return
 				}
 				if (sym == 65361)
 				{
-					FindBar.MoveLeft(Xkb.ShiftDown())
+					ehs::WatchBar::MoveLeft(ehs::Xkb::ShiftDown())
 					Return
 				}
 				if (sym == 65363)
 				{
-					FindBar.MoveRight(Xkb.ShiftDown())
+					ehs::WatchBar::MoveRight(ehs::Xkb::ShiftDown())
 					Return
 				}
 				if (sym == 65293 || sym == 65290)
 				{
-					if (FindBar.ReplaceFocused() != 0)
-						Buffer.ReplaceNext(FindBar.Text(), FindBar.ReplaceText(), FindBar.CaseSensitive())
+					ehs::WatchBar::RequestCommit()
+					Return
+				}
+				if (utf >= 32)
+				{
+					if (utf < 127)
+						ehs::WatchBar::InsertChar(utf)
+				}
+				Return
+			}
+			if (ehs::FindBar::Focused() != 0)
+			{
+				if (sym == 65307)
+				{
+					ehs::FindBar::Close()
+					Return
+				}
+				if (sym == 65288)
+				{
+					ehs::FindBar::Backspace()
+					Return
+				}
+				if (sym == 65361)
+				{
+					ehs::FindBar::MoveLeft(ehs::Xkb::ShiftDown())
+					Return
+				}
+				if (sym == 65363)
+				{
+					ehs::FindBar::MoveRight(ehs::Xkb::ShiftDown())
+					Return
+				}
+				if (sym == 65293 || sym == 65290)
+				{
+					if (ehs::FindBar::ReplaceFocused() != 0)
+						ehs::Buffer::ReplaceNext(ehs::FindBar::Text(), ehs::FindBar::ReplaceText(), ehs::FindBar::CaseSensitive())
 					else
-						Buffer.FindNext(FindBar.Text(), FindBar.CaseSensitive())
+						ehs::Buffer::FindNext(ehs::FindBar::Text(), ehs::FindBar::CaseSensitive())
 					Return
 				}
 				if (utf >= 32)
 				{
 					if (utf < 127)
-						FindBar.InsertChar(utf)
+						ehs::FindBar::InsertChar(utf)
 				}
 				Return
 			}
 			/* No open document (all tabs closed) — ignore editor keys. */
-			Char_8 *edPath = Buffer.Path()
+			Char_8 *edPath = ehs::Buffer::Path()
 			if (edPath[0] == 0)
 				Return
 			if (sym == 65288)
 			{
-				Buffer.Backspace()
+				ehs::Buffer::Backspace()
 				Return
 			}
 			if (sym == 65535)
 			{
-				Buffer.DeleteForward()
+				ehs::Buffer::DeleteForward()
 				Return
 			}
 			if (sym == 65293 || sym == 65290)
 			{
-				Buffer.InsertChar(10)
+				ehs::Buffer::InsertNewline()
 				Return
 			}
 			/* XKB_KEY_Tab — InsertChar already accepts '\t' (display expands to TAB_STOP). */
 			if (sym == 65289)
 			{
-				Buffer.InsertChar(9)
+				ehs::Buffer::InsertChar(9)
 				Return
 			}
-			UInt_64 shift = Xkb.ShiftDown()
+			UInt_64 shift = ehs::Xkb::ShiftDown()
 			if (sym == 65361)
 			{
-				Buffer.MoveLeft(shift)
+				ehs::Buffer::MoveLeft(shift)
 				Return
 			}
 			if (sym == 65363)
 			{
-				Buffer.MoveRight(shift)
+				ehs::Buffer::MoveRight(shift)
 				Return
 			}
 			if (sym == 65362)
 			{
-				Buffer.MoveUp(shift)
+				ehs::Buffer::MoveUp(shift)
 				Return
 			}
 			if (sym == 65364)
 			{
-				Buffer.MoveDown(shift)
+				ehs::Buffer::MoveDown(shift)
 				Return
 			}
 			/* Page_Up / Page_Down — move caret by a view page. */
 			if (sym == 65365)
 			{
 				UInt_64 n = 0
-				UInt_64 page = Buffer.ViewLines()
+				UInt_64 page = ehs::Buffer::ViewLines()
 				While (n < page)
 				{
-					Buffer.MoveUp(shift)
+					ehs::Buffer::MoveUp(shift)
 					++n
 				}
 				Return
@@ -964,28 +1083,28 @@ Namespace ehs
 			if (sym == 65366)
 			{
 				UInt_64 n = 0
-				UInt_64 page = Buffer.ViewLines()
+				UInt_64 page = ehs::Buffer::ViewLines()
 				While (n < page)
 				{
-					Buffer.MoveDown(shift)
+					ehs::Buffer::MoveDown(shift)
 					++n
 				}
 				Return
 			}
 			if (sym == 65360)
 			{
-				Buffer.MoveHome(shift)
+				ehs::Buffer::MoveHome(shift)
 				Return
 			}
 			if (sym == 65367)
 			{
-				Buffer.MoveEnd(shift)
+				ehs::Buffer::MoveEnd(shift)
 				Return
 			}
 			if (utf >= 32)
 			{
 				if (utf < 127)
-					Buffer.InsertChar(utf)
+					ehs::Buffer::InsertChar(utf)
 			}
 			Return
 		}
@@ -997,7 +1116,7 @@ Namespace ehs
 
 		UInt_64 MakeListener1(UInt_64 fn0)
 		{
-			UInt_64 p = Libc.Malloc(8)
+			UInt_64 p = ehs::Libc::Malloc(8)
 			if (p == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)p
@@ -1007,7 +1126,7 @@ Namespace ehs
 
 		UInt_64 MakeListener2(UInt_64 fn0, UInt_64 fn1)
 		{
-			UInt_64 p = Libc.Malloc(16)
+			UInt_64 p = ehs::Libc::Malloc(16)
 			if (p == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)p
@@ -1016,9 +1135,21 @@ Namespace ehs
 			Return p
 		}
 
+		UInt_64 MakeListener3(UInt_64 fn0, UInt_64 fn1, UInt_64 fn2)
+		{
+			UInt_64 p = ehs::Libc::Malloc(24)
+			if (p == 0)
+				Return 0
+			UInt_64 *a = (UInt_64 *)p
+			a[0] = fn0
+			a[1] = fn1
+			a[2] = fn2
+			Return p
+		}
+
 		UInt_64 MakeListener5(UInt_64 fn0, UInt_64 fn1, UInt_64 fn2, UInt_64 fn3, UInt_64 fn4)
 		{
-			UInt_64 p = Libc.Malloc(40)
+			UInt_64 p = ehs::Libc::Malloc(40)
 			if (p == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)p
@@ -1042,7 +1173,7 @@ Namespace ehs
 			g_cursor_theme = wl_cursor_theme_load(0, 24, g_shm)
 			if (g_cursor_theme == 0)
 				Return
-			g_cursor_surface = Wayland.CompositorCreateSurface(g_compositor)
+			g_cursor_surface = ehs::Wayland::CompositorCreateSurface(g_compositor)
 			g_cursor_kind = 0
 			Return
 		}
@@ -1169,10 +1300,10 @@ Namespace ehs
 
 			/* Attach + commit before set_cursor — otherwise the compositor
 			   may show a blank/stale surface (I-beam looks broken). */
-			Wayland.SurfaceAttach(g_cursor_surface, buffer, 0, 0)
-			Wayland.SurfaceDamage(g_cursor_surface, 0, 0, width, height)
-			Wayland.SurfaceCommit(g_cursor_surface)
-			Wayland.PointerSetCursor(g_pointer, g_ptr_serial, g_cursor_surface, hotX, hotY)
+			ehs::Wayland::SurfaceAttach(g_cursor_surface, buffer, 0, 0)
+			ehs::Wayland::SurfaceDamage(g_cursor_surface, 0, 0, width, height)
+			ehs::Wayland::SurfaceCommit(g_cursor_surface)
+			ehs::Wayland::PointerSetCursor(g_pointer, g_ptr_serial, g_cursor_surface, hotX, hotY)
 			g_cursor_kind = kind
 			Return
 		}
@@ -1183,7 +1314,7 @@ Namespace ehs
 				Return
 			if (g_pointer != 0)
 				Return
-			g_pointer = Wayland.SeatGetPointer(g_seat)
+			g_pointer = ehs::Wayland::SeatGetPointer(g_seat)
 			if (g_pointer == 0)
 				Return
 			UInt_64 fnEnter = 0
@@ -1197,7 +1328,7 @@ Namespace ehs
 			fnButton = FnAddr(OnPointerButton)
 			fnAxis = FnAddr(OnPointerAxis)
 			g_ptr_listener = MakeListener5(fnEnter, fnLeave, fnMotion, fnButton, fnAxis)
-			Wayland.AddListener(g_pointer, g_ptr_listener, 0)
+			ehs::Wayland::AddListener(g_pointer, g_ptr_listener, 0)
 			Return
 		}
 
@@ -1207,7 +1338,7 @@ Namespace ehs
 				Return
 			if (g_keyboard != 0)
 				Return
-			g_keyboard = Wayland.SeatGetKeyboard(g_seat)
+			g_keyboard = ehs::Wayland::SeatGetKeyboard(g_seat)
 			if (g_keyboard == 0)
 				Return
 			UInt_64 fnMap = 0
@@ -1222,7 +1353,7 @@ Namespace ehs
 			fnMods = FnAddr(OnKeyboardModifiers)
 			/* seat v1 keyboard: keymap/enter/leave/key/modifiers (no repeat_info). */
 			g_kb_listener = MakeListener5(fnMap, fnEnter, fnLeave, fnKey, fnMods)
-			Wayland.AddListener(g_keyboard, g_kb_listener, 0)
+			ehs::Wayland::AddListener(g_keyboard, g_kb_listener, 0)
 			Return
 		}
 
@@ -1243,7 +1374,7 @@ Namespace ehs
 			UInt_64 fnCaps = 0
 			fnCaps = FnAddr(OnSeatCapabilities)
 			g_seat_listener = MakeListener1(fnCaps)
-			Wayland.AddListener(g_seat, g_seat_listener, 0)
+			ehs::Wayland::AddListener(g_seat, g_seat_listener, 0)
 			Return
 		}
 
@@ -1269,10 +1400,10 @@ Namespace ehs
 				Return
 			if (g_buffer == 0)
 				Return
-			Wayland.SurfaceAttach(g_surface, g_buffer, 0, 0)
-			Wayland.SurfaceDamage(g_surface, 0, 0, g_width, g_height)
-			Wayland.SurfaceCommit(g_surface)
-			Wayland.Flush(g_display)
+			ehs::Wayland::SurfaceAttach(g_surface, g_buffer, 0, 0)
+			ehs::Wayland::SurfaceDamage(g_surface, 0, 0, g_width, g_height)
+			ehs::Wayland::SurfaceCommit(g_surface)
+			ehs::Wayland::Flush(g_display)
 			Return
 		}
 
@@ -1286,10 +1417,10 @@ Namespace ehs
 				Return
 			if (h == 0)
 				Return
-			Wayland.SurfaceAttach(g_surface, g_buffer, 0, 0)
-			Wayland.SurfaceDamage(g_surface, x, y, w, h)
-			Wayland.SurfaceCommit(g_surface)
-			Wayland.Flush(g_display)
+			ehs::Wayland::SurfaceAttach(g_surface, g_buffer, 0, 0)
+			ehs::Wayland::SurfaceDamage(g_surface, x, y, w, h)
+			ehs::Wayland::SurfaceCommit(g_surface)
+			ehs::Wayland::Flush(g_display)
 			Return
 		}
 
@@ -1335,85 +1466,60 @@ Namespace ehs
 			Return
 		}
 
-		/* ~/.config/arctyxstudio/window — size, restore size, pos, maximized. */
-		Void GeomConfigPath(Char_8 *out, UInt_64 cap)
+		Void OnOutputGeometry(UInt_64 data, UInt_64 output, UInt_64 x, UInt_64 y, UInt_64 pw, UInt_64 ph, UInt_64 sub, UInt_64 make, UInt_64 model, UInt_64 transform)
 		{
-			out[0] = 0
-			Char_8 env[] = "HOME"
-			Char_8 *home = getenv(env)
-			if (home == 0)
-				Return
-			if (home[0] == 0)
-				Return
-			GeomCopyZ(out, home, cap)
-			Char_8 d1[] = "/.config"
-			GeomAppendZ(out, cap, d1)
-			mkdir(out, 493)
-			GeomCopyZ(out, home, cap)
-			Char_8 d2[] = "/.config/arctyxstudio"
-			GeomAppendZ(out, cap, d2)
-			mkdir(out, 493)
-			GeomCopyZ(out, home, cap)
-			Char_8 f[] = "/.config/arctyxstudio/window"
-			GeomAppendZ(out, cap, f)
 			Return
 		}
 
-		Void GeomWriteU64(UInt_64 fp, Char_8 *key, UInt_64 v)
+		Void OnOutputMode(UInt_64 data, UInt_64 output, UInt_64 flags, UInt_64 width, UInt_64 height, UInt_64 refresh)
 		{
-			UInt_64 kn = 0
-			While (1)
+			UInt_64 cur = flags & 1
+			if (cur != 0)
 			{
-				UInt_64 ch = key[kn]
-				ch = ch & 255
-				if (ch == 0)
-					Break
-				++kn
+				g_out_w = width
+				g_out_h = height
+				Return
 			}
-			fwrite(key, 1, kn, fp)
-			Char_8 eq[] = "="
-			fwrite(eq, 1, 1, fp)
-			Char_8 dig[24]
-			UInt_64 n = 0
-			if (v == 0)
+			if (g_out_w == 0)
 			{
-				dig[0] = 48
-				n = 1
+				g_out_w = width
+				g_out_h = height
 			}
-			else
-			{
-				UInt_64 tmp = v
-				Char_8 rev[24]
-				UInt_64 r = 0
-				While (tmp != 0)
-				{
-					rev[r] = 48 + (tmp % 10)
-					++r
-					tmp = tmp / 10
-				}
-				While (r != 0)
-				{
-					--r
-					dig[n] = rev[r]
-					++n
-				}
-			}
-			fwrite(dig, 1, n, fp)
-			Char_8 nl[] = "\n"
-			fwrite(nl, 1, 1, fp)
+			Return
+		}
+
+		Void OnOutputDone(UInt_64 data, UInt_64 output)
+		{
+			Return
+		}
+
+		Void ApplyFirstLaunchSize()
+		{
+			UInt_64 dw = g_out_w
+			UInt_64 dh = g_out_h
+			if (dw == 0)
+				Return
+			if (dh == 0)
+				Return
+			UInt_64 ww = dw * 3 / 4
+			UInt_64 hh = dh * 3 / 4
+			if (ww < 640)
+				ww = 640
+			if (hh < 400)
+				hh = 400
+			if (ww > dw)
+				ww = dw
+			if (hh > dh)
+				hh = dh
+			g_width = ww
+			g_height = hh
+			g_restore_w = ww
+			g_restore_h = hh
 			Return
 		}
 
 		Void SaveGeometry()
 		{
-			Char_8 path[512]
-			GeomConfigPath(path, 512)
-			if (path[0] == 0)
-				Return
-			Char_8 modeW[] = "w"
-			UInt_64 fp = fopen(path, modeW)
-			if (fp == 0)
-				Return
 			/* When maximized, width/height are the fullscreen size; restore_* is
 			   the last normal size. Position is recorded for compositors/session
 			   managers that honor it (xdg clients cannot set absolute pos). */
@@ -1424,70 +1530,8 @@ Namespace ehs
 				sw = g_restore_w
 				sh = g_restore_h
 			}
-			Char_8 kMax[] = "maximized"
-			Char_8 kW[] = "width"
-			Char_8 kH[] = "height"
-			Char_8 kRw[] = "restore_w"
-			Char_8 kRh[] = "restore_h"
-			Char_8 kX[] = "x"
-			Char_8 kY[] = "y"
-			GeomWriteU64(fp, kMax, g_maximized)
-			GeomWriteU64(fp, kW, sw)
-			GeomWriteU64(fp, kH, sh)
-			GeomWriteU64(fp, kRw, g_restore_w)
-			GeomWriteU64(fp, kRh, g_restore_h)
-			GeomWriteU64(fp, kX, g_pos_x)
-			GeomWriteU64(fp, kY, g_pos_y)
-			fclose(fp)
+			ehs::Setup::SetWindow(g_maximized, sw, sh, g_restore_w, g_restore_h, g_pos_x, g_pos_y)
 			Return
-		}
-
-		UInt_64, UInt_64 GeomParseLine(Char_8 *line, Char_8 *keyOut, UInt_64 keyCap)
-		{
-			UInt_64 i = 0
-			UInt_64 k = 0
-			While (1)
-			{
-				UInt_64 ch = line[i]
-				ch = ch & 255
-				if (ch == 0)
-					Return 1, 0
-				if (ch == 61)
-					Break
-				if (k + 1 < keyCap)
-				{
-					keyOut[k] = ch
-					++k
-				}
-				++i
-			}
-			keyOut[k] = 0
-			++i
-			UInt_64 v = 0
-			UInt_64 any = 0
-			While (1)
-			{
-				UInt_64 c2 = line[i]
-				c2 = c2 & 255
-				if (c2 == 0)
-					Break
-				if (c2 == 10)
-					Break
-				if (c2 == 13)
-					Break
-				if (c2 >= 48)
-				{
-					if (c2 <= 57)
-					{
-						v = v * 10 + (c2 - 48)
-						any = 1
-					}
-				}
-				++i
-			}
-			if (any == 0)
-				Return 1, 0
-			Return 0, v
 		}
 
 		/* 0 = loaded saved geometry; 1 = no file / first run. */
@@ -1495,64 +1539,15 @@ Namespace ehs
 		{
 			g_geom_loaded = 0
 			g_want_max = 0
-			Char_8 path[512]
-			GeomConfigPath(path, 512)
-			if (path[0] == 0)
+			if (ehs::Setup::HasWindow() == 0)
 			{
-				g_want_max = 1
+				g_want_max = 0
 				Return 1
 			}
-			Char_8 modeR[] = "r"
-			UInt_64 fp = fopen(path, modeR)
-			if (fp == 0)
-			{
-				g_want_max = 1
-				Return 1
-			}
-			Char_8 line[128]
-			Char_8 key[32]
-			UInt_64 maxv = 0
-			UInt_64 w = g_width
-			UInt_64 h = g_height
-			UInt_64 rw = g_restore_w
-			UInt_64 rh = g_restore_h
-			UInt_64 px = 0
-			UInt_64 py = 0
-			UInt_64 got = 0
-			While (fgets(line, 128, fp) != 0)
-			{
-				UInt_64 bad, v = GeomParseLine(line, key, 32)
-				if (bad != 0)
-					Continue
-				Char_8 kMax[] = "maximized"
-				Char_8 kW[] = "width"
-				Char_8 kH[] = "height"
-				Char_8 kRw[] = "restore_w"
-				Char_8 kRh[] = "restore_h"
-				Char_8 kX[] = "x"
-				Char_8 kY[] = "y"
-				if (Libc.StrCmp(key, kMax) == 0)
-					maxv = v
-				elif (Libc.StrCmp(key, kW) == 0)
-					w = v
-				elif (Libc.StrCmp(key, kH) == 0)
-					h = v
-				elif (Libc.StrCmp(key, kRw) == 0)
-					rw = v
-				elif (Libc.StrCmp(key, kRh) == 0)
-					rh = v
-				elif (Libc.StrCmp(key, kX) == 0)
-					px = v
-				elif (Libc.StrCmp(key, kY) == 0)
-					py = v
-				got = 1
-			}
-			fclose(fp)
-			if (got == 0)
-			{
-				g_want_max = 1
-				Return 1
-			}
+			UInt_64 w = ehs::Setup::WindowWidth()
+			UInt_64 h = ehs::Setup::WindowHeight()
+			UInt_64 rw = ehs::Setup::WindowRestoreW()
+			UInt_64 rh = ehs::Setup::WindowRestoreH()
 			if (w < 640)
 				w = 640
 			if (h < 400)
@@ -1565,17 +1560,16 @@ Namespace ehs
 			g_height = h
 			g_restore_w = rw
 			g_restore_h = rh
-			g_pos_x = px
-			g_pos_y = py
-			g_want_max = maxv
+			g_pos_x = ehs::Setup::WindowX()
+			g_pos_y = ehs::Setup::WindowY()
+			g_want_max = ehs::Setup::WindowMaximized()
 			g_geom_loaded = 1
 			Return 0
 		}
 
 		UInt_64 Open(Char_8 *title, UInt_32 w, UInt_32 h)
 		{
-			/* Saved geometry wins; otherwise use caller defaults then maximize
-			   on first launch (no ~/.config/arctyxstudio/window yet). */
+			/* Saved geometry wins. First launch sizes to 3/4 of the display. */
 			if (LoadGeometry() != 0)
 			{
 				if (w != 0)
@@ -1584,19 +1578,19 @@ Namespace ehs
 					g_height = h
 				g_restore_w = g_width
 				g_restore_h = g_height
-				g_want_max = 1
+				g_want_max = 0
 			}
-			UInt_64 initRc = XdgShell.Init()
+			UInt_64 initRc = ehs::XdgShell::Init()
 			if (initRc != 0)
 				Return 1
-			g_display = Wayland.Connect(0)
+			g_display = ehs::Wayland::Connect(0)
 			if (g_display == 0)
 			{
 				Char_8 err[] = "Wayland connect failed"
-				Console.WriteLn(err, 22)
+				ehs::Console::WriteLn(err, 22)
 				Return 1
 			}
-			g_registry = Wayland.GetRegistry(g_display)
+			g_registry = ehs::Wayland::GetRegistry(g_display)
 			if (g_registry == 0)
 				Return 1
 
@@ -1605,13 +1599,27 @@ Namespace ehs
 			fnGlobal = FnAddr(OnRegistryGlobal)
 			fnRemove = FnAddr(OnRegistryRemove)
 			g_reg_listener = MakeListener2(fnGlobal, fnRemove)
-			Wayland.AddListener(g_registry, g_reg_listener, 0)
-			Wayland.Roundtrip(g_display)
+			ehs::Wayland::AddListener(g_registry, g_reg_listener, 0)
+			ehs::Wayland::Roundtrip(g_display)
+			if (g_output != 0)
+			{
+				UInt_64 fnGeom = 0
+				UInt_64 fnMode = 0
+				UInt_64 fnDone = 0
+				fnGeom = FnAddr(OnOutputGeometry)
+				fnMode = FnAddr(OnOutputMode)
+				fnDone = FnAddr(OnOutputDone)
+				g_out_listener = MakeListener3(fnGeom, fnMode, fnDone)
+				ehs::Wayland::AddListener(g_output, g_out_listener, 0)
+				ehs::Wayland::Roundtrip(g_display)
+			}
+			if (g_geom_loaded == 0)
+				ApplyFirstLaunchSize()
 
 			if (g_compositor == 0)
 			{
 				Char_8 err2[] = "Missing compositor/shm/xdg_wm_base"
-				Console.WriteLn(err2, 34)
+				ehs::Console::WriteLn(err2, 34)
 				Return 1
 			}
 			if (g_shm == 0)
@@ -1621,55 +1629,55 @@ Namespace ehs
 
 			/* Pointer/keyboard attach from seat.capabilities (not before). */
 			SetupSeat()
-			Wayland.Roundtrip(g_display)
+			ehs::Wayland::Roundtrip(g_display)
 			/* Fallback if compositor never sent capabilities yet. */
 			SetupPointer()
 			SetupKeyboard()
 			SetupCursors()
-			Wayland.Roundtrip(g_display)
+			ehs::Wayland::Roundtrip(g_display)
 
 			UInt_64 fnPing = 0
 			fnPing = FnAddr(OnWmPing)
 			g_wm_listener = MakeListener2(fnPing, 0)
-			Wayland.AddListener(g_wm, g_wm_listener, 0)
+			ehs::Wayland::AddListener(g_wm, g_wm_listener, 0)
 
-			g_surface = Wayland.CompositorCreateSurface(g_compositor)
-			g_xdg_surface = XdgShell.GetXdgSurface(g_wm, g_surface)
+			g_surface = ehs::Wayland::CompositorCreateSurface(g_compositor)
+			g_xdg_surface = ehs::XdgShell::GetXdgSurface(g_wm, g_surface)
 			UInt_64 fnCfg = 0
 			fnCfg = FnAddr(OnXdgConfigure)
 			g_xdg_listener = MakeListener2(fnCfg, 0)
-			Wayland.AddListener(g_xdg_surface, g_xdg_listener, 0)
+			ehs::Wayland::AddListener(g_xdg_surface, g_xdg_listener, 0)
 
-			g_toplevel = XdgShell.GetToplevel(g_xdg_surface)
+			g_toplevel = ehs::XdgShell::GetToplevel(g_xdg_surface)
 			UInt_64 fnTopCfg = 0
 			UInt_64 fnTopClose = 0
 			fnTopCfg = FnAddr(OnTopConfigure)
 			fnTopClose = FnAddr(OnTopClose)
 			g_top_listener = MakeListener2(fnTopCfg, fnTopClose)
-			Wayland.AddListener(g_toplevel, g_top_listener, 0)
+			ehs::Wayland::AddListener(g_toplevel, g_top_listener, 0)
 
 			if (title != 0)
 			{
-				XdgShell.SetTitle(g_toplevel, title)
+				ehs::XdgShell::SetTitle(g_toplevel, title)
 			}
 			Char_8 app[] = "arctyx.studio"
-			XdgShell.SetAppId(g_toplevel, app)
-			XdgShell.SetMinSize(g_toplevel, 640, 400)
+			ehs::XdgShell::SetAppId(g_toplevel, app)
+			ehs::XdgShell::SetMinSize(g_toplevel, 640, 400)
 			g_pending_w = g_width
 			g_pending_h = g_height
 			/* Request maximize before the first commit so the initial configure
 			   is already maximized (first run + restored maximized sessions). */
 			if (g_want_max != 0)
 			{
-				XdgShell.SetMaximized(g_toplevel)
+				ehs::XdgShell::SetMaximized(g_toplevel)
 				/* Optimistic until configure states are parsed (some compositors
 				   deliver the maximized bit on a follow-up configure). */
 				g_maximized = 1
 			}
-			Wayland.SurfaceCommit(g_surface)
+			ehs::Wayland::SurfaceCommit(g_surface)
 			While (g_configured == 0)
 			{
-				UInt_64 drc = Wayland.Dispatch(g_display)
+				UInt_64 drc = ehs::Wayland::Dispatch(g_display)
 				UInt_64 neg1 = 18446744073709551615
 				if (drc == neg1)
 					Return 1
@@ -1680,7 +1688,7 @@ Namespace ehs
 				UInt_64 spin = 0
 				While (spin < 16)
 				{
-					Wayland.DispatchPending(g_display)
+					ehs::Wayland::DispatchPending(g_display)
 					if (g_maximized != 0)
 					{
 						if (g_width > g_restore_w)
@@ -1708,7 +1716,7 @@ Namespace ehs
 		{
 			if (g_running == 0)
 				Return 0
-			UInt_64 drc = Wayland.Dispatch(g_display)
+			UInt_64 drc = ehs::Wayland::Dispatch(g_display)
 			UInt_64 neg1 = 18446744073709551615
 			if (drc == neg1)
 			{
@@ -1727,15 +1735,15 @@ Namespace ehs
 
 			UInt_64 neg1 = 18446744073709551615
 			/* Drain anything already queued so motion coalesces into one UI tick. */
-			Wayland.DispatchPending(g_display)
+			ehs::Wayland::DispatchPending(g_display)
 
 			UInt_64 tries = 0
 			While (tries < 64)
 			{
-				UInt_64 pr = Wayland.PrepareRead(g_display)
+				UInt_64 pr = ehs::Wayland::PrepareRead(g_display)
 				if (pr != neg1)
 					Break
-				UInt_64 pd = Wayland.DispatchPending(g_display)
+				UInt_64 pd = ehs::Wayland::DispatchPending(g_display)
 				if (pd == neg1)
 				{
 					g_running = 0
@@ -1744,18 +1752,18 @@ Namespace ehs
 				++tries
 			}
 
-			Wayland.Flush(g_display)
+			ehs::Wayland::Flush(g_display)
 
-			UInt_64 fd = Wayland.GetFd(g_display)
-			UInt_64 fds = Libc.Malloc(8)
+			UInt_64 fd = ehs::Wayland::GetFd(g_display)
+			UInt_64 fds = ehs::Libc::Malloc(8)
 			if (fds == 0)
 			{
-				Wayland.CancelRead(g_display)
+				ehs::Wayland::CancelRead(g_display)
 				Return Pump()
 			}
 			/* pollfd: int fd, short events, short revents — little-endian pack. */
 			UInt_64 pack = fd & 4294967295
-			UInt_64 ev = Libc.POLLIN
+			UInt_64 ev = ehs::Libc::POLLIN
 			pack = pack | (ev << 32)
 			UInt_64 *fp = (UInt_64 *)fds
 			fp[0] = pack
@@ -1764,12 +1772,12 @@ Namespace ehs
 			poll(fds, 1, timeout)
 
 			UInt_64 after = fp[0]
-			Libc.Free(fds)
+			ehs::Libc::Free(fds)
 			UInt_64 revents = after >> 48
 			revents = revents & 65535
 			if (revents != 0)
 			{
-				UInt_64 rd = Wayland.ReadEvents(g_display)
+				UInt_64 rd = ehs::Wayland::ReadEvents(g_display)
 				if (rd == neg1)
 				{
 					g_running = 0
@@ -1777,13 +1785,39 @@ Namespace ehs
 				}
 			}
 			else
-				Wayland.CancelRead(g_display)
+				ehs::Wayland::CancelRead(g_display)
 
-			UInt_64 dp = Wayland.DispatchPending(g_display)
+			UInt_64 dp = ehs::Wayland::DispatchPending(g_display)
 			if (dp == neg1)
 			{
 				g_running = 0
 				Return 0
+			}
+			if (g_hold_on != 0)
+			{
+				if (ehs::Xkb::CtrlDown() == 0)
+				{
+					UInt_64 now = NowMs()
+					UInt_64 due = 0
+					if (now >= g_hold_down)
+					{
+						if (now - g_hold_down >= 400)
+						{
+							if (now >= g_hold_last)
+							{
+								if (now - g_hold_last >= 33)
+									due = 1
+							}
+						}
+					}
+					if (due != 0)
+					{
+						g_hold_last = now
+						g_key_replay = 1
+						OnKeyboardKey(0, 0, 0, 0, g_hold_key, 1)
+						g_key_replay = 0
+					}
+				}
 			}
 			Return g_running
 		}
@@ -1794,7 +1828,7 @@ Namespace ehs
 				Return
 			if (g_seat == 0)
 				Return
-			XdgShell.Move(g_toplevel, g_seat, g_ptr_serial)
+			ehs::XdgShell::Move(g_toplevel, g_seat, g_ptr_serial)
 			Return
 		}
 
@@ -1806,7 +1840,7 @@ Namespace ehs
 				Return
 			if (edges == 0)
 				Return
-			XdgShell.Resize(g_toplevel, g_seat, g_ptr_serial, edges)
+			ehs::XdgShell::Resize(g_toplevel, g_seat, g_ptr_serial, edges)
 			Return
 		}
 
@@ -1814,7 +1848,7 @@ Namespace ehs
 		{
 			if (g_toplevel == 0)
 				Return
-			XdgShell.SetMinimized(g_toplevel)
+			ehs::XdgShell::SetMinimized(g_toplevel)
 			Return
 		}
 
@@ -1824,7 +1858,7 @@ Namespace ehs
 				Return
 			if (g_maximized != 0)
 			{
-				XdgShell.UnsetMaximized(g_toplevel)
+				ehs::XdgShell::UnsetMaximized(g_toplevel)
 				g_maximized = 0
 			}
 			else
@@ -1833,7 +1867,7 @@ Namespace ehs
 					g_restore_w = g_width
 				if (g_height >= 400)
 					g_restore_h = g_height
-				XdgShell.SetMaximized(g_toplevel)
+				ehs::XdgShell::SetMaximized(g_toplevel)
 				g_maximized = 1
 			}
 			g_dirty = 2
@@ -1859,7 +1893,7 @@ Namespace ehs
 			DestroyShm()
 			if (g_cursor_surface != 0)
 			{
-				Wayland.Destroy(g_cursor_surface)
+				ehs::Wayland::Destroy(g_cursor_surface)
 				g_cursor_surface = 0
 			}
 			if (g_cursor_theme != 0)
@@ -1870,55 +1904,55 @@ Namespace ehs
 			g_cursor_kind = 0
 			if (g_toplevel != 0)
 			{
-				Wayland.Destroy(g_toplevel)
+				ehs::Wayland::Destroy(g_toplevel)
 				g_toplevel = 0
 			}
 			if (g_xdg_surface != 0)
 			{
-				Wayland.Destroy(g_xdg_surface)
+				ehs::Wayland::Destroy(g_xdg_surface)
 				g_xdg_surface = 0
 			}
 			if (g_surface != 0)
 			{
-				Wayland.Destroy(g_surface)
+				ehs::Wayland::Destroy(g_surface)
 				g_surface = 0
 			}
 			if (g_wm != 0)
 			{
-				Wayland.Destroy(g_wm)
+				ehs::Wayland::Destroy(g_wm)
 				g_wm = 0
 			}
 			if (g_shm != 0)
 			{
-				Wayland.Destroy(g_shm)
+				ehs::Wayland::Destroy(g_shm)
 				g_shm = 0
 			}
 			if (g_pointer != 0)
 			{
-				Wayland.Destroy(g_pointer)
+				ehs::Wayland::Destroy(g_pointer)
 				g_pointer = 0
 			}
 			if (g_keyboard != 0)
 			{
-				Wayland.Destroy(g_keyboard)
+				ehs::Wayland::Destroy(g_keyboard)
 				g_keyboard = 0
 			}
 			if (g_seat != 0)
 			{
-				Wayland.Destroy(g_seat)
+				ehs::Wayland::Destroy(g_seat)
 				g_seat = 0
 			}
 			if (g_compositor != 0)
 			{
-				Wayland.Destroy(g_compositor)
+				ehs::Wayland::Destroy(g_compositor)
 				g_compositor = 0
 			}
 			if (g_registry != 0)
 			{
-				Wayland.Destroy(g_registry)
+				ehs::Wayland::Destroy(g_registry)
 				g_registry = 0
 			}
-			Wayland.Disconnect(g_display)
+			ehs::Wayland::Disconnect(g_display)
 			g_display = 0
 			Return
 		}

@@ -18,7 +18,7 @@ Namespace ehs
 		{
 			if (g_font_ready != 0)
 				Return 0
-			UInt_64 p = Libc.Malloc(DATA_BYTES)
+			UInt_64 p = ehs::Libc::Malloc(DATA_BYTES)
 			if (p == 0)
 				Return 1
 			UInt_64 *a = (UInt_64 *)p

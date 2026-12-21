@@ -13,7 +13,7 @@ Namespace ehs
 		Char_8 g_cmd_dname[] = "/usr/bin/zenity --entry --title='New Folder' --text='Folder name' --entry-text='NewFolder' > /tmp/arctyx_zenity_out 2>/dev/null"
 		Char_8 g_cmd_apath[] = "/usr/bin/zenity --entry --title='Arctyx Path' --text='Enter the Arctyx folder or the ArctyxTools path. Leave empty to browse.' > /tmp/arctyx_zenity_out 2>/dev/null"
 		Char_8 g_cmd_atools[] = "/usr/bin/zenity --file-selection --title='Select ArctyxTools' > /tmp/arctyx_zenity_out 2>/dev/null"
-		Char_8 g_cmd_abad[] = "/usr/bin/zenity --error --title='Arctyx Path' --text='Could not find ArctyxTools and std/Heap at that path.' 2>/dev/null"
+		Char_8 g_cmd_abad[] = "/usr/bin/zenity --error --title='Arctyx Path' --text='Could not find ArctyxTools and Heap at that path.' 2>/dev/null"
 		Char_8 g_tmp[] = "/tmp/arctyx_zenity_out"
 
 		Void CopyZ(Char_8 *dst, Char_8 *src, UInt_64 cap)

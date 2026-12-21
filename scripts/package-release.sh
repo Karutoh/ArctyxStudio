@@ -39,8 +39,6 @@ else
 	exit 1
 fi
 
-copy_if_exists "$studio_dir/lib/libarctyx_dwarf.so" "$stage_dir/lib/"
-copy_if_exists "$studio_dir/lib/libarctyx_mac.dylib" "$stage_dir/lib/"
 copy_if_exists "$studio_dir/assets/." "$stage_dir/assets/"
 copy_if_exists "$studio_dir/examples/." "$stage_dir/examples/"
 copy_if_exists "$studio_dir/README.md" "$stage_dir/"
@@ -70,6 +68,11 @@ done
 shopt -u nullglob
 
 cp -a "$arctyx_source/std/." "$stage_dir/toolchain/std/"
+shopt -s nullglob
+for heap in "$arctyx_source"/Heap*.arc; do
+	cp -a "$heap" "$stage_dir/toolchain/"
+done
+shopt -u nullglob
 
 find_windows_cxx() {
 	local candidate machine
@@ -141,6 +144,8 @@ if [[ -f $stage_dir/toolchain/ArctyxTools.exe ]]; then
 set "ROOT=%~dp0"
 set "ARCTYX_TOOLS=%ROOT%toolchain\ArctyxTools.exe"
 set "ARCTYX_HEAP=%ROOT%toolchain\std\Heap"
+if exist "%ROOT%toolchain\Heap_Windows.arc" set "ARCTYX_HEAP=%ROOT%toolchain\Heap"
+if exist "%ROOT%toolchain\Heap.arc" set "ARCTYX_HEAP=%ROOT%toolchain\Heap"
 set "PATH=%ROOT%toolchain;%PATH%"
 start "" "%ROOT%ArctyxStudio.exe"
 EOF
@@ -151,8 +156,8 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")" && pwd)
 export ARCTYX_TOOLS="$root/toolchain/ArctyxTools"
 export ARCTYX_HEAP="$root/toolchain/std/Heap"
-if [[ "$(uname -s)" == "Darwin" ]]; then
-	export DYLD_LIBRARY_PATH="$root/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
+if ls "$root/toolchain"/Heap*.arc >/dev/null 2>&1; then
+	export ARCTYX_HEAP="$root/toolchain/Heap"
 fi
 exec "$root/ArctyxStudio" "$@"
 EOF

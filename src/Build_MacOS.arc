@@ -16,11 +16,12 @@ Namespace ehs
 		/* One-shot override used by project builds (PreferOut). */
 		Char_8 g_prefer_out[512]
 		UInt_64 g_debug = 1
+		UInt_64 g_gui = 0
 		UInt_64 g_ready = 0
 		UInt_64 g_locked = 0
 		UInt_64 g_last_rc = 0
 		UInt_64 g_has_exit = 0
-		/* Async RunOut — polled from Ui.Tick so the Stop button can kill it. */
+		/* Async RunOut — polled from ehs::Ui::Tick so the Stop button can kill it. */
 		UInt_64 g_run_pid = 0
 		UInt_64 g_run_rfd = 0
 		UInt_64 g_run_on = 0
@@ -33,6 +34,7 @@ Namespace ehs
 		Char_8 g_flag_arch[] = "--arch"
 		Char_8 g_flag_tgt[] = "--target"
 		Char_8 g_flag_heap[] = "--heap"
+		Char_8 g_flag_gui[] = "--gui"
 		/* Stable option labels (locals expire after return). */
 		Char_8 g_arch_x64[] = "x64"
 		Char_8 g_arch_a64[] = "aarch64"
@@ -75,6 +77,7 @@ Namespace ehs
 			g_out[0] = 0
 			g_prefer_out[0] = 0
 			g_debug = 1
+			g_gui = 0
 			g_ready = 1
 			g_locked = 0
 			g_last_rc = 0
@@ -122,30 +125,30 @@ Namespace ehs
 			CloseRunPipe()
 			g_has_exit = 0
 			g_run_pid = 0
-			OutLog.Init()
-			OutLog.Clear()
-			OutLog.AppendZ(g_msg_dbg)
+			ehs::OutLog::Init()
+			ehs::OutLog::Clear()
+			ehs::OutLog::AppendZ(g_msg_dbg)
 			if (exe != 0)
 			{
 				if (exe[0] != 0)
-					OutLog.AppendZ(exe)
+					ehs::OutLog::AppendZ(exe)
 			}
-			OutLog.AppendZ(g_msg_nl)
-			UInt_64 pfds = Libc.Malloc(8)
+			ehs::OutLog::AppendZ(g_msg_nl)
+			UInt_64 pfds = ehs::Libc::Malloc(8)
 			if (pfds == 0)
 				Return 1
 			UInt_32 *fds = (UInt_32 *)pfds
 			fds[0] = 0
 			fds[1] = 0
-			UInt_64 pr = pipe2(pfds, Libc.O_NONBLOCK)
+			UInt_64 pr = pipe2(pfds, ehs::Libc::O_NONBLOCK)
 			if (pr != 0)
 			{
-				Libc.Free(pfds)
+				ehs::Libc::Free(pfds)
 				Return 1
 			}
 			g_run_rfd = fds[0]
 			g_cap_wfd = fds[1]
-			Libc.Free(pfds)
+			ehs::Libc::Free(pfds)
 			g_run_on = 1
 			Return 0
 		}
@@ -196,7 +199,7 @@ Namespace ehs
 			g_run_pid = 0
 			g_last_rc = 137
 			g_has_exit = 1
-			OutLog.AppendZ(g_msg_term)
+			ehs::OutLog::AppendZ(g_msg_term)
 			Return
 		}
 
@@ -239,8 +242,8 @@ Namespace ehs
 		/* Manual console clear — drops run/debug log and the return badge. */
 		Void ClearConsole()
 		{
-			OutLog.Init()
-			OutLog.Clear()
+			ehs::OutLog::Init()
+			ehs::OutLog::Clear()
 			g_has_exit = 0
 			g_last_rc = 0
 			Return
@@ -249,8 +252,8 @@ Namespace ehs
 		/* Manual build-output clear. */
 		Void ClearBuild()
 		{
-			BuildLog.Init()
-			BuildLog.Clear()
+			ehs::BuildLog::Init()
+			ehs::BuildLog::Clear()
 			g_has_exit = 0
 			g_last_rc = 0
 			Return
@@ -307,7 +310,7 @@ Namespace ehs
 			line[p] = 10
 			++p
 			line[p] = 0
-			OutLog.AppendZ(line)
+			ehs::OutLog::AppendZ(line)
 			Return
 		}
 
@@ -399,6 +402,15 @@ Namespace ehs
 			Return
 		}
 
+		Void SetGui(UInt_64 on)
+		{
+			Ensure()
+			g_gui = 0
+			if (on != 0)
+				g_gui = 1
+			Return
+		}
+
 		Void LockPaths(Char_8 *tools, Char_8 *heap)
 		{
 			Ensure()
@@ -467,7 +479,7 @@ Namespace ehs
 				g_heap[511] = 0
 				Return
 			}
-			Char_8 def[] = "std/Heap"
+			Char_8 def[] = "Heap"
 			UInt_64 j = 0
 			While (j + 1 < 512)
 			{
@@ -502,7 +514,7 @@ Namespace ehs
 			else
 			{
 				/* append .out */
-				UInt_64 n = Libc.StrLen(g_out)
+				UInt_64 n = ehs::Libc::StrLen(g_out)
 				if (n + 5 < 512)
 				{
 					g_out[n] = 46
@@ -530,7 +542,7 @@ Namespace ehs
 		UInt_64 RunCapture(Char_8 *argv0, UInt_64 argv)
 		{
 			/* pipe(2) writes two 32-bit fds */
-			UInt_64 pfds = Libc.Malloc(8)
+			UInt_64 pfds = ehs::Libc::Malloc(8)
 			if (pfds == 0)
 				Return 1
 			UInt_32 *fds = (UInt_32 *)pfds
@@ -539,7 +551,7 @@ Namespace ehs
 			UInt_64 pr = pipe(pfds)
 			if (pr != 0)
 			{
-				Libc.Free(pfds)
+				ehs::Libc::Free(pfds)
 				Return 1
 			}
 			UInt_64 rfd = fds[0]
@@ -558,7 +570,7 @@ Namespace ehs
 			{
 				close(rfd)
 				close(wfd)
-				Libc.Free(pfds)
+				ehs::Libc::Free(pfds)
 				Return 1
 			}
 			close(wfd)
@@ -571,18 +583,18 @@ Namespace ehs
 				if (n > 9223372036854775807)
 					Break
 				chunk[n] = 0
-				BuildLog.Append(chunk, n)
+				ehs::BuildLog::Append(chunk, n)
 			}
 			close(rfd)
-			Libc.Free(pfds)
-			UInt_64 stbuf = Libc.Malloc(8)
+			ehs::Libc::Free(pfds)
+			UInt_64 stbuf = ehs::Libc::Malloc(8)
 			if (stbuf == 0)
 				Return 1
 			UInt_64 *st = (UInt_64 *)stbuf
 			st[0] = 0
 			waitpid(pid, stbuf, 0)
 			UInt_64 status = st[0]
-			Libc.Free(stbuf)
+			ehs::Libc::Free(stbuf)
 			UInt_64 code = status >> 8
 			code = code & 255
 			Return code
@@ -590,21 +602,21 @@ Namespace ehs
 
 		UInt_64 CompilePath(Char_8 *src)
 		{
-			BuildLog.Init()
-			BuildLog.Clear()
+			ehs::BuildLog::Init()
+			ehs::BuildLog::Clear()
 			g_has_exit = 0
 			g_last_rc = 0
 			ResolveTools()
 			ResolveHeap()
 			ResolveOut(src)
-			BuildLog.AppendZ(g_msg_comp)
-			BuildLog.AppendZ(src)
-			BuildLog.AppendZ(g_msg_arrow)
-			BuildLog.AppendZ(g_out)
-			BuildLog.AppendZ(g_msg_comp_end)
+			ehs::BuildLog::AppendZ(g_msg_comp)
+			ehs::BuildLog::AppendZ(src)
+			ehs::BuildLog::AppendZ(g_msg_arrow)
+			ehs::BuildLog::AppendZ(g_out)
+			ehs::BuildLog::AppendZ(g_msg_comp_end)
 
-			/* argv: tools, [-g], --arch, arch, --target, target, --heap, heap, src, out, NULL */
-			UInt_64 argv = Libc.Malloc(88)
+			/* argv: tools, [-g], [--gui], --arch, arch, --target, target, --heap, heap, src, out, NULL */
+			UInt_64 argv = ehs::Libc::Malloc(96)
 			if (argv == 0)
 				Return 1
 			UInt_64 *a = (UInt_64 *)argv
@@ -614,6 +626,11 @@ Namespace ehs
 			if (g_debug != 0)
 			{
 				a[i] = g_flag_g
+				++i
+			}
+			if (g_gui != 0)
+			{
+				a[i] = g_flag_gui
 				++i
 			}
 			a[i] = g_flag_arch
@@ -635,15 +652,15 @@ Namespace ehs
 			a[i] = 0
 
 			UInt_64 rc = RunCapture(g_tools, argv)
-			Libc.Free(argv)
+			ehs::Libc::Free(argv)
 			if (rc == 0)
 			{
 				chmod(g_out, 493)
-				BuildLog.AppendZ(g_msg_ok)
+				ehs::BuildLog::AppendZ(g_msg_ok)
 			}
 			else
 			{
-				BuildLog.AppendZ(g_msg_bad)
+				ehs::BuildLog::AppendZ(g_msg_bad)
 				Char_8 digits[8]
 				UInt_64 p = 0
 				UInt_64 v = rc & 255
@@ -664,7 +681,7 @@ Namespace ehs
 				digits[p] = 10
 				++p
 				digits[p] = 0
-				BuildLog.AppendZ(digits)
+				ehs::BuildLog::AppendZ(digits)
 			}
 			g_last_rc = rc
 			g_has_exit = 1
@@ -673,16 +690,16 @@ Namespace ehs
 
 		UInt_64 CompileBuffer()
 		{
-			Char_8 *path = Buffer.Path()
+			Char_8 *path = ehs::Buffer::Path()
 			if (path[0] == 0)
 			{
 				Char_8 err[] = "No file path — save or open a .arc first\n"
-				BuildLog.Init()
-				BuildLog.AppendZ(err)
+				ehs::BuildLog::Init()
+				ehs::BuildLog::AppendZ(err)
 				Return 1
 			}
-			if (Buffer.Modified() != 0)
-				Buffer.Save()
+			if (ehs::Buffer::Modified() != 0)
+				ehs::Buffer::Save()
 			Return CompilePath(path)
 		}
 
@@ -693,8 +710,8 @@ Namespace ehs
 				Return CompileBuffer()
 			if (path[0] == 0)
 				Return CompileBuffer()
-			if (Buffer.Modified() != 0)
-				Buffer.Save()
+			if (ehs::Buffer::Modified() != 0)
+				ehs::Buffer::Save()
 			Return CompilePath(path)
 		}
 
@@ -721,7 +738,7 @@ Namespace ehs
 				if (n > 9223372036854775807)
 					Break
 				chunk[n] = 0
-				OutLog.Append(chunk, n)
+				ehs::OutLog::Append(chunk, n)
 			}
 			Return
 		}
@@ -743,13 +760,13 @@ Namespace ehs
 			if (g_run_pid != 0)
 			{
 				kill(g_run_pid, 9)
-				UInt_64 stbuf = Libc.Malloc(8)
+				UInt_64 stbuf = ehs::Libc::Malloc(8)
 				if (stbuf != 0)
 				{
 					UInt_64 *st = (UInt_64 *)stbuf
 					st[0] = 0
 					waitpid(g_run_pid, stbuf, 0)
-					Libc.Free(stbuf)
+					ehs::Libc::Free(stbuf)
 				}
 			}
 			DrainRunPipe()
@@ -758,7 +775,7 @@ Namespace ehs
 			g_run_on = 0
 			g_last_rc = 137
 			g_has_exit = 1
-			OutLog.AppendZ(g_msg_term)
+			ehs::OutLog::AppendZ(g_msg_term)
 			Return
 		}
 
@@ -779,20 +796,20 @@ Namespace ehs
 					if (n > 9223372036854775807)
 						Break
 					chunk[n] = 0
-					OutLog.Append(chunk, n)
+					ehs::OutLog::Append(chunk, n)
 					dirty = 1
 				}
 			}
 			if (g_run_pid == 0)
 				Return dirty
-			UInt_64 stbuf = Libc.Malloc(8)
+			UInt_64 stbuf = ehs::Libc::Malloc(8)
 			if (stbuf == 0)
 				Return dirty
 			UInt_64 *st = (UInt_64 *)stbuf
 			st[0] = 0
 			UInt_64 r = waitpid(g_run_pid, stbuf, 1)
 			UInt_64 status = st[0]
-			Libc.Free(stbuf)
+			ehs::Libc::Free(stbuf)
 			if (r == 0)
 				Return dirty
 			if (r > 9223372036854775807)
@@ -814,37 +831,37 @@ Namespace ehs
 			}
 			if (g_out[0] == 0)
 			{
-				OutLog.AppendZ(g_msg_no_out)
+				ehs::OutLog::AppendZ(g_msg_no_out)
 				Return 1
 			}
-			OutLog.Init()
-			OutLog.Clear()
+			ehs::OutLog::Init()
+			ehs::OutLog::Clear()
 			g_has_exit = 0
-			OutLog.AppendZ(g_msg_run)
-			OutLog.AppendZ(g_out)
-			OutLog.AppendZ(g_msg_nl)
+			ehs::OutLog::AppendZ(g_msg_run)
+			ehs::OutLog::AppendZ(g_out)
+			ehs::OutLog::AppendZ(g_msg_nl)
 
-			UInt_64 pfds = Libc.Malloc(8)
+			UInt_64 pfds = ehs::Libc::Malloc(8)
 			if (pfds == 0)
 				Return 1
 			UInt_32 *fds = (UInt_32 *)pfds
 			fds[0] = 0
 			fds[1] = 0
 			/* O_NONBLOCK so PollRun never blocks the UI. */
-			UInt_64 pr = pipe2(pfds, Libc.O_NONBLOCK)
+			UInt_64 pr = pipe2(pfds, ehs::Libc::O_NONBLOCK)
 			if (pr != 0)
 			{
-				Libc.Free(pfds)
+				ehs::Libc::Free(pfds)
 				Return 1
 			}
 			UInt_64 rfd = fds[0]
 			UInt_64 wfd = fds[1]
-			UInt_64 argv = Libc.Malloc(16)
+			UInt_64 argv = ehs::Libc::Malloc(16)
 			if (argv == 0)
 			{
 				close(rfd)
 				close(wfd)
-				Libc.Free(pfds)
+				ehs::Libc::Free(pfds)
 				Return 1
 			}
 			UInt_64 *a = (UInt_64 *)argv
@@ -860,9 +877,9 @@ Namespace ehs
 				execv(g_out, argv)
 				exit(127)
 			}
-			Libc.Free(argv)
+			ehs::Libc::Free(argv)
 			close(wfd)
-			Libc.Free(pfds)
+			ehs::Libc::Free(pfds)
 			if (pid > 9223372036854775807)
 			{
 				close(rfd)

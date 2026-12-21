@@ -28,11 +28,11 @@ Namespace ehs
 		UInt_64 DupStr(Char_8 *s)
 		{
 			UInt_64 src = (UInt_64)s
-			UInt_64 n = Libc.StrLen(src)
-			UInt_64 d = Libc.Malloc(n + 1)
+			UInt_64 n = ehs::Libc::StrLen(src)
+			UInt_64 d = ehs::Libc::Malloc(n + 1)
 			if (d == 0)
 				Return 0
-			Libc.Memcpy(d, src, n + 1)
+			ehs::Libc::Memcpy(d, src, n + 1)
 			Return d
 		}
 
@@ -60,18 +60,18 @@ Namespace ehs
 		{
 			if (g_ready != 0)
 				Return 0
-			g_ifaces = Libc.Malloc(96)
-			g_msgs = Libc.Malloc(256)
-			g_types = Libc.Malloc(64)
+			g_ifaces = ehs::Libc::Malloc(96)
+			g_msgs = ehs::Libc::Malloc(256)
+			g_types = ehs::Libc::Malloc(64)
 			if (g_ifaces == 0)
 				Return 1
 			if (g_msgs == 0)
 				Return 1
 			if (g_types == 0)
 				Return 1
-			Libc.Memset(g_ifaces, 0, 96)
-			Libc.Memset(g_msgs, 0, 256)
-			Libc.Memset(g_types, 0, 64)
+			ehs::Libc::Memset(g_ifaces, 0, 96)
+			ehs::Libc::Memset(g_msgs, 0, 256)
+			ehs::Libc::Memset(g_types, 0, 64)
 			g_mgr_iface = g_ifaces
 			g_deco_iface = g_ifaces + 40
 			Char_8 tEmpty[] = ""
@@ -96,7 +96,7 @@ Namespace ehs
 			UInt_64 nmDeco = DupStr(tDeco)
 			UInt_64 *tp = (UInt_64 *)g_types
 			tp[0] = g_deco_iface
-			tp[1] = XdgShell.IfaceToplevel()
+			tp[1] = ehs::XdgShell::IfaceToplevel()
 			/* manager methods: destroy, get_toplevel_decoration */
 			WriteMsg(g_msgs + 0, g_n_destroy, g_sig_empty, g_types)
 			WriteMsg(g_msgs + 24, nGet, g_sig_no, g_types)
@@ -122,13 +122,13 @@ Namespace ehs
 		Void TryBind(UInt_64 registry, UInt_64 name, UInt_64 iface)
 		{
 			Char_8 nMgr[] = "zxdg_decoration_manager_v1"
-			UInt_64 cmp = Libc.StrCmp(iface, nMgr)
+			UInt_64 cmp = ehs::Libc::StrCmp(iface, nMgr)
 			if (cmp != 0)
 				Return
 			if (g_mgr != 0)
 				Return
 			Init()
-			g_mgr = Wayland.RegistryBind(registry, name, g_mgr_iface, 1)
+			g_mgr = ehs::Wayland::RegistryBind(registry, name, g_mgr_iface, 1)
 			Return
 		}
 
@@ -146,7 +146,7 @@ Namespace ehs
 				Return
 			if (g_deco != 0)
 				Return
-			UInt_64 args = Libc.Malloc(16)
+			UInt_64 args = ehs::Libc::Malloc(16)
 			if (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
@@ -154,25 +154,25 @@ Namespace ehs
 			a[1] = toplevel
 			UInt_64 ver = wl_proxy_get_version(g_mgr)
 			g_deco = wl_proxy_marshal_array_flags(g_mgr, 1, g_deco_iface, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			if (g_deco == 0)
 				Return
 			UInt_64 fn = FnAddr(OnConfigure)
-			g_listener = Libc.Malloc(8)
+			g_listener = ehs::Libc::Malloc(8)
 			if (g_listener != 0)
 			{
 				UInt_64 *lp = (UInt_64 *)g_listener
 				lp[0] = fn
-				Wayland.AddListener(g_deco, g_listener, 0)
+				ehs::Wayland::AddListener(g_deco, g_listener, 0)
 			}
-			UInt_64 args2 = Libc.Malloc(8)
+			UInt_64 args2 = ehs::Libc::Malloc(8)
 			if (args2 == 0)
 				Return
 			UInt_64 *b = (UInt_64 *)args2
 			b[0] = MODE_SERVER
 			UInt_64 ver2 = wl_proxy_get_version(g_deco)
 			wl_proxy_marshal_array_flags(g_deco, 1, 0, ver2, 0, args2)
-			Libc.Free(args2)
+			ehs::Libc::Free(args2)
 			g_mode = MODE_SERVER
 			Return
 		}

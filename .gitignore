@@ -21,6 +21,7 @@
 /lib/*.dll
 
 # --- Runtime / local machine ---
+/arctyxstudio
 Logs.txt
 TSC_Frequencies.json
 *.log

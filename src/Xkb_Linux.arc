@@ -50,9 +50,9 @@ Namespace ehs
 				Return
 			}
 			/* MAP_PRIVATE = 2 */
-			UInt_64 map = mmap(0, size, Libc.PROT_READ, 2, fd, 0)
+			UInt_64 map = mmap(0, size, ehs::Libc::PROT_READ, 2, fd, 0)
 			close(fd)
-			UInt_64 fail = Libc.MAP_FAILED
+			UInt_64 fail = ehs::Libc::MAP_FAILED
 			if (map == fail)
 				Return
 			if (g_state != 0)

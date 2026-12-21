@@ -2,7 +2,7 @@
 
 A **pure-Arctyx** IDE for editing, building, running, and debugging [Arctyx](https://github.com/Karutoh/Arctyx) programs on Linux, Windows, and macOS.
 
-Almost the entire application is written in Arctyx. Platform windowing uses the native API for each OS. Linux debugging also loads a small DWARF line-table helper. macOS windowing and dialogs load `libarctyx_mac.dylib`.
+Almost the entire application is written in Arctyx. Platform windowing uses the native API for each OS. DWARF source mapping is read in Arctyx. macOS windowing and dialogs call Cocoa from Arctyx.
 
 ## Features
 
@@ -17,9 +17,9 @@ Almost the entire application is written in Arctyx. Platform windowing uses the 
 | Dependency | Notes |
 |------------|--------|
 | [Arctyx](https://github.com/Karutoh/Arctyx) toolchain | `ArctyxTools` built (default `../Arctyx/build/ArctyxTools`). Release packages already bundle a matching toolchain. |
-| Linux | Wayland compositor, `libwayland-client`, XKB, `gcc` for `libarctyx_dwarf.so` |
+| Linux | Wayland compositor, `libwayland-client`, XKB |
 | Windows | Win32 (`user32`, `gdi32`, `comdlg32`). Cross-build from Linux with `--target windows` |
-| macOS | Cocoa. Build `libarctyx_mac.dylib` with `clang` on a Mac (`make mac-helper`) |
+| macOS | Cocoa through AppKit, Foundation, Core Graphics, and the Objective-C runtime |
 
 ## Releases
 
@@ -31,19 +31,20 @@ Almost the entire application is written in Arctyx. Platform windowing uses the 
 - `arctyx-studio-macos-arm64.tar.gz`
 - `arctyx-studio-macos-x64.tar.gz`
 
-Each archive includes the Studio binary, native helpers, assets, examples, and a matching Arctyx toolchain under `toolchain/`. Launch with `./arctyx-studio` on Linux and macOS, or `arctyx-studio.cmd` on Windows. Linux still needs a Wayland compositor plus `libwayland-client`, `libwayland-cursor`, and `libxkbcommon`.
+Each archive includes the Studio binary, assets, examples, and a matching Arctyx toolchain under `toolchain/`. Launch with `./arctyx-studio` on Linux and macOS, or `arctyx-studio.cmd` on Windows. Linux still needs a Wayland compositor plus `libwayland-client`, `libwayland-cursor`, and `libxkbcommon`.
 
 A tag named `v*` publishes the packages. Pushes and pull requests to `main` build and test the same packages. Each CI job downloads the matching archive from the latest [Arctyx release](https://github.com/Karutoh/Arctyx/releases) and compiles Studio with that toolchain.
 
-Sibling layout (default Makefile paths):
+Local layout:
 
 ```text
 CLionProjects/
-  Arctyx/           # language + ArctyxTools
-  ArctyxStudio/     # this repository
+  Arctyx/                 # language + ArctyxTools
+ArctyxProjects/
+  ArctyxStudio/           # this repository
 ```
 
-Override with `ARCTYX_ROOT` / `ARCTYX_TOOLS` if your trees differ.
+Makefile uses `../../CLionProjects/Arctyx` when that folder exists, otherwise the sibling `../Arctyx` tree. Override with `ARCTYX_ROOT` / `ARCTYX_TOOLS` if your trees differ.
 
 ## Build
 
@@ -51,7 +52,15 @@ Override with `ARCTYX_ROOT` / `ARCTYX_TOOLS` if your trees differ.
 make
 ```
 
-On Linux this builds the DWARF helper, then `ArctyxStudio`. On macOS it builds `lib/libarctyx_mac.dylib`, then the Studio binary. On Windows it writes `ArctyxStudio.exe`.
+On Linux this writes `ArctyxStudio`. On macOS it writes `ArctyxStudio`. On Windows it writes `ArctyxStudio.exe`.
+
+The same Studio binary can be built from the project file:
+
+```bash
+ArctyxTools --heap /path/to/Heap ArctyxStudio.arctyx
+```
+
+`ArctyxStudio.arctyx` sets `entry=src/Main.arc`, `output=ArctyxStudio`, `mode=debug`, and `gui=1`. Command-line `--arch` and `--target` override the project when cross-compiling.
 
 Cross-compile from Linux:
 
@@ -60,7 +69,7 @@ make studio-windows
 make studio-macos
 ```
 
-`studio-macos` writes the Mach-O executable. The Cocoa helper must be built on macOS and placed next to the binary (`lib/libarctyx_mac.dylib`, found through `@rpath`).
+`studio-macos` writes the Mach-O executable.
 
 ```bash
 make run          # build (if needed) and launch
@@ -69,7 +78,7 @@ make clean
 
 ## Usage
 
-1. Launch Studio on the host OS. On first launch, enter the Arctyx folder or `ArctyxTools` path, or leave the prompt empty to browse. The path is saved under `~/.config/arctyxstudio/arctyx_path`. Release packages that already set `ARCTYX_TOOLS` skip the prompt. Use **File → Set Arctyx Path…** to change it later.
+1. Launch Studio on the host OS. On first launch, enter the Arctyx folder or `ArctyxTools` path, or leave the prompt empty to browse. Studio settings, including that toolchain path and the last project, are saved in `arctyxstudio` in the Studio root directory. Release packages that already set `ARCTYX_TOOLS` skip the prompt. Use **File → Set Arctyx Path…** to change it later.
 2. **File → Open Project…** to load an `.arctyx` project, or open individual sources.
 3. Edit in the main pane; use **Edit → Find** (Ctrl+F) for search.
 4. **Build** / **Run** from the menu or toolbar; use the bottom console for output.
@@ -85,8 +94,9 @@ src/*.arc                 Portable editor, project, and UI
 src/*_Linux.arc           Wayland window, build, debugger
 src/*_Windows.arc         Win32 window, build, debugger
 src/*_MacOS.arc           Cocoa window, build, debugger
-native/linux/             dwarf_line.c → lib/libarctyx_dwarf.so
-native/macos/             studio_mac.m → lib/libarctyx_mac.dylib
+src/Debug_*.arc           Debugger OS helpers for Linux, Windows, and macOS
+src/Dwarf.arc             DWARF 4 reader for ELF, PE, and Mach-O
+src/Cocoa_MacOS.arc       Cocoa window, dialogs, and framebuffer present
 assets/                   Bitmap fonts
 examples/                 Sample Arctyx sources
 Makefile                  Build & run

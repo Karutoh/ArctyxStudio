@@ -54,6 +54,7 @@ Namespace ehs
 		UInt_64 g_iface_seat = 0
 		UInt_64 g_iface_pointer = 0
 		UInt_64 g_iface_keyboard = 0
+		UInt_64 g_iface_output = 0
 		UInt_64 g_iface_callback = 0
 		UInt_64 g_iface_buffer = 0
 
@@ -62,7 +63,7 @@ Namespace ehs
 			if (g_lib != 0)
 				Return 0
 			Char_8 soname[] = "libwayland-client.so.0"
-			g_lib = Libc.DlOpen(soname, 2)
+			g_lib = ehs::Libc::DlOpen(soname, 2)
 			if (g_lib == 0)
 				Return 1
 			Char_8 n0[] = "wl_registry_interface"
@@ -75,16 +76,18 @@ Namespace ehs
 			Char_8 n7[] = "wl_buffer_interface"
 			Char_8 n8[] = "wl_pointer_interface"
 			Char_8 n9[] = "wl_keyboard_interface"
-			g_iface_registry = Libc.DlSym(g_lib, n0)
-			g_iface_compositor = Libc.DlSym(g_lib, n1)
-			g_iface_shm = Libc.DlSym(g_lib, n2)
-			g_iface_shm_pool = Libc.DlSym(g_lib, n3)
-			g_iface_surface = Libc.DlSym(g_lib, n4)
-			g_iface_seat = Libc.DlSym(g_lib, n5)
-			g_iface_callback = Libc.DlSym(g_lib, n6)
-			g_iface_buffer = Libc.DlSym(g_lib, n7)
-			g_iface_pointer = Libc.DlSym(g_lib, n8)
-			g_iface_keyboard = Libc.DlSym(g_lib, n9)
+			Char_8 n10[] = "wl_output_interface"
+			g_iface_registry = ehs::Libc::DlSym(g_lib, n0)
+			g_iface_compositor = ehs::Libc::DlSym(g_lib, n1)
+			g_iface_shm = ehs::Libc::DlSym(g_lib, n2)
+			g_iface_shm_pool = ehs::Libc::DlSym(g_lib, n3)
+			g_iface_surface = ehs::Libc::DlSym(g_lib, n4)
+			g_iface_seat = ehs::Libc::DlSym(g_lib, n5)
+			g_iface_callback = ehs::Libc::DlSym(g_lib, n6)
+			g_iface_buffer = ehs::Libc::DlSym(g_lib, n7)
+			g_iface_pointer = ehs::Libc::DlSym(g_lib, n8)
+			g_iface_keyboard = ehs::Libc::DlSym(g_lib, n9)
+			g_iface_output = ehs::Libc::DlSym(g_lib, n10)
 			if (g_iface_registry == 0)
 				Return 1
 			if (g_iface_compositor == 0)
@@ -158,14 +161,14 @@ Namespace ehs
 
 		UInt_64 GetRegistry(UInt_64 display)
 		{
-			UInt_64 args = Libc.Malloc(8)
+			UInt_64 args = ehs::Libc::Malloc(8)
 			if (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = 0
 			UInt_64 ver = wl_proxy_get_version(display)
 			UInt_64 reg = wl_proxy_marshal_array_flags(display, WL_DISPLAY_GET_REGISTRY, g_iface_registry, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return reg
 		}
 
@@ -187,7 +190,7 @@ Namespace ehs
 		UInt_64 RegistryBind(UInt_64 registry, UInt_64 name, UInt_64 iface, UInt_64 version)
 		{
 			/* args: u:name, s:iface->name, u:version, n:id */
-			UInt_64 args = Libc.Malloc(32)
+			UInt_64 args = ehs::Libc::Malloc(32)
 			if (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
@@ -198,26 +201,26 @@ Namespace ehs
 			a[2] = version
 			a[3] = 0
 			UInt_64 proxy = wl_proxy_marshal_array_flags(registry, WL_REGISTRY_BIND, iface, version, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return proxy
 		}
 
 		UInt_64 CompositorCreateSurface(UInt_64 compositor)
 		{
-			UInt_64 args = Libc.Malloc(8)
+			UInt_64 args = ehs::Libc::Malloc(8)
 			if (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = 0
 			UInt_64 ver = wl_proxy_get_version(compositor)
 			UInt_64 surf = wl_proxy_marshal_array_flags(compositor, WL_COMPOSITOR_CREATE_SURFACE, g_iface_surface, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return surf
 		}
 
 		UInt_64 ShmCreatePool(UInt_64 shm, UInt_64 fd, UInt_64 size)
 		{
-			UInt_64 args = Libc.Malloc(24)
+			UInt_64 args = ehs::Libc::Malloc(24)
 			if (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
@@ -226,13 +229,13 @@ Namespace ehs
 			a[2] = size
 			UInt_64 ver = wl_proxy_get_version(shm)
 			UInt_64 pool = wl_proxy_marshal_array_flags(shm, WL_SHM_CREATE_POOL, g_iface_shm_pool, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return pool
 		}
 
 		UInt_64 PoolCreateBuffer(UInt_64 pool, UInt_64 offset, UInt_64 width, UInt_64 height, UInt_64 stride, UInt_64 format)
 		{
-			UInt_64 args = Libc.Malloc(48)
+			UInt_64 args = ehs::Libc::Malloc(48)
 			if (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
@@ -244,13 +247,13 @@ Namespace ehs
 			a[5] = format
 			UInt_64 ver = wl_proxy_get_version(pool)
 			UInt_64 buf = wl_proxy_marshal_array_flags(pool, WL_SHM_POOL_CREATE_BUFFER, g_iface_buffer, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return buf
 		}
 
 		Void SurfaceAttach(UInt_64 surface, UInt_64 buffer, UInt_64 x, UInt_64 y)
 		{
-			UInt_64 args = Libc.Malloc(24)
+			UInt_64 args = ehs::Libc::Malloc(24)
 			if (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
@@ -259,13 +262,13 @@ Namespace ehs
 			a[2] = y
 			UInt_64 ver = wl_proxy_get_version(surface)
 			wl_proxy_marshal_array_flags(surface, WL_SURFACE_ATTACH, 0, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return
 		}
 
 		Void SurfaceDamage(UInt_64 surface, UInt_64 x, UInt_64 y, UInt_64 w, UInt_64 h)
 		{
-			UInt_64 args = Libc.Malloc(32)
+			UInt_64 args = ehs::Libc::Malloc(32)
 			if (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
@@ -275,7 +278,7 @@ Namespace ehs
 			a[3] = h
 			UInt_64 ver = wl_proxy_get_version(surface)
 			wl_proxy_marshal_array_flags(surface, WL_SURFACE_DAMAGE, 0, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return
 		}
 
@@ -322,20 +325,26 @@ Namespace ehs
 			Return g_iface_pointer
 		}
 
+		UInt_64 IfaceOutput()
+		{
+			EnsureLib()
+			Return g_iface_output
+		}
+
 		UInt_64 SeatGetPointer(UInt_64 seat)
 		{
 			if (seat == 0)
 				Return 0
 			if (g_iface_pointer == 0)
 				Return 0
-			UInt_64 args = Libc.Malloc(8)
+			UInt_64 args = ehs::Libc::Malloc(8)
 			if (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = 0
 			UInt_64 ver = wl_proxy_get_version(seat)
 			UInt_64 ptr = wl_proxy_marshal_array_flags(seat, WL_SEAT_GET_POINTER, g_iface_pointer, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return ptr
 		}
 
@@ -345,14 +354,14 @@ Namespace ehs
 				Return 0
 			if (g_iface_keyboard == 0)
 				Return 0
-			UInt_64 args = Libc.Malloc(8)
+			UInt_64 args = ehs::Libc::Malloc(8)
 			if (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = 0
 			UInt_64 ver = wl_proxy_get_version(seat)
 			UInt_64 kb = wl_proxy_marshal_array_flags(seat, WL_SEAT_GET_KEYBOARD, g_iface_keyboard, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return kb
 		}
 
@@ -361,7 +370,7 @@ Namespace ehs
 		{
 			if (pointer == 0)
 				Return
-			UInt_64 args = Libc.Malloc(32)
+			UInt_64 args = ehs::Libc::Malloc(32)
 			if (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
@@ -371,7 +380,7 @@ Namespace ehs
 			a[3] = hotY
 			UInt_64 ver = wl_proxy_get_version(pointer)
 			wl_proxy_marshal_array_flags(pointer, WL_POINTER_SET_CURSOR, 0, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return
 		}
 	}

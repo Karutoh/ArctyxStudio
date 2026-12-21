@@ -104,7 +104,7 @@ Namespace ehs
 
 		UInt_64 DwarfOk()
 		{
-			Return Dwarf.Loaded()
+			Return ehs::Dwarf::Loaded()
 		}
 
 		UInt_64 Bias()
@@ -192,6 +192,51 @@ Namespace ehs
 			Return g_empty
 		}
 
+		UInt_64 WatchViewCount()
+		{
+			Return LocalCount()
+		}
+
+		UInt_64 WatchViewLocal(UInt_64 row)
+		{
+			Return row
+		}
+
+		UInt_64 WatchViewDepth(UInt_64 row)
+		{
+			Return 0
+		}
+
+		UInt_64 WatchViewCanExpand(UInt_64 row)
+		{
+			Return 0
+		}
+
+		UInt_64 WatchViewExpanded(UInt_64 row)
+		{
+			Return 0
+		}
+
+		Char_8 *WatchViewName(UInt_64 row)
+		{
+			Return WatchDisplayName(row)
+		}
+
+		Char_8 *WatchViewType(UInt_64 row)
+		{
+			Return LocalType(row)
+		}
+
+		Char_8 *WatchViewValue(UInt_64 row)
+		{
+			Return LocalValue(row)
+		}
+
+		Void WatchViewToggle(UInt_64 row)
+		{
+			Return
+		}
+
 		UInt_64 LocalCanHeapSize(UInt_64 i)
 		{
 			Return 0
@@ -232,6 +277,26 @@ Namespace ehs
 			Return 1
 		}
 
+		UInt_64 WatchViewDdCount(UInt_64 viewRow)
+		{
+			Return WatchDdCount(WatchViewLocal(viewRow))
+		}
+
+		UInt_64 WatchViewDdTyAt(UInt_64 viewRow, UInt_64 row)
+		{
+			Return WatchDdTyAt(WatchViewLocal(viewRow), row)
+		}
+
+		Char_8 *WatchViewDdLabel(UInt_64 ty, UInt_64 viewRow)
+		{
+			Return WatchDdLabel(ty, WatchViewLocal(viewRow))
+		}
+
+		UInt_64 WatchViewSetType(UInt_64 viewRow, UInt_64 ty)
+		{
+			Return WatchSetType(WatchViewLocal(viewRow), ty)
+		}
+
 		UInt_64 WatchAddByName(Char_8 *name)
 		{
 			Return 1
@@ -259,7 +324,7 @@ Namespace ehs
 
 		Void ClearAllBreakpoints()
 		{
-			Breakpoints.ClearAll()
+			ehs::Breakpoints::ClearAll()
 			Return
 		}
 
@@ -316,7 +381,7 @@ Namespace ehs
 				g_proc = 0
 				g_pid = 0
 				g_state = ST_IDLE
-				Build.FinishIoCapture(0)
+				ehs::Build::FinishIoCapture(0)
 				Char_8 m[] = "Process ended"
 				SetMsg(m)
 				Return 1
@@ -349,23 +414,23 @@ Namespace ehs
 			if (g_pid != 0)
 				Stop()
 			CopyZ(g_exe, exe, 512)
-			Dwarf.Load(g_exe)
-			if (Build.BeginIoCapture(g_exe) != 0)
+			ehs::Dwarf::Load(g_exe)
+			if (ehs::Build::BeginIoCapture(g_exe) != 0)
 			{
 				Char_8 epipe[] = "console pipe failed"
 				SetMsg(epipe)
 				Return 1
 			}
-			UInt_64 wfd = Build.CaptureWriteFd()
+			UInt_64 wfd = ehs::Build::CaptureWriteFd()
 			UInt_64 wh = FdHandle(wfd)
 			if (wh != 0)
 				SetHandleInformation(wh, 1, 1)
-			UInt_64 si = Libc.Malloc(104)
-			UInt_64 pi = Libc.Malloc(24)
+			UInt_64 si = ehs::Libc::Malloc(104)
+			UInt_64 pi = ehs::Libc::Malloc(24)
 			if (si == 0)
 				Return 1
-			Libc.Memset(si, 0, 104)
-			Libc.Memset(pi, 0, 24)
+			ehs::Libc::Memset(si, 0, 104)
+			ehs::Libc::Memset(pi, 0, 24)
 			UInt_32 *sb = (UInt_32 *)si
 			sb[0] = 104
 			if (wh != 0)
@@ -379,11 +444,11 @@ Namespace ehs
 			CopyZ(cmd, g_exe, 512)
 			/* DEBUG_ONLY_THIS_PROCESS */
 			UInt_32 ok = CreateProcessA(g_exe, cmd, 0, 0, 1, 2, 0, 0, si, pi)
-			Libc.Free(si)
+			ehs::Libc::Free(si)
 			if (ok == 0)
 			{
-				Libc.Free(pi)
-				Build.AbortIoCapture()
+				ehs::Libc::Free(pi)
+				ehs::Build::AbortIoCapture()
 				Char_8 fail[] = "Could not start debuggee"
 				SetMsg(fail)
 				Return 1
@@ -394,8 +459,8 @@ Namespace ehs
 			UInt_32 *ids = (UInt_32 *)(pi + 16)
 			g_pid = ids[0]
 			g_tid = ids[1]
-			Libc.Free(pi)
-			Build.CaptureParentDone()
+			ehs::Libc::Free(pi)
+			ehs::Build::CaptureParentDone()
 			g_state = ST_RUNNING
 			Char_8 started[] = "Debugging"
 			SetMsg(started)
@@ -424,7 +489,7 @@ Namespace ehs
 				DebugActiveProcessStop(g_pid)
 			g_pid = 0
 			g_state = ST_IDLE
-			Build.AbortIoCapture()
+			ehs::Build::AbortIoCapture()
 			Char_8 m[] = "Stopped"
 			SetMsg(m)
 			Return 0

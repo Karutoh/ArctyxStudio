@@ -31,10 +31,10 @@ Namespace ehs
 
 		Void PushSystem()
 		{
-			UInt_64 flags = Libc.O_WRONLY
-			flags = flags + Libc.O_CREAT
-			flags = flags + Libc.O_TRUNC
-			UInt_64 fd = open(g_tmp, flags, 420)
+			UInt_64 flags = ehs::Libc::O_WRONLY
+			flags = flags + ehs::Libc::O_CREAT
+			flags = flags + ehs::Libc::O_TRUNC
+			UInt_64 fd = ehs::Libc::OpenFile(g_tmp, flags, 420)
 			if (fd > 9223372036854775807)
 				Return
 			if (g_len != 0)
@@ -73,7 +73,7 @@ Namespace ehs
 			UInt_64 rc = system(g_cmd_paste)
 			if (rc != 0)
 				Return g_len
-			UInt_64 fd = open(g_tmp, Libc.O_RDONLY, 0)
+			UInt_64 fd = ehs::Libc::OpenFile(g_tmp, ehs::Libc::O_RDONLY, 0)
 			if (fd > 9223372036854775807)
 				Return g_len
 			UInt_64 n = read(fd, g_data, CAP - 1)

@@ -2,7 +2,7 @@
 #include "Libc.arc"
 #include "Dwarf.arc"
 #include "Breakpoints.arc"
-#include "../../Arctyx/std/Debug.arc"
+#include "Debug.arc"
 
 Namespace ehs
 {
@@ -67,7 +67,7 @@ Namespace ehs
 		Const UInt_64 WATCH_TY_PTR = 13
 		Const UInt_64 WATCH_TY_HEX = 14
 		Const UInt_64 WATCH_TY_N = 15
-		/* Async source-step (driven from Ui.Tick — never block the Wayland loop). */
+		/* Async source-step (driven from ehs::Ui::Tick — never block the Wayland loop). */
 		Const UInt_64 STEP_NONE = 0
 		Const UInt_64 STEP_INTO = 1
 		Const UInt_64 STEP_OVER = 2
@@ -204,24 +204,24 @@ Namespace ehs
 		{
 			if (g_bp_file_addr_heap == 0)
 			{
-				g_bp_file_addr_heap = Libc.Malloc(512)
+				g_bp_file_addr_heap = ehs::Libc::Malloc(512)
 				if (g_bp_file_addr_heap == 0)
 					Return 1
-				Libc.Memset(g_bp_file_addr_heap, 0, 512)
+				ehs::Libc::Memset(g_bp_file_addr_heap, 0, 512)
 			}
 			if (g_bp_addr_heap == 0)
 			{
-				g_bp_addr_heap = Libc.Malloc(512)
+				g_bp_addr_heap = ehs::Libc::Malloc(512)
 				if (g_bp_addr_heap == 0)
 					Return 1
-				Libc.Memset(g_bp_addr_heap, 0, 512)
+				ehs::Libc::Memset(g_bp_addr_heap, 0, 512)
 			}
 			if (g_bp_orig_heap == 0)
 			{
-				g_bp_orig_heap = Libc.Malloc(512)
+				g_bp_orig_heap = ehs::Libc::Malloc(512)
 				if (g_bp_orig_heap == 0)
 					Return 1
-				Libc.Memset(g_bp_orig_heap, 0, 512)
+				ehs::Libc::Memset(g_bp_orig_heap, 0, 512)
 			}
 			Return 0
 		}
@@ -287,14 +287,14 @@ Namespace ehs
 		UInt_64 WaitChild(UInt_64 pid, UInt_64 options)
 		{
 			g_wait_status = 0
-			UInt_64 buf = Libc.Malloc(8)
+			UInt_64 buf = ehs::Libc::Malloc(8)
 			if (buf == 0)
 				Return 0
 			UInt_64 *st = (UInt_64 *)buf
 			st[0] = 0
-			UInt_64 r = Debug.WaitPid(pid, buf, options)
+			UInt_64 r = ehs::Debug::WaitPid(pid, buf, options)
 			g_wait_status = st[0]
-			Libc.Free(buf)
+			ehs::Libc::Free(buf)
 			Return r
 		}
 
@@ -321,7 +321,7 @@ Namespace ehs
 					Return r
 				if (r != 0)
 					Return 0
-				UInt_64 alive = Window.PumpWait(16)
+				UInt_64 alive = ehs::Window::PumpWait(16)
 				if (alive == 0)
 				{
 					r = WaitChild(pid, WNOHANG)
@@ -388,7 +388,7 @@ Namespace ehs
 				Return 0
 			if (b == 0)
 				Return 0
-			if (Libc.StrCmp(a, b) == 0)
+			if (ehs::Libc::StrCmp(a, b) == 0)
 				Return 1
 			/* Basename equality. */
 			UInt_64 al = StrLen(a)
@@ -415,7 +415,7 @@ Namespace ehs
 			}
 			Char_8 *an = a + ab
 			Char_8 *bn = b + bb
-			if (Libc.StrCmp(an, bn) == 0)
+			if (ehs::Libc::StrCmp(an, bn) == 0)
 				Return 1
 			Return 0
 		}
@@ -686,17 +686,17 @@ Namespace ehs
 			UInt_64 bytes = FRAME_MAX * 8
 			if (g_frame_rip_heap == 0)
 			{
-				g_frame_rip_heap = Libc.Malloc(bytes)
+				g_frame_rip_heap = ehs::Libc::Malloc(bytes)
 				if (g_frame_rip_heap == 0)
 					Return 1
-				Libc.Memset(g_frame_rip_heap, 0, bytes)
+				ehs::Libc::Memset(g_frame_rip_heap, 0, bytes)
 			}
 			if (g_frame_rbp_heap == 0)
 			{
-				g_frame_rbp_heap = Libc.Malloc(bytes)
+				g_frame_rbp_heap = ehs::Libc::Malloc(bytes)
 				if (g_frame_rbp_heap == 0)
 					Return 1
-				Libc.Memset(g_frame_rbp_heap, 0, bytes)
+				ehs::Libc::Memset(g_frame_rbp_heap, 0, bytes)
 			}
 			Return 0
 		}
@@ -922,24 +922,24 @@ Namespace ehs
 			UInt_64 bytes = WATCH_MAX * 8
 			if (g_man_frame_heap == 0)
 			{
-				g_man_frame_heap = Libc.Malloc(bytes)
+				g_man_frame_heap = ehs::Libc::Malloc(bytes)
 				if (g_man_frame_heap == 0)
 					Return 1
-				Libc.Memset(g_man_frame_heap, 0, bytes)
+				ehs::Libc::Memset(g_man_frame_heap, 0, bytes)
 			}
 			if (g_man_off_heap == 0)
 			{
-				g_man_off_heap = Libc.Malloc(bytes)
+				g_man_off_heap = ehs::Libc::Malloc(bytes)
 				if (g_man_off_heap == 0)
 					Return 1
-				Libc.Memset(g_man_off_heap, 0, bytes)
+				ehs::Libc::Memset(g_man_off_heap, 0, bytes)
 			}
 			if (g_man_size_heap == 0)
 			{
-				g_man_size_heap = Libc.Malloc(bytes)
+				g_man_size_heap = ehs::Libc::Malloc(bytes)
 				if (g_man_size_heap == 0)
 					Return 1
-				Libc.Memset(g_man_size_heap, 0, bytes)
+				ehs::Libc::Memset(g_man_size_heap, 0, bytes)
 			}
 			Return 0
 		}
@@ -1604,7 +1604,7 @@ Namespace ehs
 			}
 			if (ty == WATCH_TY_F32)
 			{
-				if (Dwarf.FmtF32(v, dst, LOCAL_VAL_CAP) == 0)
+				if (ehs::Dwarf::FmtF32(v, dst, LOCAL_VAL_CAP) == 0)
 				{
 					dst[0] = 63
 					dst[1] = 0
@@ -1613,7 +1613,7 @@ Namespace ehs
 			}
 			if (ty == WATCH_TY_F64)
 			{
-				if (Dwarf.FmtF64(v, dst, LOCAL_VAL_CAP) == 0)
+				if (ehs::Dwarf::FmtF64(v, dst, LOCAL_VAL_CAP) == 0)
 				{
 					dst[0] = 63
 					dst[1] = 0
@@ -1710,7 +1710,7 @@ Namespace ehs
 				UInt_64 byteAddr = addr + i
 				UInt_64 aligned = byteAddr / 8
 				aligned = aligned * 8
-				UInt_64 word = Debug.PeekData(g_pid, aligned)
+				UInt_64 word = ehs::Debug::PeekData(g_pid, aligned)
 				UInt_64 shift = (byteAddr - aligned) * 8
 				UInt_64 s = 0
 				While (s < shift)
@@ -1731,7 +1731,7 @@ Namespace ehs
 			UInt_64 srcTy = TypeIdFromName(g_type_scratch)
 			if (ov == WATCH_TY_DEFAULT)
 				Return word
-			Return Dwarf.CastWatch(word, srcTy, ov, nativeSz)
+			Return ehs::Dwarf::CastWatch(word, srcTy, ov, nativeSz)
 		}
 
 		UInt_64 DisplayHasName(Char_8 *name)
@@ -1979,14 +1979,14 @@ Namespace ehs
 			if (rbp == 0)
 				Return
 			UInt_64 ip = FileIp(rip)
-			UInt_64 n = Dwarf.LocalCount(ip)
+			UInt_64 n = ehs::Dwarf::LocalCount(ip)
 			if (n > LOCAL_MAX)
 				n = LOCAL_MAX
 			UInt_64 i = 0
 			While (i < n)
 			{
 				g_fn_scratch[0] = 0
-				UInt_64 locOk, offBits, sz, param = Dwarf.LocalAt(ip, i, g_fn_scratch, 128)
+				UInt_64 locOk, offBits, sz, param = ehs::Dwarf::LocalAt(ip, i, g_fn_scratch, 128)
 				if (locOk != 0)
 				{
 					++i
@@ -2001,7 +2001,7 @@ Namespace ehs
 					if (hideHeap == 0)
 					{
 						g_type_scratch[0] = 0
-						if (Dwarf.LocalType(ip, i, g_type_scratch, LOCAL_TYPE_CAP) != 0)
+						if (ehs::Dwarf::LocalType(ip, i, g_type_scratch, LOCAL_TYPE_CAP) != 0)
 							CopyZType(g_type_scratch, g_ty_uint64)
 						AppendWatchOrHeap(g_fn_scratch, offBits, sz, param, WATCH_AUTO, rbp)
 					}
@@ -2038,7 +2038,7 @@ Namespace ehs
 					rip = g_rip
 			}
 			UInt_64 ip = FileIp(rip)
-			UInt_64 n = Dwarf.LocalCount(ip)
+			UInt_64 n = ehs::Dwarf::LocalCount(ip)
 			UInt_64 found = 0
 			UInt_64 offBits = 0
 			UInt_64 sz = 8
@@ -2048,7 +2048,7 @@ Namespace ehs
 			While (j < n)
 			{
 				g_file_scratch[0] = 0
-				UInt_64 locOk, locOff, locSz, locParam = Dwarf.LocalAt(ip, j, g_file_scratch, 256)
+				UInt_64 locOk, locOff, locSz, locParam = ehs::Dwarf::LocalAt(ip, j, g_file_scratch, 256)
 				if (locOk == 0)
 				{
 					if (NameEqCap(g_file_scratch, nm) != 0)
@@ -2056,7 +2056,7 @@ Namespace ehs
 						offBits = locOff
 						sz = locSz
 						param = locParam
-						if (Dwarf.LocalType(ip, j, g_type_scratch, LOCAL_TYPE_CAP) != 0)
+						if (ehs::Dwarf::LocalType(ip, j, g_type_scratch, LOCAL_TYPE_CAP) != 0)
 							CopyZType(g_type_scratch, g_ty_uint64)
 						found = 1
 						Break
@@ -2458,12 +2458,12 @@ Namespace ehs
 								rip = g_rip
 						}
 						UInt_64 ip = FileIp(rip)
-						UInt_64 n = Dwarf.LocalCount(ip)
+						UInt_64 n = ehs::Dwarf::LocalCount(ip)
 						UInt_64 j = 0
 						While (j < n)
 						{
 							g_file_scratch[0] = 0
-							UInt_64 locOk, locOff, locSz, locParam = Dwarf.LocalAt(ip, j, g_file_scratch, 256)
+							UInt_64 locOk, locOff, locSz, locParam = ehs::Dwarf::LocalAt(ip, j, g_file_scratch, 256)
 							if (locOk == 0)
 							{
 								if (NameEqCap(g_file_scratch, name) != 0)
@@ -2472,7 +2472,7 @@ Namespace ehs
 									g_find_sz = locSz
 									g_find_param = locParam
 									g_find_fr = fr
-									if (Dwarf.LocalType(ip, j, g_find_type, LOCAL_TYPE_CAP) != 0)
+									if (ehs::Dwarf::LocalType(ip, j, g_find_type, LOCAL_TYPE_CAP) != 0)
 										CopyZType(g_find_type, g_ty_uint64)
 									found = 1
 									Break
@@ -2937,7 +2937,7 @@ Namespace ehs
 			UInt_64 ip = FileIp(rip)
 			g_fn_scratch[0] = 0
 			UInt_64 got = 1
-			if (Dwarf.FuncAt(ip, g_fn_scratch, 128) == 0)
+			if (ehs::Dwarf::FuncAt(ip, g_fn_scratch, 128) == 0)
 			{
 				if (g_fn_scratch[0] != 0)
 					got = 0
@@ -3039,8 +3039,8 @@ Namespace ehs
 					Break
 				if ((rbp & 7) != 0)
 					Break
-				UInt_64 nextRbp = Debug.PeekData(g_pid, rbp)
-				UInt_64 nextRip = Debug.PeekData(g_pid, rbp + 8)
+				UInt_64 nextRbp = ehs::Debug::PeekData(g_pid, rbp)
+				UInt_64 nextRip = ehs::Debug::PeekData(g_pid, rbp + 8)
 				/* Peek failure returns all-bits-one from glibc -1. */
 				if (nextRbp == 18446744073709551615)
 					Break
@@ -3117,6 +3117,51 @@ Namespace ehs
 		{
 			EnsureFrames()
 			Return g_local_n
+		}
+
+		UInt_64 WatchViewCount()
+		{
+			Return LocalCount()
+		}
+
+		UInt_64 WatchViewLocal(UInt_64 row)
+		{
+			Return row
+		}
+
+		UInt_64 WatchViewDepth(UInt_64 row)
+		{
+			Return 0
+		}
+
+		UInt_64 WatchViewCanExpand(UInt_64 row)
+		{
+			Return 0
+		}
+
+		UInt_64 WatchViewExpanded(UInt_64 row)
+		{
+			Return 0
+		}
+
+		Char_8 *WatchViewName(UInt_64 row)
+		{
+			Return WatchDisplayName(row)
+		}
+
+		Char_8 *WatchViewType(UInt_64 row)
+		{
+			Return LocalType(row)
+		}
+
+		Char_8 *WatchViewValue(UInt_64 row)
+		{
+			Return LocalValue(row)
+		}
+
+		Void WatchViewToggle(UInt_64 row)
+		{
+			Return
 		}
 
 		Char_8 *LocalName(UInt_64 i)
@@ -3211,6 +3256,26 @@ Namespace ehs
 			Return 0
 		}
 
+		UInt_64 WatchViewDdCount(UInt_64 viewRow)
+		{
+			Return WatchDdCount(WatchViewLocal(viewRow))
+		}
+
+		UInt_64 WatchViewDdTyAt(UInt_64 viewRow, UInt_64 row)
+		{
+			Return WatchDdTyAt(WatchViewLocal(viewRow), row)
+		}
+
+		Char_8 *WatchViewDdLabel(UInt_64 ty, UInt_64 viewRow)
+		{
+			Return WatchDdLabel(ty, WatchViewLocal(viewRow))
+		}
+
+		UInt_64 WatchViewSetType(UInt_64 viewRow, UInt_64 ty)
+		{
+			Return WatchSetType(WatchViewLocal(viewRow), ty)
+		}
+
 		UInt_64 LocalIsParam(UInt_64 i)
 		{
 			if (i >= g_local_n)
@@ -3247,10 +3312,10 @@ Namespace ehs
 		{
 			if (g_regs_heap != 0)
 				Return 0
-			g_regs_heap = Libc.Malloc(REGS_BYTES)
+			g_regs_heap = ehs::Libc::Malloc(REGS_BYTES)
 			if (g_regs_heap == 0)
 				Return 1
-			Libc.Memset(g_regs_heap, 0, REGS_BYTES)
+			ehs::Libc::Memset(g_regs_heap, 0, REGS_BYTES)
 			Return 0
 		}
 
@@ -3265,16 +3330,16 @@ Namespace ehs
 			/* Keep heap buffer authoritative for RIP before SETREGS. */
 			UInt_64 *r = (UInt_64 *)g_regs_heap
 			r[REG_RIP] = g_rip
-			Return Debug.SetRegisters(g_pid, g_regs_heap)
+			Return ehs::Debug::SetRegisters(g_pid, g_regs_heap)
 		}
 
 		/* Force editor location from a gutter breakpoint slot. */
 		Void ApplyBpLocation(UInt_64 bi)
 		{
-			UInt_64 line = Breakpoints.LineAt(bi)
+			UInt_64 line = ehs::Breakpoints::LineAt(bi)
 			if (line == 0)
 				line = 1
-			Char_8 *path = Breakpoints.PathAt(bi)
+			Char_8 *path = ehs::Breakpoints::PathAt(bi)
 			if (path != 0)
 				CopyZ(g_loc_file, path, 256)
 			g_loc_line = line
@@ -3299,7 +3364,7 @@ Namespace ehs
 			UInt_64 ip = g_rip
 			if (ip >= g_bias)
 				ip = ip - g_bias
-			UInt_64 rc, line = Dwarf.Lookup(ip, g_loc_file, 256)
+			UInt_64 rc, line = ehs::Dwarf::Lookup(ip, g_loc_file, 256)
 			if (rc == 0)
 			{
 				g_loc_line = line
@@ -3322,7 +3387,7 @@ Namespace ehs
 		UInt_64 FindBpAt(UInt_64 addr)
 		{
 			UInt_64 i = 0
-			UInt_64 n = Breakpoints.Count()
+			UInt_64 n = ehs::Breakpoints::Count()
 			/* Only inserted INT3s — matching resolved-but-removed addrs made
 			   StepInsn re-plant mid-step and poke-corrupt the next insn. */
 			While (i < n)
@@ -3348,10 +3413,10 @@ Namespace ehs
 				UInt_64 ba = BpAddr(i)
 				UInt_64 orig = BpOrig(i)
 				/* Restore the full saved word — never RMW a truncated peek. */
-				if (Debug.PokeData(g_pid, ba, orig) != 0)
+				if (ehs::Debug::PokeData(g_pid, ba, orig) != 0)
 					Return 1
 				/* Verify INT3 is gone — otherwise SingleStep re-hits the same BP. */
-				UInt_64 cur = Debug.PeekData(g_pid, ba)
+				UInt_64 cur = ehs::Debug::PeekData(g_pid, ba)
 				if ((cur & 255) == 204)
 					Return 1
 			}
@@ -3385,14 +3450,14 @@ Namespace ehs
 			SetBpAddr(i, a)
 			if (a == 0)
 				Return 1
-			UInt_64 w, Bool fine = Debug.PeekDataOk(g_pid, a)
+			UInt_64 w, Bool fine = ehs::Debug::PeekDataOk(g_pid, a)
 			if (fine == False)
 				Return 1
 			/* Clear low byte with subtract — (w/256)*256 is 32-bit imul in
 			   Arctyx and zeros the rest of the poke word (kills next insn). */
 			UInt_64 nw = w - (w & 255)
 			nw = nw + 204
-			if (Debug.PokeData(g_pid, a, nw) != 0)
+			if (ehs::Debug::PokeData(g_pid, a, nw) != 0)
 				Return 1
 			SetBpOrig(i, w)
 			g_bp_ins[i] = 1
@@ -3401,7 +3466,7 @@ Namespace ehs
 
 		Void BpResolveAll()
 		{
-			UInt_64 n = Breakpoints.Count()
+			UInt_64 n = ehs::Breakpoints::Count()
 			UInt_64 i = 0
 			While (i < BP_MAX)
 			{
@@ -3410,12 +3475,12 @@ Namespace ehs
 				SetBpAddr(i, 0)
 				if (i < n)
 				{
-					Char_8 *path = Breakpoints.PathAt(i)
-					UInt_64 line = Breakpoints.LineAt(i)
+					Char_8 *path = ehs::Breakpoints::PathAt(i)
+					UInt_64 line = ehs::Breakpoints::LineAt(i)
 					UInt_64 rc = 1
 					UInt_64 fileA = 0
 					if (path != 0)
-						rc, fileA = Dwarf.AddrForLine(path, line)
+						rc, fileA = ehs::Dwarf::AddrForLine(path, line)
 					if (rc == 0)
 					{
 						SetBpFileAddr(i, fileA)
@@ -3438,7 +3503,7 @@ Namespace ehs
 			   Insert short-circuited and skipped re-plant after Cont/StepOff. */
 			BpRemoveAll()
 			BpResolveAll()
-			UInt_64 n = Breakpoints.Count()
+			UInt_64 n = ehs::Breakpoints::Count()
 			UInt_64 i = 0
 			UInt_64 armed = 0
 			UInt_64 resolved = 0
@@ -3501,7 +3566,7 @@ Namespace ehs
 			if (bi == BP_NONE)
 				Return 0
 			BpRemoveOne(bi)
-			UInt_64 rc = Debug.SingleStep(g_pid)
+			UInt_64 rc = ehs::Debug::SingleStep(g_pid)
 			if (rc != 0)
 			{
 				BpInsertOne(bi)
@@ -3568,7 +3633,7 @@ Namespace ehs
 			m[10] = 101
 			m[11] = 32
 			m[12] = 0
-			UInt_64 ln = Breakpoints.LineAt(bi)
+			UInt_64 ln = ehs::Breakpoints::LineAt(bi)
 			if (ln == 0)
 				ln = 1
 			UInt_64 p = 12
@@ -3605,8 +3670,8 @@ Namespace ehs
 				Return 1
 			if (EnsureRegsHeap() != 0)
 				Return 1
-			Libc.Memset(g_regs_heap, 0, REGS_BYTES)
-			UInt_64 rc = Debug.GetRegisters(g_pid, g_regs_heap)
+			ehs::Libc::Memset(g_regs_heap, 0, REGS_BYTES)
+			UInt_64 rc = ehs::Debug::GetRegisters(g_pid, g_regs_heap)
 			if (rc != 0)
 				Return 1
 			UInt_64 *r = (UInt_64 *)g_regs_heap
@@ -3650,7 +3715,7 @@ Namespace ehs
 
 		UInt_64 DwarfOk()
 		{
-			Return Dwarf.Loaded()
+			Return ehs::Dwarf::Loaded()
 		}
 
 		UInt_64 HaveRegs()
@@ -3747,7 +3812,7 @@ Namespace ehs
 				ClearArmedMeta()
 				ClearLoc()
 				ClearStep()
-				Build.FinishIoCapture(code)
+				ehs::Build::FinishIoCapture(code)
 				Char_8 m[] = "Process exited"
 				SetMsg(m)
 				Return 0
@@ -3802,7 +3867,7 @@ Namespace ehs
 			ClearArmedMeta()
 			ClearLoc()
 			ClearStep()
-			Build.AbortIoCapture()
+			ehs::Build::AbortIoCapture()
 			Char_8 m4[] = "Process ended"
 			SetMsg(m4)
 			Return 0
@@ -3827,17 +3892,17 @@ Namespace ehs
 			ClearArmedMeta()
 			ClearStep()
 			CopyZ(g_exe, exe, 512)
-			Dwarf.Load(g_exe)
+			ehs::Dwarf::Load(g_exe)
 			/* Capture debuggee stdout/stderr into the IDE console (same as Run). */
-			if (Build.BeginIoCapture(g_exe) != 0)
+			if (ehs::Build::BeginIoCapture(g_exe) != 0)
 			{
 				Char_8 epipe[] = "console pipe failed"
 				SetMsg(epipe)
 				Return 1
 			}
-			UInt_64 rfd = Build.CaptureReadFd()
-			UInt_64 wfd = Build.CaptureWriteFd()
-			UInt_64 pid = Debug.Fork()
+			UInt_64 rfd = ehs::Build::CaptureReadFd()
+			UInt_64 wfd = ehs::Build::CaptureWriteFd()
+			UInt_64 pid = ehs::Debug::Fork()
 			if (pid == 0)
 			{
 				if (rfd != 0)
@@ -3848,18 +3913,18 @@ Namespace ehs
 					dup2(wfd, 2)
 					close(wfd)
 				}
-				Debug.Ptrace(0, 0, 0, 0)
-				UInt_64 argv = Libc.Malloc(16)
+				ehs::Debug::Ptrace(0, 0, 0, 0)
+				UInt_64 argv = ehs::Libc::Malloc(16)
 				UInt_64 *a = (UInt_64 *)argv
 				a[0] = g_exe
 				a[1] = 0
-				Debug.Execve(g_exe, argv, 0)
+				ehs::Debug::Execve(g_exe, argv, 0)
 				exit(127)
 			}
-			Build.CaptureParentDone()
+			ehs::Build::CaptureParentDone()
 			if (pid > 9223372036854775807)
 			{
-				Build.AbortIoCapture()
+				ehs::Build::AbortIoCapture()
 				Char_8 e2[] = "fork failed"
 				SetMsg(e2)
 				Return 1
@@ -3871,11 +3936,11 @@ Namespace ehs
 			{
 				Char_8 ewait[] = "attach wait failed"
 				SetMsg(ewait)
-				Debug.Kill(pid, SIGKILL)
+				ehs::Debug::Kill(pid, SIGKILL)
 				WaitChild(pid, WNOHANG)
 				g_pid = 0
 				g_state = ST_IDLE
-				Build.AbortIoCapture()
+				ehs::Build::AbortIoCapture()
 				Return 1
 			}
 			g_state = ST_STOPPED
@@ -3884,7 +3949,7 @@ Namespace ehs
 			ArmBreakpoints()
 			/* Attach is usually the prologue — wipe Loc* so the editor stays blank until Cont/BP/Step. */
 			ClearLoc()
-			UInt_64 nbp = Breakpoints.Count()
+			UInt_64 nbp = ehs::Breakpoints::Count()
 			UInt_64 narm = ArmedCount()
 			if (nbp != 0)
 			{
@@ -3925,7 +3990,7 @@ Namespace ehs
 				Return 1
 			}
 			ArmBreakpoints()
-			if (Breakpoints.Count() != 0)
+			if (ehs::Breakpoints::Count() != 0)
 			{
 				if (ArmedCount() == 0)
 				{
@@ -3934,7 +3999,7 @@ Namespace ehs
 					Return 1
 				}
 			}
-			UInt_64 rc = Debug.Cont(g_pid, 0)
+			UInt_64 rc = ehs::Debug::Cont(g_pid, 0)
 			if (rc != 0)
 			{
 				Char_8 e2[] = "continue failed"
@@ -3958,7 +4023,7 @@ Namespace ehs
 
 		UInt_64 PeekByte(UInt_64 addr)
 		{
-			UInt_64 w = Debug.PeekData(g_pid, addr)
+			UInt_64 w = ehs::Debug::PeekData(g_pid, addr)
 			Return w & 255
 		}
 
@@ -4056,7 +4121,7 @@ Namespace ehs
 					Return 1
 				}
 			}
-			UInt_64 rc = Debug.SingleStep(g_pid)
+			UInt_64 rc = ehs::Debug::SingleStep(g_pid)
 			if (rc != 0)
 			{
 				if (bi != BP_NONE)
@@ -4122,7 +4187,7 @@ Namespace ehs
 			if (temp != 0)
 			{
 				if (g_pid != 0)
-					Debug.PokeData(g_pid, addr, orig)
+					ehs::Debug::PokeData(g_pid, addr, orig)
 			}
 			if (g_state != ST_STOPPED)
 				Return
@@ -4168,25 +4233,25 @@ Namespace ehs
 			UInt_64 orig = 0
 			if (userBi == BP_NONE)
 			{
-				orig = Debug.PeekData(g_pid, addr)
+				orig = ehs::Debug::PeekData(g_pid, addr)
 				UInt_64 patched = orig - (orig & 255)
 				patched = patched + 204
-				if (Debug.PokeData(g_pid, addr, patched) != 0)
+				if (ehs::Debug::PokeData(g_pid, addr, patched) != 0)
 					Return 1
 				temp = 1
 			}
-			UInt_64 rc = Debug.Cont(g_pid, 0)
+			UInt_64 rc = ehs::Debug::Cont(g_pid, 0)
 			if (rc != 0)
 			{
 				if (temp != 0)
-					Debug.PokeData(g_pid, addr, orig)
+					ehs::Debug::PokeData(g_pid, addr, orig)
 				Return 1
 			}
 			g_state = ST_RUNNING
 			g_have_regs = 0
 			UInt_64 wr = WaitChildQuick(g_pid)
 			if (temp != 0)
-				Debug.PokeData(g_pid, addr, orig)
+				ehs::Debug::PokeData(g_pid, addr, orig)
 			if (wr != g_pid)
 				Return 1
 			OnStop(g_wait_status)
@@ -4297,7 +4362,7 @@ Namespace ehs
 			if (kind == STEP_OVER)
 			{
 				UInt_64 ip0 = FileIp(g_rip)
-				UInt_64 nrc, next = Dwarf.NextLineAddr(ip0)
+				UInt_64 nrc, next = ehs::Dwarf::NextLineAddr(ip0)
 				if (nrc != 0)
 				{
 					Char_8 e1[] = "no next source line"
@@ -4309,8 +4374,15 @@ Namespace ehs
 				/* Restore all original bytes — do not replant until the step
 				   finishes (replant poke can clobber neighboring insns). */
 				BpRemoveAll()
+				RefreshRegs()
+				UInt_64 startRsp = 0
+				if (g_regs_heap != 0)
+				{
+					UInt_64 *sr = (UInt_64 *)g_regs_heap
+					startRsp = sr[REG_RSP]
+				}
 				UInt_64 guard = 0
-				While (guard < 256)
+				While (guard < 4096)
 				{
 					++guard
 					if (g_state != ST_STOPPED)
@@ -4320,13 +4392,13 @@ Namespace ehs
 						SetMsg(m1)
 						Return 0
 					}
-					if (g_have_regs != 0)
-					{
-						if (g_rip >= target)
-							Break
-					}
 					UInt_64 before = g_rip
-					UInt_64 rc = StepInsn()
+					UInt_64 clen = CallLenAt(g_rip)
+					UInt_64 rc = 0
+					if (clen != 0)
+						rc = RunToSync(g_rip + clen)
+					else
+						rc = StepInsn()
 					if (rc != 0)
 					{
 						ArmBreakpoints()
@@ -4344,8 +4416,34 @@ Namespace ehs
 							Return 1
 						}
 					}
-					if (SourceStepDone(startOk, startLine, startFile, startRip) != 0)
-						Break
+					if (g_bp_hit < BP_MAX)
+					{
+						if (g_rip != startRip)
+							Break
+					}
+					RefreshRegs()
+					UInt_64 rsp = startRsp
+					if (g_regs_heap != 0)
+					{
+						UInt_64 *rr = (UInt_64 *)g_regs_heap
+						rsp = rr[REG_RSP]
+					}
+					UInt_64 deeper = 0
+					if (startRsp != 0)
+					{
+						if (rsp < startRsp)
+							deeper = 1
+					}
+					if (deeper == 0)
+					{
+						if (g_have_regs != 0)
+						{
+							if (g_rip >= target)
+								Break
+						}
+						if (SourceStepDone(startOk, startLine, startFile, startRip) != 0)
+							Break
+					}
 				}
 				ArmBreakpoints()
 				RefreshLocation()
@@ -4444,7 +4542,7 @@ Namespace ehs
 				SetMsg(e)
 				Return 1
 			}
-			Debug.Kill(g_pid, SIGSTOP)
+			ehs::Debug::Kill(g_pid, SIGSTOP)
 			WaitChildAlive(g_pid)
 			OnStop(g_wait_status)
 			Return 0
@@ -4463,13 +4561,13 @@ Namespace ehs
 			}
 			if (g_state == ST_RUNNING)
 			{
-				Debug.Kill(g_pid, SIGSTOP)
+				ehs::Debug::Kill(g_pid, SIGSTOP)
 				WaitChildAlive(g_pid)
 				g_state = ST_STOPPED
 			}
 			BpRemoveAll()
-			Debug.Detach(g_pid)
-			Debug.Kill(g_pid, SIGKILL)
+			ehs::Debug::Detach(g_pid)
+			ehs::Debug::Kill(g_pid, SIGKILL)
 			WaitChildAlive(g_pid)
 			g_pid = 0
 			g_state = ST_IDLE
@@ -4478,7 +4576,7 @@ Namespace ehs
 			ClearArmedMeta()
 			ClearLoc()
 			ClearStep()
-			Build.AbortIoCapture()
+			ehs::Build::AbortIoCapture()
 			Char_8 m[] = "Stopped"
 			SetMsg(m)
 			Return 0
@@ -4493,7 +4591,7 @@ Namespace ehs
 		{
 			UInt_64 n = 0
 			UInt_64 i = 0
-			UInt_64 c = Breakpoints.Count()
+			UInt_64 c = ehs::Breakpoints::Count()
 			While (i < c)
 			{
 				if (g_bp_ins[i] != 0)
@@ -4509,7 +4607,7 @@ Namespace ehs
 			if (g_state == ST_STOPPED)
 				BpRemoveAll()
 			ClearArmedMeta()
-			Breakpoints.ClearAll()
+			ehs::Breakpoints::ClearAll()
 			Char_8 m[] = "Breakpoints cleared"
 			SetMsg(m)
 			Return

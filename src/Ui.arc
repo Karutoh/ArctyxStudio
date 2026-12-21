@@ -9,10 +9,11 @@
 #include "WatchBar.arc"
 #include "WatchSizeBar.arc"
 #include "Decoration.arc"
-#include "Project.arc"
 #include "Dialog.arc"
 #include "Setup.arc"
+#include "Project.arc"
 #include "Debugger.arc"
+#include "Git.arc"
 /* Breakpoints.arc is pulled in via Debugger.arc */
 
 Namespace ehs
@@ -157,7 +158,7 @@ Namespace ehs
 		Const UInt_64 MENU_COUNT = 4
 		/* 0 closed; 1 arch; 2 target; 3 Run/Debug launch; 4 build mode */
 		UInt_64 g_tb_dd = 0
-		/* Watch type dropdown: 0 closed; watch index+1 when open. */
+		/* Watch type dropdown: 0 closed; view-row index when open. */
 		UInt_64 g_watch_ty_dd = 0
 		UInt_64 g_watch_ty_wi = 0
 		UInt_64 g_watch_ty_x = 0
@@ -218,6 +219,8 @@ Namespace ehs
 		Char_8 g_mi_exit[] = "Exit"
 		Char_8 g_mi_closeproj[] = "Close Project"
 		Char_8 g_mi_find[] = "Find"
+		Char_8 g_mi_copy[] = "Copy"
+		Char_8 g_mi_selall[] = "Select All"
 		Char_8 g_find_lab[] = "Find"
 		Char_8 g_find_case_lab[] = "Aa"
 		Char_8 g_find_repl_lab[] = "Replace"
@@ -266,11 +269,30 @@ Namespace ehs
 		Char_8 g_mi_console[] = "Console"
 		Char_8 g_mi_debugger[] = "Debugger"
 		Char_8 g_mi_build[] = "Build"
-		Char_8 g_mi_github[] = "Github"
-		Char_8 g_cmd_github[] = "xdg-open 'https://github.com/Karutoh/ArctyxStudio' >/dev/null 2>&1 &"
+		Char_8 g_mi_git[] = "Git"
+		Char_8 g_mi_arctyx_gh[] = "Arctyx Github"
+		Char_8 g_mi_github[] = "ArctyxStudio Github"
+		Char_8 g_mi_wiki[] = "Arctyx Wiki"
+		Char_8 g_cmd_arctyx_gh[] = "start \"\" \"https://github.com/Karutoh/Arctyx\""
+		Char_8 g_cmd_github[] = "start \"\" \"https://github.com/Karutoh/ArctyxStudio\""
+		Char_8 g_cmd_wiki[] = "start \"\" \"https://github.com/Karutoh/Arctyx/wiki\""
 		Char_8 g_pt_console[] = "Console"
 		Char_8 g_pt_build[] = "Build"
 		Char_8 g_pt_debugger[] = "Debugger"
+		Char_8 g_pt_git[] = "Git"
+		Char_8 g_git_refresh[] = "Refresh"
+		Char_8 g_git_stage[] = "Stage"
+		Char_8 g_git_unstage[] = "Unstage"
+		Char_8 g_git_stageall[] = "Stage All"
+		Char_8 g_git_unstageall[] = "Unstage All"
+		Char_8 g_git_commit[] = "Commit"
+		Char_8 g_git_pull[] = "Pull"
+		Char_8 g_git_push[] = "Push"
+		Char_8 g_git_init[] = "Initialize"
+		Char_8 g_git_branchlab[] = "branch"
+		Char_8 g_git_fileslab[] = "CHANGES"
+		Char_8 g_git_difflab[] = "DIFF"
+		Char_8 g_git_msgph[] = "Commit message"
 		Char_8 g_ex_title[] = "EXPLORER"
 		Char_8 g_ex_noproj[] = "(no project)"
 		Char_8 g_path_buf[512]
@@ -394,6 +416,16 @@ Namespace ehs
 		UInt_64 g_con_list_b = 0
 		UInt_64 g_con_sb_drag = 0
 		UInt_64 g_con_sb_grab = 0
+		/* Console / Build text selection. Offsets are bytes in the active log. */
+		UInt_64 g_con_focus = 0
+		UInt_64 g_con_sel_drag = 0
+		UInt_64 g_con_sel_on = 0
+		UInt_64 g_con_sel_tab = 0
+		UInt_64 g_con_anc = 0
+		UInt_64 g_con_car = 0
+		UInt_64 g_con_sel_snap = 0
+		UInt_64 g_con_seen0 = 0
+		UInt_64 g_con_seen1 = 0
 		/* 1 = keep console pinned to newest output. */
 		UInt_64 g_con_follow = 1
 		/* 1 while inside an unclosed block comment across editor lines. */
@@ -423,11 +455,37 @@ Namespace ehs
 		UInt_64 g_field_drag = 0
 		/* Console panel height (px) and vertical splitter drag. */
 		UInt_64 g_console_h = 140
-		/* Bottom panel: Console / Build / Debugger tabs (closable; View restores). */
+		/* Bottom panel: Console / Build / Debugger / Git tabs (closable; View restores). */
 		UInt_64 g_bot_console = 1
 		UInt_64 g_bot_build = 1
-		/* 0 = Console, 1 = Build, 2 = Debugger */
+		UInt_64 g_git_vis = 1
+		UInt_64 g_git_need = 1
+		/* 0 = Console, 1 = Build, 2 = Debugger, 3 = Git */
 		UInt_64 g_bot_tab = 0
+		UInt_64 g_git_btn_n = 9
+		UInt_64 g_git_btn_x[9]
+		UInt_64 g_git_btn_y[9]
+		UInt_64 g_git_btn_w[9]
+		UInt_64 g_git_btn_h = 0
+		UInt_64 g_git_btn_hot = 0
+		UInt_64 g_git_msg_x0 = 0
+		UInt_64 g_git_msg_y0 = 0
+		UInt_64 g_git_msg_w = 0
+		UInt_64 g_git_msg_h = 0
+		UInt_64 g_git_files_x0 = 0
+		UInt_64 g_git_files_y0 = 0
+		UInt_64 g_git_files_r = 0
+		UInt_64 g_git_files_b = 0
+		UInt_64 g_git_diff_x0 = 0
+		UInt_64 g_git_diff_y0 = 0
+		UInt_64 g_git_diff_r = 0
+		UInt_64 g_git_diff_b = 0
+		UInt_64 g_git_fscroll = 0
+		UInt_64 g_git_dscroll = 0
+		UInt_64 g_git_frows = 1
+		UInt_64 g_git_drows = 1
+		UInt_64 g_git_fview = 1
+		UInt_64 g_git_dview = 1
 		UInt_64 g_bot_close_hot = 18446744073709551615
 		/* Debug content rect published by DrawDebugContent. */
 		UInt_64 g_dbg_content_y0 = 0
@@ -567,9 +625,9 @@ Namespace ehs
 			Char_8 k12[] = "Enum"
 			Char_8 k13[] = "Static"
 			Char_8 k14[] = "Extern"
-			Char_8 k15[] = "Include"
-			Char_8 k16[] = "New"
-			Char_8 k17[] = "Del"
+			Char_8 k15[] = "New"
+			Char_8 k16[] = "Del"
+			Char_8 k17[] = "DelArr"
 			Char_8 k18[] = "Syscall"
 			Char_8 k19[] = "FnAddr"
 			Char_8 k20[] = "DataAddr"
@@ -578,6 +636,8 @@ Namespace ehs
 			Char_8 k23[] = "Alias"
 			Char_8 k24[] = "Priv"
 			Char_8 k25[] = "Prot"
+			Char_8 k26[] = "Move"
+			Char_8 k27[] = "this"
 			Char_8 t0[] = "Void"
 			Char_8 t1[] = "Bool"
 			Char_8 t2[] = "Byte"
@@ -594,101 +654,102 @@ Namespace ehs
 			Char_8 t13[] = "Char_32"
 			Char_8 t14[] = "Float_32"
 			Char_8 t15[] = "Float_64"
-			Char_8 b0[] = "true"
-			Char_8 b1[] = "false"
-			Char_8 b2[] = "True"
-			Char_8 b3[] = "False"
-			if (Libc.StrCmp(w, k0) == 0)
+			Char_8 b0[] = "True"
+			Char_8 b1[] = "False"
+			Char_8 b2[] = "Null"
+			if (ehs::Libc::StrCmp(w, k0) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k1) == 0)
+			if (ehs::Libc::StrCmp(w, k1) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k2) == 0)
+			if (ehs::Libc::StrCmp(w, k2) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k3) == 0)
+			if (ehs::Libc::StrCmp(w, k3) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k4) == 0)
+			if (ehs::Libc::StrCmp(w, k4) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k5) == 0)
+			if (ehs::Libc::StrCmp(w, k5) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k6) == 0)
+			if (ehs::Libc::StrCmp(w, k6) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k7) == 0)
+			if (ehs::Libc::StrCmp(w, k7) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k8) == 0)
+			if (ehs::Libc::StrCmp(w, k8) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k9) == 0)
+			if (ehs::Libc::StrCmp(w, k9) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k10) == 0)
+			if (ehs::Libc::StrCmp(w, k10) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k11) == 0)
+			if (ehs::Libc::StrCmp(w, k11) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k12) == 0)
+			if (ehs::Libc::StrCmp(w, k12) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k13) == 0)
+			if (ehs::Libc::StrCmp(w, k13) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k14) == 0)
+			if (ehs::Libc::StrCmp(w, k14) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k15) == 0)
+			if (ehs::Libc::StrCmp(w, k15) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k16) == 0)
+			if (ehs::Libc::StrCmp(w, k16) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k17) == 0)
+			if (ehs::Libc::StrCmp(w, k17) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k18) == 0)
+			if (ehs::Libc::StrCmp(w, k18) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k19) == 0)
+			if (ehs::Libc::StrCmp(w, k19) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k20) == 0)
+			if (ehs::Libc::StrCmp(w, k20) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k21) == 0)
+			if (ehs::Libc::StrCmp(w, k21) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k22) == 0)
+			if (ehs::Libc::StrCmp(w, k22) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k23) == 0)
+			if (ehs::Libc::StrCmp(w, k23) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k24) == 0)
+			if (ehs::Libc::StrCmp(w, k24) == 0)
 				Return 1
-			if (Libc.StrCmp(w, k25) == 0)
+			if (ehs::Libc::StrCmp(w, k25) == 0)
 				Return 1
-			if (Libc.StrCmp(w, t0) == 0)
+			if (ehs::Libc::StrCmp(w, k26) == 0)
+				Return 1
+			if (ehs::Libc::StrCmp(w, k27) == 0)
+				Return 1
+			if (ehs::Libc::StrCmp(w, t0) == 0)
 				Return 2
-			if (Libc.StrCmp(w, t1) == 0)
+			if (ehs::Libc::StrCmp(w, t1) == 0)
 				Return 2
-			if (Libc.StrCmp(w, t2) == 0)
+			if (ehs::Libc::StrCmp(w, t2) == 0)
 				Return 2
-			if (Libc.StrCmp(w, t3) == 0)
+			if (ehs::Libc::StrCmp(w, t3) == 0)
 				Return 2
-			if (Libc.StrCmp(w, t4) == 0)
+			if (ehs::Libc::StrCmp(w, t4) == 0)
 				Return 2
-			if (Libc.StrCmp(w, t5) == 0)
+			if (ehs::Libc::StrCmp(w, t5) == 0)
 				Return 2
-			if (Libc.StrCmp(w, t6) == 0)
+			if (ehs::Libc::StrCmp(w, t6) == 0)
 				Return 2
-			if (Libc.StrCmp(w, t7) == 0)
+			if (ehs::Libc::StrCmp(w, t7) == 0)
 				Return 2
-			if (Libc.StrCmp(w, t8) == 0)
+			if (ehs::Libc::StrCmp(w, t8) == 0)
 				Return 2
-			if (Libc.StrCmp(w, t9) == 0)
+			if (ehs::Libc::StrCmp(w, t9) == 0)
 				Return 2
-			if (Libc.StrCmp(w, t10) == 0)
+			if (ehs::Libc::StrCmp(w, t10) == 0)
 				Return 2
-			if (Libc.StrCmp(w, t11) == 0)
+			if (ehs::Libc::StrCmp(w, t11) == 0)
 				Return 2
-			if (Libc.StrCmp(w, t12) == 0)
+			if (ehs::Libc::StrCmp(w, t12) == 0)
 				Return 2
-			if (Libc.StrCmp(w, t13) == 0)
+			if (ehs::Libc::StrCmp(w, t13) == 0)
 				Return 2
-			if (Libc.StrCmp(w, t14) == 0)
+			if (ehs::Libc::StrCmp(w, t14) == 0)
 				Return 2
-			if (Libc.StrCmp(w, t15) == 0)
+			if (ehs::Libc::StrCmp(w, t15) == 0)
 				Return 2
-			if (Libc.StrCmp(w, b0) == 0)
+			if (ehs::Libc::StrCmp(w, b0) == 0)
 				Return 3
-			if (Libc.StrCmp(w, b1) == 0)
+			if (ehs::Libc::StrCmp(w, b1) == 0)
 				Return 3
-			if (Libc.StrCmp(w, b2) == 0)
-				Return 3
-			if (Libc.StrCmp(w, b3) == 0)
+			if (ehs::Libc::StrCmp(w, b2) == 0)
 				Return 3
 			Return 0
 		}
@@ -701,8 +762,8 @@ Namespace ehs
 			UInt_64 saved = line[end]
 			saved = saved & 255
 			line[end] = 0
-			Draw.SetBrush(color)
-			Draw.DrawText(x, y, line + start)
+			ehs::Draw::SetBrush(color)
+			ehs::Draw::DrawText(x, y, line + start)
 			line[end] = saved
 			Return
 		}
@@ -775,7 +836,7 @@ Namespace ehs
 		{
 			UInt_64 i = 0
 			UInt_64 cx = x
-			/* Display column — must match Buffer.ColAt / caret / click. */
+			/* Display column — must match ehs::Buffer::ColAt / caret / click. */
 			UInt_64 dispCol = 0
 			While (1)
 			{
@@ -784,10 +845,10 @@ Namespace ehs
 				if (ch == 0)
 					Return
 
-				/* Tab → next TAB_STOP boundary (same as Buffer.TabAdvance). */
+				/* Tab → next TAB_STOP boundary (same as ehs::Buffer::TabAdvance). */
 				if (ch == 9)
 				{
-					UInt_64 adv = Buffer.TabAdvance(dispCol)
+					UInt_64 adv = ehs::Buffer::TabAdvance(dispCol)
 					cx = cx + adv * CHAR_W
 					dispCol = dispCol + adv
 					++i
@@ -939,12 +1000,13 @@ Namespace ehs
 					Continue
 				}
 
-				/* Number (decimal / 0x hex) */
+				/* Number (decimal / float / 0x hex) */
 				if (IsDigitChar(ch) != 0)
 				{
 					UInt_64 start = i
 					++i
 					UInt_64 hex = 0
+					UInt_64 sawDot = 0
 					if (ch == 48)
 					{
 						UInt_64 n = line[i]
@@ -970,6 +1032,18 @@ Namespace ehs
 						{
 							++i
 							Continue
+						}
+						if (hex == 0)
+						{
+							if (c2 == 46)
+							{
+								if (sawDot == 0)
+								{
+									sawDot = 1
+									++i
+									Continue
+								}
+							}
 						}
 						if (c2 == 95)
 						{
@@ -1020,6 +1094,28 @@ Namespace ehs
 					}
 					word[w] = 0
 					UInt_64 kind = WordKind(word)
+					if (kind == 1)
+					{
+						Char_8 aliasKw[] = "Alias"
+						if (ehs::Libc::StrCmp(word, aliasKw) == 0)
+						{
+							UInt_64 aliasFirst = 1
+							UInt_64 p = 0
+							While (p < start)
+							{
+								UInt_64 pc = line[p]
+								pc = pc & 255
+								if (pc != 32)
+								{
+									if (pc != 9)
+										aliasFirst = 0
+								}
+								++p
+							}
+							if (aliasFirst == 0)
+								kind = 0
+						}
+					}
 					UInt_64 color = COL_TEXT
 					if (kind == 1)
 						color = COL_KW
@@ -1090,7 +1186,7 @@ Namespace ehs
 		Char_8 *TabTitle(UInt_64 i)
 		{
 			Char_8 *p = TabPath(i)
-			UInt_64 n = Libc.StrLen(p)
+			UInt_64 n = ehs::Libc::StrLen(p)
 			UInt_64 cut = 0
 			UInt_64 j = 0
 			While (j < n)
@@ -1110,8 +1206,8 @@ Namespace ehs
 				Return 0
 			if (suf == 0)
 				Return 0
-			UInt_64 plen = Libc.StrLen(path)
-			UInt_64 slen = Libc.StrLen(suf)
+			UInt_64 plen = ehs::Libc::StrLen(path)
+			UInt_64 slen = ehs::Libc::StrLen(suf)
 			/* Empty suffix must not match every path (broke empty-tab persist). */
 			if (slen == 0)
 				Return 0
@@ -1137,7 +1233,7 @@ Namespace ehs
 				Return 0
 			if (b == 0)
 				Return 0
-			UInt_64 cmp = Libc.StrCmp(a, b)
+			UInt_64 cmp = ehs::Libc::StrCmp(a, b)
 			if (cmp == 0)
 				Return 1
 			if (PathEndsWith(a, b) != 0)
@@ -1169,17 +1265,17 @@ Namespace ehs
 			   already 0 when the first project tab is created. */
 			if (id == g_active_tab)
 			{
-				if (PathsEqual(Buffer.Path(), TabPath(id)) != 0)
+				if (PathsEqual(ehs::Buffer::Path(), TabPath(id)) != 0)
 					Return
 			}
-			elif (Buffer.Modified() != 0)
-				Buffer.Save()
+			if (ehs::Buffer::Modified() != 0)
+				ehs::Buffer::Save()
 			g_active_tab = id
-			Buffer.Load(TabPath(id))
+			ehs::Buffer::Load(TabPath(id))
 			SyncExplorerSel()
 			g_status_kind = 0
-			FindBar.Blur()
-			Window.MarkDirty()
+			ehs::FindBar::Blur()
+			ehs::Window::MarkDirty()
 			PersistProjectSession()
 			Return
 		}
@@ -1189,15 +1285,17 @@ Namespace ehs
 		{
 			if (idx >= g_tab_count)
 				Return
-			FindBar.Blur()
+			ehs::FindBar::Blur()
 			if (g_tab_count <= 1)
 			{
 				g_tab_count = 0
 				g_active_tab = 0
-				Buffer.Clear()
-				Buffer.SetPath(0)
+				if (ehs::Buffer::Modified() != 0)
+					ehs::Buffer::Save()
+				ehs::Buffer::Clear()
+				ehs::Buffer::SetPath(0)
 				g_status_kind = 0
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				PersistProjectSession()
 				Return
 			}
@@ -1217,7 +1315,7 @@ Namespace ehs
 			}
 			if (g_active_tab > idx)
 				g_active_tab = g_active_tab - 1
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			PersistProjectSession()
 			Return
 		}
@@ -1287,17 +1385,17 @@ Namespace ehs
 		/* After OpenOrFocusPath: Arctyx resolves same-file calls only once the callee exists. */
 		UInt_64 Load()
 		{
-			UInt_64 rc = Draw.Load()
+			UInt_64 rc = ehs::Draw::Load()
 			if (rc != 0)
 				Return rc
-			OutLog.Init()
-			BuildLog.Init()
-			Build.Ensure()
-			rc = Editor.Startup()
+			ehs::OutLog::Init()
+			ehs::BuildLog::Init()
+			ehs::Build::Ensure()
+			rc = ehs::Editor::Startup()
 			if (rc != 0)
 				Return rc
-			FindBar.Clear()
-			FindBar.Close()
+			ehs::FindBar::Clear()
+			ehs::FindBar::Close()
 			g_ui_ready = 1
 			g_tab_count = 0
 			g_active_tab = 0
@@ -1305,21 +1403,23 @@ Namespace ehs
 			g_con_drag = 0
 			g_ex_w = EX_DEFAULT_W
 			g_ex_drag = 0
-			if (Project.LoadLast() == 0)
+			if (ehs::Project::LoadLast() == 0)
 				ApplyProject()
 			else
 			{
 				Char_8 defProj[] = "ArctyxStudio.arctyx"
-				if (Project.Load(defProj) == 0)
+				if (ehs::Project::Load(defProj) == 0)
 					ApplyProject()
 				else
 				{
-					Buffer.Clear()
-					Buffer.SetPath(g_untitled)
+					ehs::Buffer::Clear()
+					ehs::Buffer::SetPath(g_untitled)
+					SetConsoleH(ehs::Setup::ConsoleH())
+					SetExplorerW(ehs::Setup::ExplorerW())
 				}
 			}
 			Char_8 ready[] = "ArctyxStudio ready - edit, Build, Run\n"
-			OutLog.AppendZ(ready)
+			ehs::OutLog::AppendZ(ready)
 			Return 0
 		}
 
@@ -1449,19 +1549,19 @@ Namespace ehs
 				Return 0
 			Char_8 dot[] = "."
 			Char_8 dot2[] = ".."
-			if (Libc.StrCmp(name, dot) == 0)
+			if (ehs::Libc::StrCmp(name, dot) == 0)
 				Return 0
-			if (Libc.StrCmp(name, dot2) == 0)
+			if (ehs::Libc::StrCmp(name, dot2) == 0)
 				Return 0
 			Return 1
 		}
 
 		UInt_64 ExIsDirAbs(Char_8 *abs)
 		{
-			UInt_64 d = opendir(abs)
+			UInt_64 d = ehs::Libc::OpenDir(abs)
 			if (d == 0)
 				Return 0
-			closedir(d)
+			ehs::Libc::CloseDir(d)
 			Return 1
 		}
 
@@ -1540,10 +1640,10 @@ Namespace ehs
 			if (depth >= EX_DEPTH_MAX)
 				Return
 			if (rel[0] == 0)
-				CopyZ(g_ex_scan_abs, Project.Root(), 512)
+				CopyZ(g_ex_scan_abs, ehs::Project::Root(), 512)
 			else
-				Project.Join(g_ex_scan_abs, 512, Project.Root(), rel)
-			UInt_64 dir = opendir(g_ex_scan_abs)
+				ehs::Project::Join(g_ex_scan_abs, 512, ehs::Project::Root(), rel)
+			UInt_64 dir = ehs::Libc::OpenDir(g_ex_scan_abs)
 			if (dir == 0)
 				Return
 			Char_8 parentAbs[512]
@@ -1553,7 +1653,7 @@ Namespace ehs
 			g_ex_tmp_n = 0
 			While (1)
 			{
-				UInt_64 ent = readdir(dir)
+				UInt_64 ent = ehs::Libc::ReadDir(dir)
 				if (ent == 0)
 					Break
 				ExCopyDirentName(ent)
@@ -1565,7 +1665,7 @@ Namespace ehs
 					Continue
 				if (g_ex_tmp_n >= EX_DIR_MAX)
 					Continue
-				Project.Join(g_ex_scan_child, 512, parentAbs, g_ex_name_buf)
+				ehs::Project::Join(g_ex_scan_child, 512, parentAbs, g_ex_name_buf)
 				UInt_64 dt = ExDirentType(ent)
 				UInt_64 kind = 0
 				if (dt == 4)
@@ -1584,7 +1684,7 @@ Namespace ehs
 				g_ex_tmp_kind[g_ex_tmp_n] = kind
 				g_ex_tmp_n = g_ex_tmp_n + 1
 			}
-			closedir(dir)
+			ehs::Libc::CloseDir(dir)
 			ExSortTmp()
 			/* Local snapshot so recursive scans can reuse g_ex_tmp_*. */
 			Char_8 snap[3072]
@@ -1622,7 +1722,7 @@ Namespace ehs
 		{
 			g_ex_n = 0
 			g_ex_dirty = 0
-			if (Project.Loaded() == 0)
+			if (ehs::Project::Loaded() == 0)
 				Return
 			Char_8 empty[] = ""
 			ExScanDir(empty, 0)
@@ -1670,7 +1770,7 @@ Namespace ehs
 				g_path_buf[0] = 0
 				Return g_path_buf
 			}
-			Project.Join(g_path_buf, 512, Project.Root(), ExPathSlot(idx))
+			ehs::Project::Join(g_path_buf, 512, ehs::Project::Root(), ExPathSlot(idx))
 			Return g_path_buf
 		}
 
@@ -1692,14 +1792,14 @@ Namespace ehs
 
 		Char_8 *ExplorerRootLabel()
 		{
-			if (Project.Loaded() == 0)
+			if (ehs::Project::Loaded() == 0)
 				Return g_ex_noproj
-			Return Project.Name()
+			Return ehs::Project::Name()
 		}
 
 		UInt_64 ExplorerSelected(UInt_64 idx)
 		{
-			Char_8 *cur = Buffer.Path()
+			Char_8 *cur = ehs::Buffer::Path()
 			if (cur == 0)
 				Return 0
 			if (cur[0] == 0)
@@ -1733,7 +1833,7 @@ Namespace ehs
 
 		UInt_64 ExplorerMaxW()
 		{
-			UInt_64 w = Window.Width()
+			UInt_64 w = ehs::Window::Width()
 			UInt_64 dbgW = DebugPanelW()
 			UInt_64 reserve = EDITOR_MIN_W + dbgW + SB_EDGE
 			if (w <= reserve + EX_MIN_W)
@@ -1798,8 +1898,8 @@ Namespace ehs
 		/* Jump editor to a breakpoints-list entry (double-click). */
 		Void GotoBreakpointAt(UInt_64 bpi)
 		{
-			Char_8 *bp = Breakpoints.PathAt(bpi)
-			UInt_64 bln = Breakpoints.LineAt(bpi)
+			Char_8 *bp = ehs::Breakpoints::PathAt(bpi)
+			UInt_64 bln = ehs::Breakpoints::LineAt(bpi)
 			if (bp == 0)
 				Return
 			if (bp[0] == 0)
@@ -1807,8 +1907,8 @@ Namespace ehs
 			OpenOrFocusPath(bp)
 			if (bln == 0)
 				bln = 1
-			Buffer.SetCursor(Buffer.OffsetOfLine(bln))
-			Window.MarkDirty()
+			ehs::Buffer::SetCursor(ehs::Buffer::OffsetOfLine(bln))
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -1829,79 +1929,78 @@ Namespace ehs
 		/* "+" next to root or a folder — create a new file in that directory. */
 		Void ExplorerAddFile(UInt_64 addId)
 		{
-			if (Project.Loaded() == 0)
+			if (ehs::Project::Loaded() == 0)
 				Return
 			Char_8 dirRel[256]
 			if (ExplorerAddDirRel(addId, dirRel, 256) == 0)
 				Return
-			if (Dialog.AskFileName(g_dlg_name, 128) != 0)
+			if (ehs::Dialog::AskFileName(g_dlg_name, 128) != 0)
 				Return
 			if (ExNameOk(g_dlg_name) == 0)
 				Return
 			Char_8 rel[256]
 			ExJoinRel(rel, 256, dirRel, g_dlg_name)
 			Char_8 abs[512]
-			Project.Join(abs, 512, Project.Root(), rel)
-			if (Project.Exists(abs) != 0)
+			ehs::Project::Join(abs, 512, ehs::Project::Root(), rel)
+			if (ehs::Project::Exists(abs) != 0)
 			{
 				OpenOrFocusPath(abs)
 				Return
 			}
-			if (Project.CreateEmptyFile(abs) != 0)
+			if (ehs::Project::CreateEmptyFile(abs) != 0)
 				Return
-			Project.AddFile(rel)
+			ehs::Project::AddFile(rel)
 			PersistProjectSession()
 			MarkExplorerDirty()
 			RebuildExplorer()
 			OpenOrFocusPath(abs)
 			SyncExplorerSel()
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
 		/* Folder+ button — create a new directory under root or a folder. */
 		Void ExplorerAddFolder(UInt_64 addId)
 		{
-			if (Project.Loaded() == 0)
+			if (ehs::Project::Loaded() == 0)
 				Return
 			Char_8 dirRel[256]
 			if (ExplorerAddDirRel(addId, dirRel, 256) == 0)
 				Return
-			if (Dialog.AskFolderName(g_dlg_name, 128) != 0)
+			if (ehs::Dialog::AskFolderName(g_dlg_name, 128) != 0)
 				Return
 			if (ExNameOk(g_dlg_name) == 0)
 				Return
 			Char_8 rel[256]
 			ExJoinRel(rel, 256, dirRel, g_dlg_name)
 			Char_8 abs[512]
-			Project.Join(abs, 512, Project.Root(), rel)
-			if (Project.Exists(abs) != 0)
+			ehs::Project::Join(abs, 512, ehs::Project::Root(), rel)
+			if (ehs::Project::Exists(abs) != 0)
 			{
 				MarkExplorerDirty()
 				RebuildExplorer()
 				SyncExplorerSel()
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
 			}
-			if (Project.CreateDir(abs) != 0)
+			if (ehs::Project::CreateDir(abs) != 0)
 				Return
 			MarkExplorerDirty()
 			RebuildExplorer()
 			SyncExplorerSel()
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
 		/* Push editor/debugger session into the in-memory project before Save. */
 		Void SyncProjectSession()
 		{
-			if (Project.Loaded() == 0)
+			if (ehs::Project::Loaded() == 0)
 				Return
-			Project.ClearSession()
-			Project.SetConsoleH(g_console_h)
-			Project.SetExplorerW(g_ex_w)
-			Project.SetBotPanel(g_bot_console, g_bot_build, g_dbg_vis, g_bot_tab)
-			Project.SetRunMode(g_run_mode)
+			ehs::Project::ClearSession()
+			ehs::Project::SetBotGit(g_git_vis)
+			ehs::Project::SetBotPanel(g_bot_console, g_bot_build, g_dbg_vis, g_bot_tab)
+			ehs::Project::SetRunMode(g_run_mode)
 			Char_8 rel[256]
 			UInt_64 i = 0
 			While (i < g_tab_count)
@@ -1911,15 +2010,15 @@ Namespace ehs
 				{
 					if (path[0] != 0)
 					{
-						Project.RelFromAbs(path, rel, 256)
+						ehs::Project::RelFromAbs(path, rel, 256)
 						if (rel[0] != 0)
-							Project.AddOpen(rel)
+							ehs::Project::AddOpen(rel)
 					}
 				}
 				++i
 			}
 			if (g_tab_count == 0)
-				Project.SetActiveRel(0)
+				ehs::Project::SetActiveRel(0)
 			elif (g_active_tab < g_tab_count)
 			{
 				Char_8 *ap = TabPath(g_active_tab)
@@ -1927,26 +2026,26 @@ Namespace ehs
 				{
 					if (ap[0] != 0)
 					{
-						Project.RelFromAbs(ap, rel, 256)
-						Project.SetActiveRel(rel)
+						ehs::Project::RelFromAbs(ap, rel, 256)
+						ehs::Project::SetActiveRel(rel)
 					}
 				}
 			}
-			UInt_64 bn = Breakpoints.Count()
+			UInt_64 bn = ehs::Breakpoints::Count()
 			i = 0
 			While (i < bn)
 			{
-				Char_8 *bp = Breakpoints.PathAt(i)
-				UInt_64 ln = Breakpoints.LineAt(i)
+				Char_8 *bp = ehs::Breakpoints::PathAt(i)
+				UInt_64 ln = ehs::Breakpoints::LineAt(i)
 				if (bp != 0)
 				{
 					if (bp[0] != 0)
 					{
 						if (ln != 0)
 						{
-							Project.RelFromAbs(bp, rel, 256)
+							ehs::Project::RelFromAbs(bp, rel, 256)
 							if (rel[0] != 0)
-								Project.AddBreakpoint(rel, ln)
+								ehs::Project::AddBreakpoint(rel, ln)
 						}
 					}
 				}
@@ -1959,19 +2058,20 @@ Namespace ehs
 		{
 			if (g_session_lock != 0)
 				Return
-			if (Project.Loaded() == 0)
+			ehs::Setup::SetPanelSizes(g_console_h, g_ex_w)
+			if (ehs::Project::Loaded() == 0)
 				Return
 			SyncProjectSession()
-			Project.Save(0)
+			ehs::Project::Save(0)
 			/* Reload .arctyx into the editor only when that file is the active tab. */
 			if (g_tab_count != 0)
 			{
-				Char_8 *bp = Buffer.Path()
+				Char_8 *bp = ehs::Buffer::Path()
 				if (bp[0] != 0)
 				{
-					Char_8 *pp = Project.Path()
+					Char_8 *pp = ehs::Project::Path()
 					if (PathsEqual(bp, pp) != 0)
-						Buffer.Load(pp)
+						ehs::Buffer::Load(pp)
 				}
 			}
 			Return
@@ -1986,22 +2086,26 @@ Namespace ehs
 			g_active_tab = DD_NONE
 			g_ex_sel = DD_NONE
 			g_ex_hot = DD_NONE
-			Breakpoints.ClearAll()
-			SetConsoleH(Project.ConsoleH())
-			SetExplorerW(Project.ExplorerW())
-			g_bot_console = Project.BotConsole()
-			g_bot_build = Project.BotBuild()
-			g_dbg_vis = Project.BotDebug()
-			g_bot_tab = Project.BotTab()
-			g_run_mode = Project.RunMode()
+			ehs::Breakpoints::ClearAll()
+			SetConsoleH(ehs::Setup::ConsoleH())
+			SetExplorerW(ehs::Setup::ExplorerW())
+			g_bot_console = ehs::Project::BotConsole()
+			g_bot_build = ehs::Project::BotBuild()
+			g_dbg_vis = ehs::Project::BotDebug()
+			g_git_vis = ehs::Project::BotGit()
+			g_bot_tab = ehs::Project::BotTab()
+			g_run_mode = ehs::Project::RunMode()
+			g_git_need = 1
+			g_git_fscroll = 0
+			g_git_dscroll = 0
 			EnsureBotTab()
 
-			UInt_64 n = Project.OpenCount()
+			UInt_64 n = ehs::Project::OpenCount()
 			if (n == 0)
 			{
 				/* Saved empty tab strip — keep the editor blank. */
-				Buffer.Clear()
-				Buffer.SetPath(0)
+				ehs::Buffer::Clear()
+				ehs::Buffer::SetPath(0)
 				g_active_tab = 0
 			}
 			else
@@ -2009,26 +2113,26 @@ Namespace ehs
 				UInt_64 i = 0
 				While (i < n)
 				{
-					CopyZ(g_path_buf, Project.OpenAbs(i), 512)
+					CopyZ(g_path_buf, ehs::Project::OpenAbs(i), 512)
 					if (g_path_buf[0] != 0)
 						OpenOrFocusPath(g_path_buf)
 					++i
 				}
-				CopyZ(g_path_buf, Project.ActiveAbs(), 512)
+				CopyZ(g_path_buf, ehs::Project::ActiveAbs(), 512)
 				if (g_path_buf[0] != 0)
 					OpenOrFocusPath(g_path_buf)
 			}
 
-			UInt_64 bn = Project.BpCount()
+			UInt_64 bn = ehs::Project::BpCount()
 			UInt_64 bi = 0
 			While (bi < bn)
 			{
-				CopyZ(g_path_buf, Project.BpAbs(bi), 512)
-				UInt_64 ln = Project.BpLine(bi)
+				CopyZ(g_path_buf, ehs::Project::BpAbs(bi), 512)
+				UInt_64 ln = ehs::Project::BpLine(bi)
 				if (g_path_buf[0] != 0)
 				{
 					if (ln != 0)
-						Breakpoints.Add(g_path_buf, ln)
+						ehs::Breakpoints::Add(g_path_buf, ln)
 				}
 				++bi
 			}
@@ -2037,28 +2141,28 @@ Namespace ehs
 			MarkExplorerDirty()
 			RebuildExplorer()
 			SyncExplorerSel()
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
 		Void DoCompile()
 		{
 			ShowBuildPanel()
-			if (Project.Loaded() != 0)
+			if (ehs::Project::Loaded() != 0)
 			{
-				Build.PreferOut(Project.OutputAbs())
-				Build.CompileEntry(Project.EntryAbs())
+				ehs::Build::PreferOut(ehs::Project::OutputAbs())
+				ehs::Build::CompileEntry(ehs::Project::EntryAbs())
 			}
 			else
-				Build.CompileBuffer()
+				ehs::Build::CompileBuffer()
 			Return
 		}
 
 		Void DoRun()
 		{
-			if (Project.Loaded() != 0)
-				Build.PreferOut(Project.OutputAbs())
-			Build.RunOut()
+			if (ehs::Project::Loaded() != 0)
+				ehs::Build::PreferOut(ehs::Project::OutputAbs())
+			ehs::Build::RunOut()
 			Return
 		}
 
@@ -2069,6 +2173,8 @@ Namespace ehs
 			if (g_bot_build != 0)
 				Return 1
 			if (g_dbg_vis != 0)
+				Return 1
+			if (g_git_vis != 0)
 				Return 1
 			Return 0
 		}
@@ -2083,6 +2189,8 @@ Namespace ehs
 						g_bot_tab = 1
 					elif (g_dbg_vis != 0)
 						g_bot_tab = 2
+					elif (g_git_vis != 0)
+						g_bot_tab = 3
 				}
 			}
 			elif (g_bot_tab == 1)
@@ -2093,14 +2201,30 @@ Namespace ehs
 						g_bot_tab = 0
 					elif (g_dbg_vis != 0)
 						g_bot_tab = 2
+					elif (g_git_vis != 0)
+						g_bot_tab = 3
 				}
 			}
-			elif (g_dbg_vis == 0)
+			elif (g_bot_tab == 2)
+			{
+				if (g_dbg_vis == 0)
+				{
+					if (g_bot_console != 0)
+						g_bot_tab = 0
+					elif (g_bot_build != 0)
+						g_bot_tab = 1
+					elif (g_git_vis != 0)
+						g_bot_tab = 3
+				}
+			}
+			elif (g_git_vis == 0)
 			{
 				if (g_bot_console != 0)
 					g_bot_tab = 0
 				elif (g_bot_build != 0)
 					g_bot_tab = 1
+				elif (g_dbg_vis != 0)
+					g_bot_tab = 2
 			}
 			Return
 		}
@@ -2135,6 +2259,29 @@ Namespace ehs
 			Return
 		}
 
+		Void EnsureGitReady()
+		{
+			if (g_git_need == 0)
+			{
+				if (ehs::Git::Ready() != 0)
+					Return
+			}
+			ehs::Git::Refresh()
+			g_git_need = 0
+			Return
+		}
+
+		Void ShowGitPanel()
+		{
+			g_git_vis = 1
+			g_bot_tab = 3
+			if (g_console_h < 280)
+				SetConsoleH(280)
+			EnsureGitReady()
+			PersistProjectSession()
+			Return
+		}
+
 		Void CloseConsolePanel()
 		{
 			g_bot_console = 0
@@ -2159,6 +2306,15 @@ Namespace ehs
 			Return
 		}
 
+		Void CloseGitPanel()
+		{
+			g_git_vis = 0
+			ehs::Git::BlurMsg()
+			EnsureBotTab()
+			PersistProjectSession()
+			Return
+		}
+
 		Void ToggleDebugPanel()
 		{
 			if (g_dbg_vis != 0)
@@ -2171,18 +2327,18 @@ Namespace ehs
 		/* Paint one frame if dirty — used while waiting so Cont doesn't freeze. */
 		Void PumpPaint()
 		{
-			UInt_64 dirty = Window.TakeDirty()
+			UInt_64 dirty = ehs::Window::TakeDirty()
 			if (dirty == 2)
 			{
-				Window.BeginFrame()
+				ehs::Window::BeginFrame()
 				Render()
-				Window.Present()
+				ehs::Window::Present()
 			}
 			elif (dirty == 1)
 			{
 				RenderChrome()
 				DrawDropdowns()
-				Window.PresentRegion(0, 0, Window.Width(), 340)
+				ehs::Window::PresentRegion(0, 0, ehs::Window::Width(), 340)
 			}
 			Return
 		}
@@ -2192,26 +2348,26 @@ Namespace ehs
 		Void WaitDebuggerStop()
 		{
 			UInt_64 guard = 0
-			While (Debugger.IsRunning() != 0)
+			While (ehs::Debugger::IsRunning() != 0)
 			{
-				if (Debugger.Poll() != 0)
+				if (ehs::Debugger::Poll() != 0)
 					Break
-				UInt_64 alive = Window.PumpWait(16)
+				UInt_64 alive = ehs::Window::PumpWait(16)
 				if (alive == 0)
 					Break
 				/* Clicks (Stop, etc.) must work while Cont/RunTo waits. */
 				HandleInput()
 				Tick()
 				/* Keep Stop/Debug chip in sync while Cont is in flight. */
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				PumpPaint()
 				++guard
 				if (guard > 6250)
 					Break
 			}
-			if (Debugger.Pid() == 0)
+			if (ehs::Debugger::Pid() == 0)
 				ClearDebugView()
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			PumpPaint()
 			Return
 		}
@@ -2221,30 +2377,30 @@ Namespace ehs
 			/* Compile output → Build; debuggee I/O → Console. */
 			ShowBuildPanel()
 			g_run_mode = 1
-			if (Project.Loaded() != 0)
+			if (ehs::Project::Loaded() != 0)
 			{
-				Build.PreferOut(Project.OutputAbs())
-				Build.CompileEntry(Project.EntryAbs())
+				ehs::Build::PreferOut(ehs::Project::OutputAbs())
+				ehs::Build::CompileEntry(ehs::Project::EntryAbs())
 			}
 			else
-				Build.CompileBuffer()
-			Char_8 *exe = Build.LastExe()
-			if (Debugger.Start(exe) != 0)
+				ehs::Build::CompileBuffer()
+			Char_8 *exe = ehs::Build::LastExe()
+			if (ehs::Debugger::Start(exe) != 0)
 			{
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
 			}
 			ShowConsolePanel()
 			ShowDebugPanel()
 			/* Auto-run to first gutter BP (attach stop has no editor highlight).
-			   Use Breakpoints.Count — ArmedCount was 0 when plant failed silently. */
-			if (Breakpoints.Count() != 0)
+			   Use ehs::Breakpoints::Count — ArmedCount was 0 when plant failed silently. */
+			if (ehs::Breakpoints::Count() != 0)
 			{
-				if (Debugger.Cont() == 0)
+				if (ehs::Debugger::Cont() == 0)
 					WaitDebuggerStop()
 			}
 			SyncDebugLocation()
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -2252,22 +2408,22 @@ Namespace ehs
 		   Clears back to Run/Debug when the session ends (pid gone). */
 		UInt_64 LaunchActive()
 		{
-			if (Debugger.Pid() != 0)
+			if (ehs::Debugger::Pid() != 0)
 				Return 1
-			if (Build.IsRunning() != 0)
+			if (ehs::Build::IsRunning() != 0)
 				Return 1
 			Return 0
 		}
 
 		Void DoTerminate()
 		{
-			if (Debugger.Pid() != 0)
-				Debugger.Stop()
-			if (Build.IsRunning() != 0)
-				Build.KillRun()
+			if (ehs::Debugger::Pid() != 0)
+				ehs::Debugger::Stop()
+			if (ehs::Build::IsRunning() != 0)
+				ehs::Build::KillRun()
 			ClearDebugView()
 			SyncDebugLocation()
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -2497,7 +2653,7 @@ Namespace ehs
 			/* Stack frames → 200 + index (accounts for vertical scroll). */
 			if (HitStackList(mx, my) != 0)
 			{
-				UInt_64 fn = Debugger.FrameCount()
+				UInt_64 fn = ehs::Debugger::FrameCount()
 				if (fn != 0)
 				{
 					if (g_dbg_fr_h != 0)
@@ -2537,7 +2693,7 @@ Namespace ehs
 			{
 				if (HitWatchList(mx, my) != 0)
 				{
-					UInt_64 ln = Debugger.LocalCount()
+					UInt_64 ln = ehs::Debugger::WatchViewCount()
 					if (ln != 0)
 					{
 						if (g_dbg_watch_h != 0)
@@ -2554,7 +2710,7 @@ Namespace ehs
 			/* Breakpoint rows → 100 + index (accounts for vertical scroll). */
 			if (HitBpList(mx, my) != 0)
 			{
-				UInt_64 bpn = Breakpoints.Count()
+				UInt_64 bpn = ehs::Breakpoints::Count()
 				if (bpn != 0)
 				{
 					if (g_dbg_bp_h != 0)
@@ -2573,19 +2729,19 @@ Namespace ehs
 		{
 			Char_8 hex[20]
 			FmtHexRaw16(hex, val)
-			Draw.SetBrush(COL_MUTED)
-			Draw.DrawTextHScroll(x, y, name, g_watch_hscroll)
-			Draw.SetBrush(COL_TEXT)
-			Draw.DrawTextHScroll(x + 5 * CHAR_W, y, hex, g_watch_hscroll)
+			ehs::Draw::SetBrush(COL_MUTED)
+			ehs::Draw::DrawTextHScroll(x, y, name, g_watch_hscroll)
+			ehs::Draw::SetBrush(COL_TEXT)
+			ehs::Draw::DrawTextHScroll(x + 5 * CHAR_W, y, hex, g_watch_hscroll)
 			Return
 		}
 
 		UInt_64 WatchContentRows()
 		{
-			UInt_64 n = Debugger.LocalCount()
+			UInt_64 n = ehs::Debugger::WatchViewCount()
 			if (g_watch_regs == 1)
 			{
-				if (Debugger.HaveRegs() != 0)
+				if (ehs::Debugger::HaveRegs() != 0)
 					n = n + 18
 				else
 					n = n + 1
@@ -2619,19 +2775,24 @@ Namespace ehs
 		{
 			UInt_64 cw = CHAR_W
 			UInt_64 maxw = 40 * cw
-			UInt_64 ln = Debugger.LocalCount()
+			UInt_64 ln = ehs::Debugger::WatchViewCount()
 			UInt_64 i = 0
 			While (i < ln)
 			{
-				UInt_64 nw = 2 + TextW(Debugger.WatchDisplayName(i))
-				if (Debugger.LocalCanHeapSize(i) != 0)
-					nw = WatchSizeColX() + WatchSizeColW() + 2
+				UInt_64 li = ehs::Debugger::WatchViewLocal(i)
+				UInt_64 nw = 2 + TextW(ehs::Debugger::WatchViewName(i))
+				nw = nw + ehs::Debugger::WatchViewDepth(i) * 2 * cw
+				if (ehs::Debugger::WatchViewDepth(i) == 0)
+				{
+					if (ehs::Debugger::LocalCanHeapSize(li) != 0)
+						nw = WatchSizeColX() + WatchSizeColW() + 2
+				}
 				if (nw > maxw)
 					maxw = nw
-				UInt_64 tw = WatchTypeColX() + TextW(Debugger.LocalType(i)) + cw
+				UInt_64 tw = WatchTypeColX() + TextW(ehs::Debugger::WatchViewType(i)) + cw
 				if (tw > maxw)
 					maxw = tw
-				UInt_64 vw = WatchValColX() + TextW(Debugger.LocalValue(i)) + 4 * cw
+				UInt_64 vw = WatchValColX() + TextW(ehs::Debugger::WatchViewValue(i)) + 4 * cw
 				if (vw > maxw)
 					maxw = vw
 				++i
@@ -2749,7 +2910,7 @@ Namespace ehs
 			if (next == g_watch_vscroll)
 				Return
 			g_watch_vscroll = next
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -2780,7 +2941,7 @@ Namespace ehs
 			if (next == g_watch_hscroll)
 				Return
 			g_watch_hscroll = next
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -2948,7 +3109,7 @@ Namespace ehs
 			if (next == g_stack_vscroll)
 				Return
 			g_stack_vscroll = next
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -2979,7 +3140,7 @@ Namespace ehs
 			if (next == g_stack_hscroll)
 				Return
 			g_stack_hscroll = next
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -3043,7 +3204,7 @@ Namespace ehs
 
 		UInt_64 StackContentRows()
 		{
-			UInt_64 n = Debugger.FrameCount()
+			UInt_64 n = ehs::Debugger::FrameCount()
 			if (n == 0)
 				n = 1
 			Return n
@@ -3053,7 +3214,7 @@ Namespace ehs
 		{
 			UInt_64 cw = CHAR_W
 			UInt_64 maxw = 18 * cw
-			UInt_64 fn = Debugger.FrameCount()
+			UInt_64 fn = ehs::Debugger::FrameCount()
 			if (fn == 0)
 			{
 				Char_8 ns[] = "(stop to unwind)"
@@ -3065,7 +3226,7 @@ Namespace ehs
 			UInt_64 i = 0
 			While (i < fn)
 			{
-				UInt_64 tw = 2 + TextW(Debugger.FrameLabel(i))
+				UInt_64 tw = 2 + TextW(ehs::Debugger::FrameLabel(i))
 				if (tw > maxw)
 					maxw = tw
 				++i
@@ -3177,7 +3338,7 @@ Namespace ehs
 			if (next == g_bp_vscroll)
 				Return
 			g_bp_vscroll = next
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -3208,7 +3369,7 @@ Namespace ehs
 			if (next == g_bp_hscroll)
 				Return
 			g_bp_hscroll = next
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -3272,7 +3433,7 @@ Namespace ehs
 
 		UInt_64 BpContentRows()
 		{
-			UInt_64 n = Breakpoints.Count()
+			UInt_64 n = ehs::Breakpoints::Count()
 			if (n == 0)
 				n = 1
 			Return n
@@ -3282,7 +3443,7 @@ Namespace ehs
 		{
 			UInt_64 cw = CHAR_W
 			UInt_64 maxw = 16 * cw
-			UInt_64 bpn = Breakpoints.Count()
+			UInt_64 bpn = ehs::Breakpoints::Count()
 			if (bpn == 0)
 			{
 				Char_8 none[] = "click gutter to set"
@@ -3294,7 +3455,7 @@ Namespace ehs
 			UInt_64 i = 0
 			While (i < bpn)
 			{
-				Char_8 *bp = Breakpoints.PathAt(i)
+				Char_8 *bp = ehs::Breakpoints::PathAt(i)
 				Char_8 *bn = PathBase(bp)
 				UInt_64 tw = cw + TextW(bn) + 8 * cw
 				if (tw > maxw)
@@ -3426,7 +3587,7 @@ Namespace ehs
 				Return
 			g_con_vscroll = next
 			ConUpdateFollow()
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -3457,7 +3618,7 @@ Namespace ehs
 			if (next == g_con_hscroll)
 				Return
 			g_con_hscroll = next
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -3523,9 +3684,9 @@ Namespace ehs
 		{
 			UInt_64 n = 0
 			if (g_bot_tab == 1)
-				n = BuildLog.LineCount()
+				n = ehs::BuildLog::LineCount()
 			else
-				n = OutLog.LineCount()
+				n = ehs::OutLog::LineCount()
 			if (n == 0)
 				n = 1
 			Return n
@@ -3538,13 +3699,13 @@ Namespace ehs
 			UInt_64 len = 0
 			if (g_bot_tab == 1)
 			{
-				cols = BuildLog.MaxCols()
-				len = BuildLog.Len()
+				cols = ehs::BuildLog::MaxCols()
+				len = ehs::BuildLog::Len()
 			}
 			else
 			{
-				cols = OutLog.MaxCols()
-				len = OutLog.Len()
+				cols = ehs::OutLog::MaxCols()
+				len = ehs::OutLog::Len()
 			}
 			if (cols == 0)
 				cols = 1
@@ -3557,6 +3718,439 @@ Namespace ehs
 					maxw = ew
 			}
 			Return maxw
+		}
+
+		UInt_64 ConLogLen(UInt_64 tab)
+		{
+			if (tab == 1)
+				Return ehs::BuildLog::Len()
+			Return ehs::OutLog::Len()
+		}
+
+		UInt_64 ConLogData(UInt_64 tab)
+		{
+			if (tab == 1)
+				Return ehs::BuildLog::Data()
+			Return ehs::OutLog::Data()
+		}
+
+		UInt_64 ConLogLines(UInt_64 tab)
+		{
+			if (tab == 1)
+				Return ehs::BuildLog::LineCount()
+			Return ehs::OutLog::LineCount()
+		}
+
+		Void ConClearSel()
+		{
+			g_con_sel_on = 0
+			g_con_sel_drag = 0
+			g_con_anc = 0
+			g_con_car = 0
+			g_con_sel_snap = 0
+			Return
+		}
+
+		Void ConBlur()
+		{
+			g_con_focus = 0
+			ConClearSel()
+			Return
+		}
+
+		UInt_64 ConSelLo()
+		{
+			if (g_con_anc < g_con_car)
+				Return g_con_anc
+			Return g_con_car
+		}
+
+		UInt_64 ConSelHi()
+		{
+			if (g_con_anc > g_con_car)
+				Return g_con_anc
+			Return g_con_car
+		}
+
+		UInt_64 ConHasSel()
+		{
+			if (g_con_sel_on == 0)
+				Return 0
+			if (g_bot_tab > 1)
+				Return 0
+			if (g_con_sel_tab != g_bot_tab)
+				Return 0
+			if (g_con_anc == g_con_car)
+				Return 0
+			Return 1
+		}
+
+		UInt_64 ConFocused()
+		{
+			if (g_con_focus == 0)
+				Return 0
+			if (g_bot_tab > 1)
+				Return 0
+			Return 1
+		}
+
+		Void ConSyncSel()
+		{
+			UInt_64 live0 = ConLogLen(0)
+			UInt_64 live1 = ConLogLen(1)
+			if (live0 < g_con_seen0)
+			{
+				if (g_con_sel_tab == 0)
+					ConClearSel()
+			}
+			if (live1 < g_con_seen1)
+			{
+				if (g_con_sel_tab == 1)
+					ConClearSel()
+			}
+			g_con_seen0 = live0
+			g_con_seen1 = live1
+			if (g_con_sel_on != 0)
+			{
+				UInt_64 live = ConLogLen(g_con_sel_tab)
+				if (g_con_anc > live)
+					g_con_anc = live
+				if (g_con_car > live)
+					g_con_car = live
+				if (g_con_anc == g_con_car)
+					g_con_sel_on = 0
+			}
+			Return
+		}
+
+		UInt_64 ConLineStart(UInt_64 tab, UInt_64 idx)
+		{
+			UInt_64 data = ConLogData(tab)
+			UInt_64 len = ConLogLen(tab)
+			if (data == 0)
+				Return 0
+			Char_8 *p = (Char_8 *)data
+			UInt_64 line = 0
+			UInt_64 i = 0
+			While (i < len)
+			{
+				if (line == idx)
+					Return i
+				UInt_64 ch = p[i]
+				ch = ch & 255
+				++i
+				if (ch == 10)
+					line = line + 1
+			}
+			Return len
+		}
+
+		UInt_64 ConLineEnd(UInt_64 tab, UInt_64 idx)
+		{
+			UInt_64 data = ConLogData(tab)
+			UInt_64 len = ConLogLen(tab)
+			UInt_64 i = ConLineStart(tab, idx)
+			if (data == 0)
+				Return 0
+			Char_8 *p = (Char_8 *)data
+			While (i < len)
+			{
+				UInt_64 ch = p[i]
+				ch = ch & 255
+				if (ch == 10)
+					Return i
+				++i
+			}
+			Return len
+		}
+
+		UInt_64 ConOffsetAt(UInt_64 mx, UInt_64 my)
+		{
+			UInt_64 tab = g_bot_tab
+			UInt_64 len = ConLogLen(tab)
+			if (len == 0)
+				Return 0
+			UInt_64 nlines = ConLogLines(tab)
+			if (nlines == 0)
+				Return 0
+			UInt_64 line = g_con_vscroll
+			if (my > g_con_list_y0)
+			{
+				UInt_64 relY = my - g_con_list_y0
+				line = g_con_vscroll + relY / LINE_H
+			}
+			if (line >= nlines)
+				line = nlines - 1
+			UInt_64 origin = g_con_list_x0 + PAD
+			UInt_64 col = 0
+			UInt_64 px = mx + g_con_hscroll
+			if (px > origin)
+				col = (px - origin + CHAR_W / 2) / CHAR_W
+			UInt_64 ls = ConLineStart(tab, line)
+			UInt_64 le = ConLineEnd(tab, line)
+			UInt_64 cols = 0
+			if (le > ls)
+				cols = le - ls
+			if (col > cols)
+				col = cols
+			Return ls + col
+		}
+
+		UInt_64 ConIsWord(UInt_64 ch)
+		{
+			ch = ch & 255
+			if (ch >= 48)
+			{
+				if (ch <= 57)
+					Return 1
+			}
+			if (ch >= 65)
+			{
+				if (ch <= 90)
+					Return 1
+			}
+			if (ch >= 97)
+			{
+				if (ch <= 122)
+					Return 1
+			}
+			if (ch == 95)
+				Return 1
+			Return 0
+		}
+
+		Void ConSelectWord(UInt_64 off)
+		{
+			UInt_64 tab = g_bot_tab
+			UInt_64 data = ConLogData(tab)
+			UInt_64 len = ConLogLen(tab)
+			if (data == 0)
+				Return
+			if (len == 0)
+				Return
+			if (off > len)
+				off = len
+			Char_8 *p = (Char_8 *)data
+			UInt_64 a = off
+			UInt_64 b = off
+			if (a > 0)
+			{
+				UInt_64 prev = p[a - 1]
+				if (ConIsWord(prev) != 0)
+				{
+					While (a > 0)
+					{
+						UInt_64 ch = p[a - 1]
+						if (ConIsWord(ch) == 0)
+							Break
+						a = a - 1
+					}
+				}
+			}
+			While (b < len)
+			{
+				UInt_64 ch2 = p[b]
+				if (ConIsWord(ch2) == 0)
+					Break
+				b = b + 1
+			}
+			g_con_sel_tab = tab
+			g_con_anc = a
+			g_con_car = b
+			g_con_sel_on = 1
+			g_con_sel_snap = len
+			if (a == b)
+				g_con_sel_on = 0
+			Return
+		}
+
+		Void ConSelectAll()
+		{
+			if (g_bot_tab > 1)
+				Return
+			UInt_64 len = ConLogLen(g_bot_tab)
+			g_con_focus = 1
+			g_con_sel_tab = g_bot_tab
+			g_con_anc = 0
+			g_con_car = len
+			g_con_sel_snap = len
+			g_con_sel_on = 0
+			if (len != 0)
+				g_con_sel_on = 1
+			ehs::Window::MarkDirty()
+			Return
+		}
+
+		Void ConCopy()
+		{
+			ConSyncSel()
+			if (ConHasSel() == 0)
+				Return
+			UInt_64 lo = ConSelLo()
+			UInt_64 hi = ConSelHi()
+			UInt_64 data = ConLogData(g_con_sel_tab)
+			UInt_64 len = ConLogLen(g_con_sel_tab)
+			if (data == 0)
+				Return
+			if (hi > len)
+				hi = len
+			if (lo >= hi)
+				Return
+			Char_8 *p = (Char_8 *)data
+			ehs::Clipboard::Set(p + lo, hi - lo)
+			Return
+		}
+
+		Void ConBeginSel(UInt_64 mx, UInt_64 my, UInt_64 word)
+		{
+			ehs::FindBar::Blur()
+			ehs::WatchBar::Blur()
+			ehs::WatchSizeBar::Blur()
+			ehs::Git::BlurMsg()
+			g_con_focus = 1
+			g_ed_sel_drag = 0
+			g_field_drag = 0
+			UInt_64 off = ConOffsetAt(mx, my)
+			if (word != 0)
+			{
+				ConSelectWord(off)
+				g_con_sel_drag = 1
+				ehs::Window::MarkDirty()
+				Return
+			}
+			if (ehs::Xkb::ShiftDown() != 0)
+			{
+				if (g_con_sel_tab == g_bot_tab)
+				{
+					if (g_con_sel_on != 0)
+					{
+						g_con_car = off
+						g_con_sel_drag = 1
+						ehs::Window::MarkDirty()
+						Return
+					}
+				}
+			}
+			g_con_sel_tab = g_bot_tab
+			g_con_anc = off
+			g_con_car = off
+			g_con_sel_on = 1
+			g_con_sel_snap = ConLogLen(g_bot_tab)
+			g_con_sel_drag = 1
+			ehs::Window::MarkDirty()
+			Return
+		}
+
+		Void ConDragSel(UInt_64 mx, UInt_64 my)
+		{
+			UInt_64 hy = my
+			if (g_con_list_b > g_con_list_y0)
+			{
+				if (hy < g_con_list_y0)
+				{
+					hy = g_con_list_y0
+					if (g_con_vscroll > 0)
+						g_con_vscroll = g_con_vscroll - 1
+					g_con_follow = 0
+				}
+				elif (hy >= g_con_list_b)
+				{
+					hy = g_con_list_b - 1
+					g_con_vscroll = g_con_vscroll + 1
+					ClampConScroll()
+					ConUpdateFollow()
+				}
+			}
+			UInt_64 hx = mx
+			if (hx < g_con_list_x0)
+				hx = g_con_list_x0
+			if (g_con_list_r > 0)
+			{
+				if (hx >= g_con_list_r)
+					hx = g_con_list_r - 1
+			}
+			UInt_64 off = ConOffsetAt(hx, hy)
+			if (off != g_con_car)
+			{
+				g_con_car = off
+				g_con_sel_on = 1
+				ehs::Window::MarkDirty()
+			}
+			Return
+		}
+
+		Void DrawConSel(UInt_64 line, UInt_64 cry, UInt_64 listX0, UInt_64 listY0, UInt_64 listR, UInt_64 listB)
+		{
+			if (ConHasSel() == 0)
+				Return
+			UInt_64 tab = g_bot_tab
+			UInt_64 ls = ConLineStart(tab, line)
+			UInt_64 le = ConLineEnd(tab, line)
+			UInt_64 lo = ConSelLo()
+			UInt_64 hi = ConSelHi()
+			if (hi <= ls)
+				Return
+			if (lo >= le)
+			{
+				if (lo > le)
+					Return
+				if (hi <= le)
+					Return
+			}
+			UInt_64 c0 = 0
+			UInt_64 c1 = 0
+			if (le > ls)
+				c1 = le - ls
+			if (lo > ls)
+				c0 = lo - ls
+			if (hi < le)
+			{
+				if (hi > ls)
+					c1 = hi - ls
+				else
+					c1 = 0
+			}
+			UInt_64 toEdge = 0
+			if (hi > le)
+			{
+				if (lo <= le)
+					toEdge = 1
+			}
+			if (c1 < c0)
+				c1 = c0
+			if (c1 == c0)
+			{
+				if (toEdge == 0)
+					Return
+				c1 = c0 + 1
+			}
+			UInt_64 origin = listX0 + PAD
+			UInt_64 raw0 = origin + c0 * CHAR_W
+			UInt_64 raw1 = origin + c1 * CHAR_W
+			if (toEdge != 0)
+				raw1 = listR + g_con_hscroll
+			UInt_64 x0 = listX0
+			UInt_64 x1 = listX0
+			if (raw0 > g_con_hscroll)
+				x0 = raw0 - g_con_hscroll
+			if (raw1 > g_con_hscroll)
+				x1 = raw1 - g_con_hscroll
+			if (x0 < listX0)
+				x0 = listX0
+			if (x1 > listR)
+				x1 = listR
+			UInt_64 y0 = cry
+			UInt_64 y1 = cry + LINE_H
+			if (y0 < listY0)
+				y0 = listY0
+			if (y1 > listB)
+				y1 = listB
+			if (x1 <= x0)
+				Return
+			if (y1 <= y0)
+				Return
+			ehs::Draw::FillRect(x0, y0, x1 - x0, y1 - y0, COL_SEL)
+			Return
 		}
 
 		/* Fill nm[5] and return register index for display row ri (0..17). */
@@ -3742,12 +4336,12 @@ Namespace ehs
 				Return
 			if (y1 <= y0)
 				Return
-			UInt_64 w = Window.Width()
+			UInt_64 w = ehs::Window::Width()
 			UInt_64 x0 = 0
 			g_dbg_panel_x0 = x0
 			g_dbg_panel_w = w
 			UInt_64 h = y1 - y0
-			Draw.FillRect(x0, y0, w, h, COL_CONSOLE)
+			ehs::Draw::FillRect(x0, y0, w, h, COL_CONSOLE)
 
 			UInt_64 pad = PAD
 			UInt_64 gap = 8
@@ -3757,17 +4351,17 @@ Namespace ehs
 			UInt_64 cw = CHAR_W
 
 			/* —— Status strip (one row) —— */
-			Draw.SetBrush(COL_MUTED)
+			ehs::Draw::SetBrush(COL_MUTED)
 			Char_8 stlab[] = "state"
-			Draw.DrawText(tx, ly, stlab)
+			ehs::Draw::DrawText(tx, ly, stlab)
 			/* Paused = gold; running = accent; idle = muted. */
-			if (Debugger.IsStopped() != 0)
-				Draw.SetBrush(COL_DBG_MARK)
-			elif (Debugger.IsRunning() != 0)
-				Draw.SetBrush(COL_ACCENT)
+			if (ehs::Debugger::IsStopped() != 0)
+				ehs::Draw::SetBrush(COL_DBG_MARK)
+			elif (ehs::Debugger::IsRunning() != 0)
+				ehs::Draw::SetBrush(COL_ACCENT)
 			else
-				Draw.SetBrush(COL_MUTED)
-			Draw.DrawText(tx + 6 * cw, ly, Debugger.Label())
+				ehs::Draw::SetBrush(COL_MUTED)
+			ehs::Draw::DrawText(tx + 6 * cw, ly, ehs::Debugger::Label())
 			UInt_64 sx = tx + 18 * cw
 
 			Char_8 pidlab[28]
@@ -3775,7 +4369,7 @@ Namespace ehs
 			pidlab[1] = 105
 			pidlab[2] = 100
 			pidlab[3] = 32
-			UInt_64 pid = Debugger.Pid()
+			UInt_64 pid = ehs::Debugger::Pid()
 			if (pid == 0)
 			{
 				pidlab[4] = 45
@@ -3783,43 +4377,43 @@ Namespace ehs
 			}
 			else
 				FmtU64At(pidlab, 4, pid, 28)
-			Draw.SetBrush(COL_TEXT)
-			Draw.DrawText(sx, ly, pidlab)
+			ehs::Draw::SetBrush(COL_TEXT)
+			ehs::Draw::DrawText(sx, ly, pidlab)
 			sx = sx + 12 * cw
 
-			Char_8 *exe = Debugger.Exe()
+			Char_8 *exe = ehs::Debugger::Exe()
 			if (exe[0] != 0)
 			{
-				Draw.SetBrush(COL_MUTED)
+				ehs::Draw::SetBrush(COL_MUTED)
 				Char_8 exelab[] = "exe"
-				Draw.DrawText(sx, ly, exelab)
-				Draw.SetBrush(COL_TEXT)
-				Draw.DrawText(sx + 4 * cw, ly, PathBase(exe))
+				ehs::Draw::DrawText(sx, ly, exelab)
+				ehs::Draw::SetBrush(COL_TEXT)
+				ehs::Draw::DrawText(sx + 4 * cw, ly, PathBase(exe))
 				sx = sx + 4 * cw + TextW(PathBase(exe)) + 2 * cw
 			}
 
-			if (Debugger.DwarfOk() != 0)
+			if (ehs::Debugger::DwarfOk() != 0)
 			{
 				Char_8 ok[] = "dwarf"
-				Draw.SetBrush(COL_EXIT_OK)
-				Draw.DrawText(sx, ly, ok)
+				ehs::Draw::SetBrush(COL_EXIT_OK)
+				ehs::Draw::DrawText(sx, ly, ok)
 				sx = sx + 6 * cw
 			}
 			else
 			{
 				Char_8 no[] = "no dwarf"
-				Draw.SetBrush(COL_MUTED)
-				Draw.DrawText(sx, ly, no)
+				ehs::Draw::SetBrush(COL_MUTED)
+				ehs::Draw::DrawText(sx, ly, no)
 				sx = sx + 9 * cw
 			}
-			if (Debugger.Bias() != 0)
+			if (ehs::Debugger::Bias() != 0)
 			{
 				Char_8 blab[] = "pie"
 				Char_8 bhex[20]
-				FmtHex16(bhex, Debugger.Bias())
-				Draw.SetBrush(COL_MUTED)
-				Draw.DrawText(sx, ly, blab)
-				Draw.DrawText(sx + 4 * cw, ly, bhex)
+				FmtHex16(bhex, ehs::Debugger::Bias())
+				ehs::Draw::SetBrush(COL_MUTED)
+				ehs::Draw::DrawText(sx, ly, blab)
+				ehs::Draw::DrawText(sx + 4 * cw, ly, bhex)
 			}
 			ly = ly + LINE_H + 2
 
@@ -3842,7 +4436,7 @@ Namespace ehs
 				UInt_64 by = g_dbg_btn_y0
 				UInt_64 id = i + 1
 				UInt_64 face = DbgToolFace(id)
-				Draw.FillRect(bx, by, ibw, bh, face)
+				ehs::Draw::FillRect(bx, by, ibw, bh, face)
 				/* Dark glyphs on saturated faces (white was invisible on green/gold). */
 				DrawDbgBtnIcon(id, bx, by, ibw, bh, COL_BG)
 				++i
@@ -3864,14 +4458,14 @@ Namespace ehs
 			UInt_64 locX = stackX + stackW + gap
 			UInt_64 rightX = locX + locW + gap
 
-			Draw.VLine(locX - gap / 2, ly, bot - ly, COL_BORDER)
-			Draw.VLine(rightX - gap / 2, ly, bot - ly, COL_BORDER)
+			ehs::Draw::VLine(locX - gap / 2, ly, bot - ly, COL_BORDER)
+			ehs::Draw::VLine(rightX - gap / 2, ly, bot - ly, COL_BORDER)
 
 			/* Stack frames */
 			UInt_64 lyS = ly
-			Draw.SetBrush(COL_MUTED)
+			ehs::Draw::SetBrush(COL_MUTED)
 			Char_8 secs[] = "STACK"
-			Draw.DrawText(stackX, lyS, secs)
+			ehs::Draw::DrawText(stackX, lyS, secs)
 			lyS = lyS + LINE_H
 			UInt_64 stackListX0 = stackX
 			UInt_64 stackListY0 = lyS
@@ -3945,8 +4539,8 @@ Namespace ehs
 			g_dbg_fr_y0 = stackListY0
 			g_dbg_fr_h = LINE_H
 			g_dbg_fr_vis = 0
-			UInt_64 fn = Debugger.FrameCount()
-			Draw.SetClip(stackListX0, stackListY0, stackListR, stackListB)
+			UInt_64 fn = ehs::Debugger::FrameCount()
+			ehs::Draw::SetClip(stackListX0, stackListY0, stackListR, stackListB)
 			UInt_64 srow = g_stack_vscroll
 			UInt_64 sdrawn = 0
 			While (sdrawn < g_stack_view_rows)
@@ -3960,39 +4554,39 @@ Namespace ehs
 					if (srow == 0)
 					{
 						Char_8 ns[] = "(stop to unwind)"
-						Draw.SetBrush(COL_MUTED)
-						Draw.DrawTextHScroll(sOrigin, sry, ns, g_stack_hscroll)
+						ehs::Draw::SetBrush(COL_MUTED)
+						ehs::Draw::DrawTextHScroll(sOrigin, sry, ns, g_stack_hscroll)
 					}
 				}
 				else
 				{
 					UInt_64 fi = srow
 					UInt_64 face = COL_CONSOLE
-					if (Debugger.FrameSel() == fi)
+					if (ehs::Debugger::FrameSel() == fi)
 						face = COL_BTN
 					elif (g_dbg_hit == 200 + fi)
 						face = COL_DD_HOVER
-					Draw.FillRect(stackListX0, sry, g_stack_view_w, LINE_H, face)
-					Draw.SetBrush(COL_TEXT)
-					Draw.DrawTextHScroll(sOrigin, sry, Debugger.FrameLabel(fi), g_stack_hscroll)
+					ehs::Draw::FillRect(stackListX0, sry, g_stack_view_w, LINE_H, face)
+					ehs::Draw::SetBrush(COL_TEXT)
+					ehs::Draw::DrawTextHScroll(sOrigin, sry, ehs::Debugger::FrameLabel(fi), g_stack_hscroll)
 					g_dbg_fr_vis = g_dbg_fr_vis + 1
 				}
 				++sdrawn
 				++srow
 			}
-			Draw.ClearClip()
+			ehs::Draw::ClearClip()
 			UInt_64 sinset = 2
 			if (g_stack_sb_v != 0)
 			{
 				UInt_64 trackH = 1
 				if (stackListB > stackListY0)
 					trackH = stackListB - stackListY0
-				Draw.FillRect(stackListR, stackListY0, SB_THICK, trackH, COL_SB_TRACK)
+				ehs::Draw::FillRect(stackListR, stackListY0, SB_THICK, trackH, COL_SB_TRACK)
 				UInt_64 thy, thh = StackSbVertThumb(stackListY0, trackH)
 				UInt_64 thumb = COL_SB_THUMB
 				if (g_stack_sb_drag == 1)
 					thumb = COL_SB_THUMB_HI
-				Draw.FillRect(stackListR + sinset, thy, SB_THICK - sinset * 2, thh, thumb)
+				ehs::Draw::FillRect(stackListR + sinset, thy, SB_THICK - sinset * 2, thh, thumb)
 			}
 			if (g_stack_sb_h != 0)
 			{
@@ -4001,24 +4595,24 @@ Namespace ehs
 					trackW = stackListR - stackListX0
 				if (g_stack_sb_v != 0)
 					trackW = trackW + SB_THICK
-				Draw.FillRect(stackListX0, stackListB, trackW, SB_THICK, COL_SB_TRACK)
+				ehs::Draw::FillRect(stackListX0, stackListB, trackW, SB_THICK, COL_SB_TRACK)
 				UInt_64 thx, thw = StackSbHorizThumb(stackListX0, stackListR - stackListX0)
 				UInt_64 thumbH = COL_SB_THUMB
 				if (g_stack_sb_drag == 2)
 					thumbH = COL_SB_THUMB_HI
-				Draw.FillRect(thx, stackListB + sinset, thw, SB_THICK - sinset * 2, thumbH)
+				ehs::Draw::FillRect(thx, stackListB + sinset, thw, SB_THICK - sinset * 2, thumbH)
 			}
 			if (g_stack_sb_v != 0)
 			{
 				if (g_stack_sb_h != 0)
-					Draw.FillRect(stackListR, stackListB, SB_THICK, SB_THICK, COL_SB_CORNER)
+					ehs::Draw::FillRect(stackListR, stackListB, SB_THICK, SB_THICK, COL_SB_CORNER)
 			}
 
 			/* Watchlist: identifier + optional registers (Regs checkbox). */
 			UInt_64 lyL = ly
-			Draw.SetBrush(COL_MUTED)
+			ehs::Draw::SetBrush(COL_MUTED)
 			Char_8 secl[] = "WATCH"
-			Draw.DrawText(locX, lyL, secl)
+			ehs::Draw::DrawText(locX, lyL, secl)
 			/* [ ] Regs — hollow dark box when off; yellow + ✓ when on.
 			   COL_INPUT is blue and looked "already checked" empty. */
 			UInt_64 ckSz = LINE_H - 6
@@ -4033,20 +4627,20 @@ Namespace ehs
 				ckFace = COL_DBG_MARK
 			elif (g_dbg_hit == 502)
 				ckFace = COL_DD_HOVER
-			Draw.FillRect(ckX, ckY, ckSz, ckSz, ckFace)
-			Draw.HLine(ckX, ckY, ckSz, COL_MUTED)
-			Draw.HLine(ckX, ckY + ckSz - 1, ckSz, COL_MUTED)
-			Draw.VLine(ckX, ckY, ckSz, COL_MUTED)
-			Draw.VLine(ckX + ckSz - 1, ckY, ckSz, COL_MUTED)
+			ehs::Draw::FillRect(ckX, ckY, ckSz, ckSz, ckFace)
+			ehs::Draw::HLine(ckX, ckY, ckSz, COL_MUTED)
+			ehs::Draw::HLine(ckX, ckY + ckSz - 1, ckSz, COL_MUTED)
+			ehs::Draw::VLine(ckX, ckY, ckSz, COL_MUTED)
+			ehs::Draw::VLine(ckX + ckSz - 1, ckY, ckSz, COL_MUTED)
 			if (g_watch_regs == 1)
 			{
 				/* Centered hi-res X on yellow — solid fill already signals on. */
 				DrawCheckIcon(ckX, ckY, ckSz, ckSz, COL_BG)
 			}
-			Draw.SetBrush(COL_MUTED)
+			ehs::Draw::SetBrush(COL_MUTED)
 			if (g_watch_regs == 1)
-				Draw.SetBrush(COL_DBG_MARK)
-			Draw.DrawText(ckX + ckSz + 4, lyL, g_dbg_regs_lab)
+				ehs::Draw::SetBrush(COL_DBG_MARK)
+			ehs::Draw::DrawText(ckX + ckSz + 4, lyL, g_dbg_regs_lab)
 			lyL = lyL + LINE_H
 			/* Identifier field + Add */
 			UInt_64 inH = LINE_H + 2
@@ -4061,47 +4655,47 @@ Namespace ehs
 			g_dbg_watch_add_x0 = locX + inW + 4
 			g_dbg_watch_add_w = addW
 			UInt_64 inFace = COL_INPUT
-			if (WatchBar.Focused() != 0)
+			if (ehs::WatchBar::Focused() != 0)
 				inFace = COL_BTN
 			elif (g_dbg_hit == 501)
 				inFace = COL_DD_HOVER
-			Draw.FillRect(locX, lyL, inW, inH, inFace)
-			Draw.SetBrush(COL_MUTED)
+			ehs::Draw::FillRect(locX, lyL, inW, inH, inFace)
+			ehs::Draw::SetBrush(COL_MUTED)
 			UInt_64 watchHintX = locX + 2
 			UInt_64 watchHintY = TextY(lyL, inH)
-			if (WatchBar.Focused() != 0)
+			if (ehs::WatchBar::Focused() != 0)
 			{
-				if (WatchBar.HasSel() != 0)
-					DrawFieldSel(watchHintX, watchHintY, WatchBar.SelStart(), WatchBar.SelEnd())
+				if (ehs::WatchBar::HasSel() != 0)
+					DrawFieldSel(watchHintX, watchHintY, ehs::WatchBar::SelStart(), ehs::WatchBar::SelEnd())
 			}
-			if (WatchBar.Len() == 0)
+			if (ehs::WatchBar::Len() == 0)
 			{
-				if (WatchBar.Focused() == 0)
+				if (ehs::WatchBar::Focused() == 0)
 				{
 					Char_8 ph[] = "identifier..."
-					Draw.DrawText(watchHintX, watchHintY, ph)
+					ehs::Draw::DrawText(watchHintX, watchHintY, ph)
 				}
 			}
 			else
 			{
-				Draw.SetBrush(COL_TEXT)
-				Draw.DrawText(watchHintX, watchHintY, WatchBar.Text())
+				ehs::Draw::SetBrush(COL_TEXT)
+				ehs::Draw::DrawText(watchHintX, watchHintY, ehs::WatchBar::Text())
 			}
-			if (WatchBar.Focused() != 0)
+			if (ehs::WatchBar::Focused() != 0)
 			{
 				if (g_caret_visible != 0)
 				{
-					UInt_64 wcx = watchHintX + WatchBar.Cursor() * CHAR_W
-					Draw.FillRect(wcx, watchHintY, 2, FONT_H, COL_WHITE)
+					UInt_64 wcx = watchHintX + ehs::WatchBar::Cursor() * CHAR_W
+					ehs::Draw::FillRect(wcx, watchHintY, 2, FONT_H, COL_WHITE)
 				}
 			}
 			UInt_64 addFace = COL_BTN
 			if (g_dbg_hit == 500)
 				addFace = COL_ACCENT
-			Draw.FillRect(g_dbg_watch_add_x0, lyL, addW, inH, addFace)
-			Draw.SetBrush(COL_WHITE)
+			ehs::Draw::FillRect(g_dbg_watch_add_x0, lyL, addW, inH, addFace)
+			ehs::Draw::SetBrush(COL_WHITE)
 			Char_8 addlab[] = "Add"
-			Draw.DrawText(g_dbg_watch_add_x0 + 2, TextY(lyL, inH), addlab)
+			ehs::Draw::DrawText(g_dbg_watch_add_x0 + 2, TextY(lyL, inH), addlab)
 			lyL = lyL + inH + 2
 			/* Watch list viewport + optional scrollbars (hidden when unused). */
 			UInt_64 listX0 = locX
@@ -4174,8 +4768,8 @@ Namespace ehs
 			g_dbg_watch_y0 = listY0
 			g_dbg_watch_h = LINE_H
 			g_dbg_watch_vis = 0
-			UInt_64 ln = Debugger.LocalCount()
-			Draw.SetClip(listX0, listY0, listR, listB)
+			UInt_64 ln = ehs::Debugger::WatchViewCount()
+			ehs::Draw::SetClip(listX0, listY0, listR, listB)
 			UInt_64 row = g_watch_vscroll
 			UInt_64 drawn = 0
 			While (drawn < g_watch_view_rows)
@@ -4188,98 +4782,121 @@ Namespace ehs
 				UInt_64 valOrigin = listX0 + WatchValColX()
 				if (row < ln)
 				{
-					UInt_64 li = row
+					UInt_64 li = ehs::Debugger::WatchViewLocal(row)
+					UInt_64 depth = ehs::Debugger::WatchViewDepth(row)
+					UInt_64 nameX = textOrigin + depth * 2 * CHAR_W
 					UInt_64 face = COL_CONSOLE
 					if (g_watch_ty_dd == 0)
 					{
-						if (g_dbg_hit == 300 + li)
+						if (g_dbg_hit == 300 + row)
 							face = COL_DD_HOVER
 					}
-					Draw.FillRect(listX0, ry, g_watch_view_w, LINE_H, face)
-					Draw.SetBrush(COL_MUTED)
-					if (Debugger.LocalIsParam(li) != 0)
-						Draw.SetBrush(COL_ACCENT)
-					if (Debugger.LocalIsManual(li) != 0)
-						Draw.SetBrush(COL_DBG_MARK)
-					Draw.DrawTextHScroll(textOrigin, ry, Debugger.WatchDisplayName(li), g_watch_hscroll)
-					if (Debugger.LocalCanHeapSize(li) != 0)
+					ehs::Draw::FillRect(listX0, ry, g_watch_view_w, LINE_H, face)
+					ehs::Draw::SetBrush(COL_MUTED)
+					if (depth == 0)
 					{
+						if (ehs::Debugger::LocalIsParam(li) != 0)
+							ehs::Draw::SetBrush(COL_ACCENT)
+						if (ehs::Debugger::LocalIsManual(li) != 0)
+							ehs::Draw::SetBrush(COL_DBG_MARK)
+					}
+					if (ehs::Debugger::WatchViewCanExpand(row) != 0)
+					{
+						Char_8 closed[] = ">"
+						Char_8 opened[] = "v"
+						if (ehs::Debugger::WatchViewExpanded(row) != 0)
+							ehs::Draw::DrawTextHScroll(nameX, ry, opened, g_watch_hscroll)
+						else
+							ehs::Draw::DrawTextHScroll(nameX, ry, closed, g_watch_hscroll)
+						nameX = nameX + 2 * CHAR_W
+					}
+					elif (depth != 0)
+						nameX = nameX + 2 * CHAR_W
+					ehs::Draw::DrawTextHScroll(nameX, ry, ehs::Debugger::WatchViewName(row), g_watch_hscroll)
+					if (depth == 0)
+					{
+						if (ehs::Debugger::LocalCanHeapSize(li) != 0)
+						{
 						UInt_64 sizeOrigin = listX0 + WatchSizeColX()
 						UInt_64 sw = WatchSizeColW()
 						UInt_64 sface = COL_INPUT
-						if (WatchSizeBar.Focused() != 0)
+						if (ehs::WatchSizeBar::Focused() != 0)
 						{
-							if (WatchSizeBar.Index() == li)
+							if (ehs::WatchSizeBar::Index() == li)
 								sface = COL_BTN
 						}
 						UInt_64 boxL = sizeOrigin
 						UInt_64 boxW = sw - 2
 						if (boxL >= g_watch_hscroll)
 						{
-							Draw.FillRect(boxL - g_watch_hscroll, ry + 2, boxW, LINE_H - 4, sface)
+							ehs::Draw::FillRect(boxL - g_watch_hscroll, ry + 2, boxW, LINE_H - 4, sface)
 						}
 						elif (boxL + boxW > g_watch_hscroll)
 						{
 							UInt_64 cut = g_watch_hscroll - boxL
 							if (cut < boxW)
-								Draw.FillRect(listX0, ry + 2, boxW - cut, LINE_H - 4, sface)
+								ehs::Draw::FillRect(listX0, ry + 2, boxW - cut, LINE_H - 4, sface)
 						}
-						Draw.SetBrush(COL_MUTED)
+						ehs::Draw::SetBrush(COL_MUTED)
 						Char_8 obr[] = "["
 						Char_8 cbr[] = "]"
-						Draw.DrawTextHScroll(sizeOrigin + 2, ry, obr, g_watch_hscroll)
-						Char_8 *szTxt = Debugger.WatchSizeText(li)
-						if (WatchSizeBar.Focused() != 0)
+						ehs::Draw::DrawTextHScroll(sizeOrigin + 2, ry, obr, g_watch_hscroll)
+						Char_8 *szTxt = ehs::Debugger::WatchSizeText(li)
+						if (ehs::WatchSizeBar::Focused() != 0)
 						{
-							if (WatchSizeBar.Index() == li)
-								szTxt = WatchSizeBar.Text()
+							if (ehs::WatchSizeBar::Index() == li)
+								szTxt = ehs::WatchSizeBar::Text()
 						}
-						Draw.SetBrush(COL_TEXT)
-						Draw.DrawTextHScroll(sizeOrigin + 2 + CHAR_W, ry, szTxt, g_watch_hscroll)
-						Draw.SetBrush(COL_MUTED)
-						Draw.DrawTextHScroll(sizeOrigin + sw - 2 - CHAR_W, ry, cbr, g_watch_hscroll)
-						if (WatchSizeBar.Focused() != 0)
+						ehs::Draw::SetBrush(COL_TEXT)
+						ehs::Draw::DrawTextHScroll(sizeOrigin + 2 + CHAR_W, ry, szTxt, g_watch_hscroll)
+						ehs::Draw::SetBrush(COL_MUTED)
+						ehs::Draw::DrawTextHScroll(sizeOrigin + sw - 2 - CHAR_W, ry, cbr, g_watch_hscroll)
+						if (ehs::WatchSizeBar::Focused() != 0)
 						{
-							if (WatchSizeBar.Index() == li)
+							if (ehs::WatchSizeBar::Index() == li)
 							{
 								if (g_caret_visible != 0)
 								{
-									UInt_64 caretOrigin = sizeOrigin + 2 + CHAR_W + WatchSizeBar.Cursor() * CHAR_W
+									UInt_64 caretOrigin = sizeOrigin + 2 + CHAR_W + ehs::WatchSizeBar::Cursor() * CHAR_W
 									if (caretOrigin >= g_watch_hscroll)
-										Draw.FillRect(caretOrigin - g_watch_hscroll, ry + 4, 2, FONT_H - 4, COL_WHITE)
+										ehs::Draw::FillRect(caretOrigin - g_watch_hscroll, ry + 4, 2, FONT_H - 4, COL_WHITE)
 								}
 							}
 						}
+						}
 					}
-					Draw.SetBrush(COL_ACCENT)
-					Draw.DrawTextHScroll(typeOrigin, ry, Debugger.LocalType(li), g_watch_hscroll)
-					Draw.SetBrush(COL_TEXT)
-					Draw.DrawTextHScroll(valOrigin, ry, Debugger.LocalValue(li), g_watch_hscroll)
-					if (Debugger.LocalIsManual(li) != 0)
+					ehs::Draw::SetBrush(COL_ACCENT)
+					ehs::Draw::DrawTextHScroll(typeOrigin, ry, ehs::Debugger::WatchViewType(row), g_watch_hscroll)
+					ehs::Draw::SetBrush(COL_TEXT)
+					ehs::Draw::DrawTextHScroll(valOrigin, ry, ehs::Debugger::WatchViewValue(row), g_watch_hscroll)
+					if (depth == 0)
 					{
-						Draw.SetBrush(COL_CLOSE)
-						Char_8 xx[] = "x"
-						Draw.DrawText(listX0 + g_watch_view_w - 2 * cw, ry, xx)
+						if (ehs::Debugger::LocalIsManual(li) != 0)
+						{
+							ehs::Draw::SetBrush(COL_CLOSE)
+							Char_8 xx[] = "x"
+							ehs::Draw::DrawText(listX0 + g_watch_view_w - 2 * cw, ry, xx)
+						}
 					}
 					g_dbg_watch_vis = g_dbg_watch_vis + 1
 				}
 				elif (g_watch_regs == 1)
 				{
 					UInt_64 after = row - ln
-					if (Debugger.HaveRegs() != 0)
+					if (ehs::Debugger::HaveRegs() != 0)
 					{
 						if (after < 18)
 						{
 							Char_8 nm[5]
 							UInt_64 idx = DbgRegAt(after, nm)
-							DrawDbgReg(textOrigin, ry, nm, Debugger.Reg(idx))
+							DrawDbgReg(textOrigin, ry, nm, ehs::Debugger::Reg(idx))
 						}
 					}
 					elif (after == 0)
 					{
 						Char_8 nr[] = "(paused target only)"
-						Draw.SetBrush(COL_MUTED)
-						Draw.DrawTextHScroll(textOrigin, ry, nr, g_watch_hscroll)
+						ehs::Draw::SetBrush(COL_MUTED)
+						ehs::Draw::DrawTextHScroll(textOrigin, ry, nr, g_watch_hscroll)
 					}
 				}
 				elif (ln == 0)
@@ -4287,14 +4904,14 @@ Namespace ehs
 					if (row == 0)
 					{
 						Char_8 nl[] = "(no watches)"
-						Draw.SetBrush(COL_MUTED)
-						Draw.DrawTextHScroll(textOrigin, ry, nl, g_watch_hscroll)
+						ehs::Draw::SetBrush(COL_MUTED)
+						ehs::Draw::DrawTextHScroll(textOrigin, ry, nl, g_watch_hscroll)
 					}
 				}
 				++drawn
 				++row
 			}
-			Draw.ClearClip()
+			ehs::Draw::ClearClip()
 			/* Scrollbars — only when needed. */
 			UInt_64 inset = 2
 			if (g_watch_sb_v != 0)
@@ -4303,12 +4920,12 @@ Namespace ehs
 				UInt_64 trackH = 1
 				if (listB > listY0)
 					trackH = listB - listY0
-				Draw.FillRect(listR, listY0, SB_THICK, trackH, COL_SB_TRACK)
+				ehs::Draw::FillRect(listR, listY0, SB_THICK, trackH, COL_SB_TRACK)
 				UInt_64 thy, thh = WatchSbVertThumb(trackY0, trackH)
 				UInt_64 thumb = COL_SB_THUMB
 				if (g_watch_sb_drag == 1)
 					thumb = COL_SB_THUMB_HI
-				Draw.FillRect(listR + inset, thy, SB_THICK - inset * 2, thh, thumb)
+				ehs::Draw::FillRect(listR + inset, thy, SB_THICK - inset * 2, thh, thumb)
 			}
 			if (g_watch_sb_h != 0)
 			{
@@ -4318,26 +4935,26 @@ Namespace ehs
 					trackW = listR - listX0
 				if (g_watch_sb_v != 0)
 					trackW = trackW + SB_THICK
-				Draw.FillRect(listX0, listB, trackW, SB_THICK, COL_SB_TRACK)
+				ehs::Draw::FillRect(listX0, listB, trackW, SB_THICK, COL_SB_TRACK)
 				UInt_64 thx, thw = WatchSbHorizThumb(listX0, listR - listX0)
 				UInt_64 thumbH = COL_SB_THUMB
 				if (g_watch_sb_drag == 2)
 					thumbH = COL_SB_THUMB_HI
-				Draw.FillRect(thx, listB + inset, thw, SB_THICK - inset * 2, thumbH)
+				ehs::Draw::FillRect(thx, listB + inset, thw, SB_THICK - inset * 2, thumbH)
 			}
 			if (g_watch_sb_v != 0)
 			{
 				if (g_watch_sb_h != 0)
-					Draw.FillRect(listR, listB, SB_THICK, SB_THICK, COL_SB_CORNER)
+					ehs::Draw::FillRect(listR, listB, SB_THICK, SB_THICK, COL_SB_CORNER)
 			}
 
 			/* Breakpoints */
 			UInt_64 lyR = ly
-			Draw.SetBrush(COL_MUTED)
+			ehs::Draw::SetBrush(COL_MUTED)
 			Char_8 secb[] = "BREAKPOINTS"
-			Draw.DrawText(rightX, lyR, secb)
-			UInt_64 bpn = Breakpoints.Count()
-			UInt_64 armed = Debugger.ArmedCount()
+			ehs::Draw::DrawText(rightX, lyR, secb)
+			UInt_64 bpn = ehs::Breakpoints::Count()
+			UInt_64 armed = ehs::Debugger::ArmedCount()
 			Char_8 bpc[24]
 			FmtU64(bpc, bpn, 8)
 			UInt_64 bl = 0
@@ -4352,7 +4969,7 @@ Namespace ehs
 			bpc[bl] = 47
 			++bl
 			FmtU64At(bpc, bl, armed, 24)
-			Draw.DrawText(rightX + 13 * cw, lyR, bpc)
+			ehs::Draw::DrawText(rightX + 13 * cw, lyR, bpc)
 			lyR = lyR + LINE_H
 			/* ClrBP under the section title. */
 			UInt_64 clrW = 6 * cw
@@ -4366,14 +4983,14 @@ Namespace ehs
 			UInt_64 clrFace = COL_BTN
 			if (g_dbg_hit == 6)
 			{
-				if (Window.MouseButtons() != 0)
+				if (ehs::Window::MouseButtons() != 0)
 					clrFace = COL_ACCENT
 				else
 					clrFace = COL_DD_HOVER
 			}
-			Draw.FillRect(g_dbg_clr_x0, g_dbg_clr_y0, clrW, clrH, clrFace)
-			Draw.SetBrush(COL_WHITE)
-			Draw.DrawText(g_dbg_clr_x0 + 2, TextY(g_dbg_clr_y0, clrH), g_dbg_clr)
+			ehs::Draw::FillRect(g_dbg_clr_x0, g_dbg_clr_y0, clrW, clrH, clrFace)
+			ehs::Draw::SetBrush(COL_WHITE)
+			ehs::Draw::DrawText(g_dbg_clr_x0 + 2, TextY(g_dbg_clr_y0, clrH), g_dbg_clr)
 			lyR = lyR + clrH + 2
 			UInt_64 bpListX0 = rightX
 			UInt_64 bpListY0 = lyR
@@ -4447,7 +5064,7 @@ Namespace ehs
 			g_dbg_bp_y0 = bpListY0
 			g_dbg_bp_h = LINE_H
 			g_dbg_bp_vis = 0
-			Draw.SetClip(bpListX0, bpListY0, bpListR, bpListB)
+			ehs::Draw::SetClip(bpListX0, bpListY0, bpListR, bpListB)
 			UInt_64 brow = g_bp_vscroll
 			UInt_64 bdrawn = 0
 			While (bdrawn < g_bp_view_rows)
@@ -4462,32 +5079,32 @@ Namespace ehs
 					if (brow == 0)
 					{
 						Char_8 none[] = "click gutter to set"
-						Draw.SetBrush(COL_MUTED)
-						Draw.DrawTextHScroll(bOrigin, bry, none, g_bp_hscroll)
+						ehs::Draw::SetBrush(COL_MUTED)
+						ehs::Draw::DrawTextHScroll(bOrigin, bry, none, g_bp_hscroll)
 					}
 				}
 				else
 				{
 					UInt_64 bi = brow
-					Char_8 *bp = Breakpoints.PathAt(bi)
-					UInt_64 bln = Breakpoints.LineAt(bi)
+					Char_8 *bp = ehs::Breakpoints::PathAt(bi)
+					UInt_64 bln = ehs::Breakpoints::LineAt(bi)
 					UInt_64 face = COL_CONSOLE
-					UInt_64 hitBp = Debugger.HitBp()
+					UInt_64 hitBp = ehs::Debugger::HitBp()
 					if (hitBp == bi)
 						face = COL_BTN
 					elif (g_dbg_hit == 100 + bi)
 						face = COL_DD_HOVER
-					Draw.FillRect(bpListX0, bry, g_bp_view_w, LINE_H, face)
+					ehs::Draw::FillRect(bpListX0, bry, g_bp_view_w, LINE_H, face)
 					UInt_64 mark = COL_BP
 					if (hitBp == bi)
 						mark = COL_ACCENT
 					if (markOrigin >= g_bp_hscroll)
-						Draw.FillRect(markOrigin - g_bp_hscroll, bry + 4, 4, LINE_H - 8, mark)
+						ehs::Draw::FillRect(markOrigin - g_bp_hscroll, bry + 4, 4, LINE_H - 8, mark)
 					elif (markOrigin + 4 > g_bp_hscroll)
 					{
 						UInt_64 mcut = g_bp_hscroll - markOrigin
 						if (mcut < 4)
-							Draw.FillRect(bpListX0, bry + 4, 4 - mcut, LINE_H - 8, mark)
+							ehs::Draw::FillRect(bpListX0, bry + 4, 4 - mcut, LINE_H - 8, mark)
 					}
 					Char_8 rowbuf[48]
 					Char_8 *bn = PathBase(bp)
@@ -4506,26 +5123,26 @@ Namespace ehs
 					if (rj < 48)
 						rowbuf[rj] = 0
 					FmtU64At(rowbuf, rj, bln, 48)
-					Draw.SetBrush(COL_TEXT)
-					Draw.DrawTextHScroll(bOrigin, bry, rowbuf, g_bp_hscroll)
+					ehs::Draw::SetBrush(COL_TEXT)
+					ehs::Draw::DrawTextHScroll(bOrigin, bry, rowbuf, g_bp_hscroll)
 					g_dbg_bp_vis = g_dbg_bp_vis + 1
 				}
 				++bdrawn
 				++brow
 			}
-			Draw.ClearClip()
+			ehs::Draw::ClearClip()
 			UInt_64 binset = 2
 			if (g_bp_sb_v != 0)
 			{
 				UInt_64 trackH = 1
 				if (bpListB > bpListY0)
 					trackH = bpListB - bpListY0
-				Draw.FillRect(bpListR, bpListY0, SB_THICK, trackH, COL_SB_TRACK)
+				ehs::Draw::FillRect(bpListR, bpListY0, SB_THICK, trackH, COL_SB_TRACK)
 				UInt_64 thy, thh = BpSbVertThumb(bpListY0, trackH)
 				UInt_64 thumb = COL_SB_THUMB
 				if (g_bp_sb_drag == 1)
 					thumb = COL_SB_THUMB_HI
-				Draw.FillRect(bpListR + binset, thy, SB_THICK - binset * 2, thh, thumb)
+				ehs::Draw::FillRect(bpListR + binset, thy, SB_THICK - binset * 2, thh, thumb)
 			}
 			if (g_bp_sb_h != 0)
 			{
@@ -4534,17 +5151,17 @@ Namespace ehs
 					trackW = bpListR - bpListX0
 				if (g_bp_sb_v != 0)
 					trackW = trackW + SB_THICK
-				Draw.FillRect(bpListX0, bpListB, trackW, SB_THICK, COL_SB_TRACK)
+				ehs::Draw::FillRect(bpListX0, bpListB, trackW, SB_THICK, COL_SB_TRACK)
 				UInt_64 thx, thw = BpSbHorizThumb(bpListX0, bpListR - bpListX0)
 				UInt_64 thumbH = COL_SB_THUMB
 				if (g_bp_sb_drag == 2)
 					thumbH = COL_SB_THUMB_HI
-				Draw.FillRect(thx, bpListB + binset, thw, SB_THICK - binset * 2, thumbH)
+				ehs::Draw::FillRect(thx, bpListB + binset, thw, SB_THICK - binset * 2, thumbH)
 			}
 			if (g_bp_sb_v != 0)
 			{
 				if (g_bp_sb_h != 0)
-					Draw.FillRect(bpListR, bpListB, SB_THICK, SB_THICK, COL_SB_CORNER)
+					ehs::Draw::FillRect(bpListR, bpListB, SB_THICK, SB_THICK, COL_SB_CORNER)
 			}
 			Return
 		}
@@ -4554,7 +5171,7 @@ Namespace ehs
 		{
 			if (BottomOpen() == 0)
 				Return 0
-			UInt_64 h = Window.Height()
+			UInt_64 h = ehs::Window::Height()
 			UInt_64 contentTop = MENU_H + TAB_H
 			UInt_64 bottom = STATUS_H
 			UInt_64 avail = 0
@@ -4575,7 +5192,7 @@ Namespace ehs
 
 		UInt_64 ConsoleTopY()
 		{
-			UInt_64 h = Window.Height()
+			UInt_64 h = ehs::Window::Height()
 			UInt_64 contentTop = MENU_H + TAB_H
 			UInt_64 top = h - STATUS_H - ConsoleH()
 			if (top < contentTop)
@@ -4586,9 +5203,9 @@ Namespace ehs
 		/* Height reserved above the editor when Find is open. */
 		UInt_64 FindBarH()
 		{
-			if (FindBar.IsOpen() == 0)
+			if (ehs::FindBar::IsOpen() == 0)
 				Return 0
-			if (FindBar.IsExpanded() != 0)
+			if (ehs::FindBar::IsExpanded() != 0)
 				Return BAR_H + BAR_H
 			Return BAR_H
 		}
@@ -4600,21 +5217,21 @@ Namespace ehs
 
 		Void DoReplaceNext()
 		{
-			Buffer.ReplaceNext(FindBar.Text(), FindBar.ReplaceText(), FindBar.CaseSensitive())
-			Window.MarkDirty()
+			ehs::Buffer::ReplaceNext(ehs::FindBar::Text(), ehs::FindBar::ReplaceText(), ehs::FindBar::CaseSensitive())
+			ehs::Window::MarkDirty()
 			Return
 		}
 
 		Void DoReplaceAll()
 		{
-			Buffer.ReplaceAll(FindBar.Text(), FindBar.ReplaceText(), FindBar.CaseSensitive())
-			Window.MarkDirty()
+			ehs::Buffer::ReplaceAll(ehs::FindBar::Text(), ehs::FindBar::ReplaceText(), ehs::FindBar::CaseSensitive())
+			ehs::Window::MarkDirty()
 			Return
 		}
 
 		Void SetConsoleH(UInt_64 ch)
 		{
-			UInt_64 h = Window.Height()
+			UInt_64 h = ehs::Window::Height()
 			UInt_64 contentTop = MENU_H + TAB_H
 			UInt_64 bottom = STATUS_H
 			UInt_64 avail = 0
@@ -4636,7 +5253,7 @@ Namespace ehs
 		/* 1 if (mx,my) is on the find-bar close control. */
 		UInt_64 HitFindClose(UInt_64 mx, UInt_64 my)
 		{
-			if (FindBar.IsOpen() == 0)
+			if (ehs::FindBar::IsOpen() == 0)
 				Return 0
 			if (g_find_close_w == 0)
 				Return 0
@@ -4654,7 +5271,7 @@ Namespace ehs
 		/* 1 if (mx,my) is on the find-bar case-sensitive checkbox. */
 		UInt_64 HitFindCase(UInt_64 mx, UInt_64 my)
 		{
-			if (FindBar.IsOpen() == 0)
+			if (ehs::FindBar::IsOpen() == 0)
 				Return 0
 			if (g_find_case_w == 0)
 				Return 0
@@ -4671,7 +5288,7 @@ Namespace ehs
 
 		UInt_64 HitFindExpand(UInt_64 mx, UInt_64 my)
 		{
-			if (FindBar.IsOpen() == 0)
+			if (ehs::FindBar::IsOpen() == 0)
 				Return 0
 			if (g_find_exp_w == 0)
 				Return 0
@@ -4688,7 +5305,7 @@ Namespace ehs
 
 		UInt_64 HitFindInput(UInt_64 mx, UInt_64 my)
 		{
-			if (FindBar.IsOpen() == 0)
+			if (ehs::FindBar::IsOpen() == 0)
 				Return 0
 			if (g_find_in_w == 0)
 				Return 0
@@ -4705,9 +5322,9 @@ Namespace ehs
 
 		UInt_64 HitReplaceInput(UInt_64 mx, UInt_64 my)
 		{
-			if (FindBar.IsOpen() == 0)
+			if (ehs::FindBar::IsOpen() == 0)
 				Return 0
-			if (FindBar.IsExpanded() == 0)
+			if (ehs::FindBar::IsExpanded() == 0)
 				Return 0
 			if (g_repl_in_w == 0)
 				Return 0
@@ -4724,9 +5341,9 @@ Namespace ehs
 
 		UInt_64 HitReplaceNext(UInt_64 mx, UInt_64 my)
 		{
-			if (FindBar.IsOpen() == 0)
+			if (ehs::FindBar::IsOpen() == 0)
 				Return 0
-			if (FindBar.IsExpanded() == 0)
+			if (ehs::FindBar::IsExpanded() == 0)
 				Return 0
 			if (g_repl_next_w == 0)
 				Return 0
@@ -4743,9 +5360,9 @@ Namespace ehs
 
 		UInt_64 HitReplaceAll(UInt_64 mx, UInt_64 my)
 		{
-			if (FindBar.IsOpen() == 0)
+			if (ehs::FindBar::IsOpen() == 0)
 				Return 0
-			if (FindBar.IsExpanded() == 0)
+			if (ehs::FindBar::IsExpanded() == 0)
 				Return 0
 			if (g_repl_all_w == 0)
 				Return 0
@@ -4763,7 +5380,7 @@ Namespace ehs
 		/* 1 if (mx,my) is inside the open find bar (editor strip). */
 		UInt_64 HitFindBar(UInt_64 mx, UInt_64 my)
 		{
-			if (FindBar.IsOpen() == 0)
+			if (ehs::FindBar::IsOpen() == 0)
 				Return 0
 			if (g_find_w == 0)
 				Return 0
@@ -4786,7 +5403,7 @@ Namespace ehs
 		{
 			if (BottomOpen() == 0)
 				Return 0
-			UInt_64 w = Window.Width()
+			UInt_64 w = ehs::Window::Width()
 			if (mx >= w)
 				Return 0
 			UInt_64 top = ConsoleTopY()
@@ -4862,7 +5479,7 @@ Namespace ehs
 		/* New-file "+" — EX_ADD_ROOT, row index, or DD_NONE. */
 		UInt_64 HitExplorerAdd(UInt_64 mx, UInt_64 my)
 		{
-			if (Project.Loaded() == 0)
+			if (ehs::Project::Loaded() == 0)
 				Return DD_NONE
 			if (HitExplorerSplit(mx, my) != 0)
 				Return DD_NONE
@@ -4884,7 +5501,7 @@ Namespace ehs
 		/* New-folder button — EX_ADD_ROOT, row index, or DD_NONE. */
 		UInt_64 HitExplorerAddFolder(UInt_64 mx, UInt_64 my)
 		{
-			if (Project.Loaded() == 0)
+			if (ehs::Project::Loaded() == 0)
 				Return DD_NONE
 			if (HitExplorerSplit(mx, my) != 0)
 				Return DD_NONE
@@ -4953,7 +5570,7 @@ Namespace ehs
 		{
 			/* Current arch label + chevron; floor for "aarch64". */
 			UInt_64 n = 3
-			Char_8 *a = Build.Arch()
+			Char_8 *a = ehs::Build::Arch()
 			UInt_64 i = 0
 			While (i < 16)
 			{
@@ -4973,7 +5590,7 @@ Namespace ehs
 		{
 			/* Floor for "windows" (7). */
 			UInt_64 n = 5
-			Char_8 *t = Build.Target()
+			Char_8 *t = ehs::Build::Target()
 			UInt_64 i = 0
 			While (i < 16)
 			{
@@ -5002,7 +5619,7 @@ Namespace ehs
 		{
 			/* Floor for "release" (7). */
 			UInt_64 n = 5
-			Char_8 *m = Build.Mode()
+			Char_8 *m = ehs::Build::Mode()
 			UInt_64 i = 0
 			While (i < 16)
 			{
@@ -5119,7 +5736,7 @@ Namespace ehs
 
 		UInt_64 WinBtnCloseX()
 		{
-			UInt_64 w = Window.Width()
+			UInt_64 w = ehs::Window::Width()
 			Return w - WIN_PAD - WIN_BTN_W
 		}
 
@@ -5243,7 +5860,7 @@ Namespace ehs
 						UInt_64 a = cov * 4
 						if (a > 255)
 							a = 255
-						Draw.PutCover(ix + x, iy + y, col, a)
+						ehs::Draw::PutCover(ix + x, iy + y, col, a)
 					}
 					++x
 				}
@@ -5512,7 +6129,7 @@ Namespace ehs
 							a = cov * 10
 						if (a > 255)
 							a = 255
-						Draw.PutCover(ix + x, iy + y, col, a)
+						ehs::Draw::PutCover(ix + x, iy + y, col, a)
 					}
 					++x
 				}
@@ -5563,7 +6180,7 @@ Namespace ehs
 			}
 			if (g_dbg_hit == id)
 			{
-				if (Window.MouseButtons() != 0)
+				if (ehs::Window::MouseButtons() != 0)
 					Return press
 				Return hover
 			}
@@ -5690,7 +6307,7 @@ Namespace ehs
 		{
 			if (g_ui_hot == id)
 			{
-				if (Window.MouseButtons() != 0)
+				if (ehs::Window::MouseButtons() != 0)
 					Return press
 				Return hover
 			}
@@ -5717,10 +6334,10 @@ Namespace ehs
 			UInt_64 cMax = BtnFace(2, gray, grayH, grayP)
 			UInt_64 cClose = BtnFace(3, red, redH, redP)
 			UInt_64 stripW = WIN_PAD + WIN_BTN_W * 3 + WIN_GAP * 2 + WIN_PAD
-			Draw.FillRect(xMin - WIN_PAD, 0, stripW, MENU_H, COL_MENU)
-			Draw.FillRect(xMin, y, bw, bh, cMin)
-			Draw.FillRect(xMax, y, bw, bh, cMax)
-			Draw.FillRect(xClose, y, bw, bh, cClose)
+			ehs::Draw::FillRect(xMin - WIN_PAD, 0, stripW, MENU_H, COL_MENU)
+			ehs::Draw::FillRect(xMin, y, bw, bh, cMin)
+			ehs::Draw::FillRect(xMax, y, bw, bh, cMax)
+			ehs::Draw::FillRect(xClose, y, bw, bh, cClose)
 			DrawWinIconMin(xMin, y, bw, bh, icon)
 			DrawWinIconMax(xMax, y, bw, bh, icon)
 			DrawWinIconClose(xClose, y, bw, bh, icon)
@@ -5781,10 +6398,21 @@ Namespace ehs
 			if (id == 1)
 				Return 8
 			if (id == 2)
-				Return 1
-			if (id == 3)
 				Return 3
+			if (id == 3)
+				Return 4
 			if (id == 4)
+				Return 3
+			Return 0
+		}
+
+		UInt_64 OverlayOpen()
+		{
+			if (g_menu != 0)
+				Return 1
+			if (g_tb_dd != 0)
+				Return 1
+			if (g_watch_ty_dd != 0)
 				Return 1
 			Return 0
 		}
@@ -5794,7 +6422,7 @@ Namespace ehs
 			if (g_tb_dd != 0)
 			{
 				g_tb_dd = 0
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 			}
 			Return
 		}
@@ -5819,7 +6447,7 @@ Namespace ehs
 			}
 			g_dd_hot = DD_NONE
 			if (changed != 0)
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -5832,7 +6460,7 @@ Namespace ehs
 				g_menu = 0
 			else
 				g_menu = id
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -5845,7 +6473,7 @@ Namespace ehs
 				g_tb_dd = 0
 			else
 				g_tb_dd = id
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -5853,7 +6481,7 @@ Namespace ehs
 		{
 			if (g_dd_hot != row)
 				Return 0
-			if (Window.MouseButtons() != 0)
+			if (ehs::Window::MouseButtons() != 0)
 				Return COL_DD_PRESS
 			Return COL_DD_HOVER
 		}
@@ -5879,15 +6507,27 @@ Namespace ehs
 				Return g_mi_exit
 			}
 			if (menu == 2)
-				Return g_mi_find
+			{
+				if (row == 0)
+					Return g_mi_find
+				if (row == 1)
+					Return g_mi_copy
+				Return g_mi_selall
+			}
 			if (menu == 3)
 			{
 				if (row == 0)
 					Return g_mi_console
 				if (row == 1)
 					Return g_mi_build
-				Return g_mi_debugger
+				if (row == 2)
+					Return g_mi_debugger
+				Return g_mi_git
 			}
+			if (row == 0)
+				Return g_mi_arctyx_gh
+			if (row == 1)
+				Return g_mi_wiki
 			Return g_mi_github
 		}
 
@@ -5913,16 +6553,28 @@ Namespace ehs
 				Return 4
 			}
 			if (menu == 2)
-				Return 4
+			{
+				if (row == 0)
+					Return 4
+				if (row == 1)
+					Return 4
+				Return 10
+			}
 			if (menu == 3)
 			{
 				if (row == 0)
 					Return 7
 				if (row == 1)
 					Return 5
-				Return 8
+				if (row == 2)
+					Return 8
+				Return 3
 			}
-			Return 6
+			if (row == 0)
+				Return 13
+			if (row == 1)
+				Return 11
+			Return 19
 		}
 
 		UInt_64 MenuDropW(UInt_64 menu)
@@ -5944,13 +6596,13 @@ Namespace ehs
 		UInt_64 TbDdCount()
 		{
 			if (g_tb_dd == 1)
-				Return Build.ArchCount()
+				Return ehs::Build::ArchCount()
 			if (g_tb_dd == 2)
-				Return Build.TargetCount()
+				Return ehs::Build::TargetCount()
 			if (g_tb_dd == 3)
 				Return 2
 			if (g_tb_dd == 4)
-				Return Build.ModeCount()
+				Return ehs::Build::ModeCount()
 			Return 0
 		}
 
@@ -5970,13 +6622,13 @@ Namespace ehs
 			{
 				UInt_64 lw = 0
 				if (g_tb_dd == 1)
-					lw = TextW(Build.ArchAt(row))
+					lw = TextW(ehs::Build::ArchAt(row))
 				elif (g_tb_dd == 2)
-					lw = TextW(Build.TargetAt(row))
+					lw = TextW(ehs::Build::TargetAt(row))
 				elif (g_tb_dd == 3)
 					lw = TextW(LaunchModeLabel(row))
 				elif (g_tb_dd == 4)
-					lw = TextW(Build.ModeAt(row))
+					lw = TextW(ehs::Build::ModeAt(row))
 				lw = lw + ACTION_PAD_X + ACTION_PAD_X
 				if (lw > w)
 					w = lw
@@ -6029,37 +6681,37 @@ Namespace ehs
 			UInt_64 n = TbDdCount()
 			UInt_64 h = n * MENU_ITEM_H
 			UInt_64 w = TbDdW()
-			Draw.FillRect(x, y, w, h, COL_MENU)
-			Draw.HLine(x, y, w, COL_BORDER)
-			Draw.HLine(x, y + h - 1, w, COL_BORDER)
-			Draw.VLine(x, y, h, COL_BORDER)
-			Draw.VLine(x + w - 1, y, h, COL_BORDER)
+			ehs::Draw::FillRect(x, y, w, h, COL_MENU)
+			ehs::Draw::HLine(x, y, w, COL_BORDER)
+			ehs::Draw::HLine(x, y + h - 1, w, COL_BORDER)
+			ehs::Draw::VLine(x, y, h, COL_BORDER)
+			ehs::Draw::VLine(x + w - 1, y, h, COL_BORDER)
 			For (UInt_64 row = 0; row < n; ++row)
 			{
 				UInt_64 iy = y + row * MENU_ITEM_H
 				UInt_64 face = DdRowFace(row)
 				if (face != 0)
-					Draw.FillRect(x + 1, iy, w - 2, MENU_ITEM_H, face)
+					ehs::Draw::FillRect(x + 1, iy, w - 2, MENU_ITEM_H, face)
 				UInt_64 ty = TextY(iy, MENU_ITEM_H)
 				if (face != 0)
-					Draw.SetBrush(COL_WHITE)
+					ehs::Draw::SetBrush(COL_WHITE)
 				else
-					Draw.SetBrush(COL_TEXT)
+					ehs::Draw::SetBrush(COL_TEXT)
 				if (g_tb_dd == 1)
-					Draw.DrawText(x + ACTION_PAD_X, ty, Build.ArchAt(row))
+					ehs::Draw::DrawText(x + ACTION_PAD_X, ty, ehs::Build::ArchAt(row))
 				elif (g_tb_dd == 2)
-					Draw.DrawText(x + ACTION_PAD_X, ty, Build.TargetAt(row))
+					ehs::Draw::DrawText(x + ACTION_PAD_X, ty, ehs::Build::TargetAt(row))
 				elif (g_tb_dd == 3)
-					Draw.DrawText(x + ACTION_PAD_X, ty, LaunchModeLabel(row))
+					ehs::Draw::DrawText(x + ACTION_PAD_X, ty, LaunchModeLabel(row))
 				elif (g_tb_dd == 4)
-					Draw.DrawText(x + ACTION_PAD_X, ty, Build.ModeAt(row))
+					ehs::Draw::DrawText(x + ACTION_PAD_X, ty, ehs::Build::ModeAt(row))
 			}
 			Return
 		}
 
 		UInt_64 WatchTyDdCount()
 		{
-			Return Debugger.WatchDdCount(g_watch_ty_wi)
+			Return ehs::Debugger::WatchViewDdCount(g_watch_ty_wi)
 		}
 
 		UInt_64 WatchTyDdW()
@@ -6069,8 +6721,8 @@ Namespace ehs
 			UInt_64 row = 0
 			While (row < n)
 			{
-				UInt_64 tyId = Debugger.WatchDdTyAt(g_watch_ty_wi, row)
-				UInt_64 lw = TextW(Debugger.WatchDdLabel(tyId, g_watch_ty_wi))
+				UInt_64 tyId = ehs::Debugger::WatchViewDdTyAt(g_watch_ty_wi, row)
+				UInt_64 lw = TextW(ehs::Debugger::WatchViewDdLabel(tyId, g_watch_ty_wi))
 				lw = lw + ACTION_PAD_X + ACTION_PAD_X
 				if (lw > w)
 					w = lw
@@ -6094,30 +6746,30 @@ Namespace ehs
 			UInt_64 ih = WatchTyItemH()
 			UInt_64 h = n * ih
 			UInt_64 w = WatchTyDdW()
-			UInt_64 winH = Window.Height()
+			UInt_64 winH = ehs::Window::Height()
 			if (y + h > winH)
 			{
 				if (h < winH)
 					y = winH - h
 			}
-			Draw.FillRect(x, y, w, h, COL_MENU)
-			Draw.HLine(x, y, w, COL_BORDER)
-			Draw.HLine(x, y + h - 1, w, COL_BORDER)
-			Draw.VLine(x, y, h, COL_BORDER)
-			Draw.VLine(x + w - 1, y, h, COL_BORDER)
+			ehs::Draw::FillRect(x, y, w, h, COL_MENU)
+			ehs::Draw::HLine(x, y, w, COL_BORDER)
+			ehs::Draw::HLine(x, y + h - 1, w, COL_BORDER)
+			ehs::Draw::VLine(x, y, h, COL_BORDER)
+			ehs::Draw::VLine(x + w - 1, y, h, COL_BORDER)
 			For (UInt_64 row = 0; row < n; ++row)
 			{
 				UInt_64 iy = y + row * ih
 				UInt_64 face = DdRowFace(row)
 				if (face != 0)
-					Draw.FillRect(x + 1, iy, w - 2, ih, face)
+					ehs::Draw::FillRect(x + 1, iy, w - 2, ih, face)
 				UInt_64 ty = TextY(iy, ih)
 				if (face != 0)
-					Draw.SetBrush(COL_WHITE)
+					ehs::Draw::SetBrush(COL_WHITE)
 				else
-					Draw.SetBrush(COL_TEXT)
-				UInt_64 tyId = Debugger.WatchDdTyAt(g_watch_ty_wi, row)
-				Draw.DrawText(x + ACTION_PAD_X, ty, Debugger.WatchDdLabel(tyId, g_watch_ty_wi))
+					ehs::Draw::SetBrush(COL_TEXT)
+				UInt_64 tyId = ehs::Debugger::WatchViewDdTyAt(g_watch_ty_wi, row)
+				ehs::Draw::DrawText(x + ACTION_PAD_X, ty, ehs::Debugger::WatchViewDdLabel(tyId, g_watch_ty_wi))
 			}
 			Return
 		}
@@ -6132,7 +6784,7 @@ Namespace ehs
 			UInt_64 ih = WatchTyItemH()
 			UInt_64 h = n * ih
 			UInt_64 w = WatchTyDdW()
-			UInt_64 winH = Window.Height()
+			UInt_64 winH = ehs::Window::Height()
 			if (y + h > winH)
 			{
 				if (h < winH)
@@ -6157,16 +6809,19 @@ Namespace ehs
 		{
 			if (HitWatchList(mx, my) == 0)
 				Return DD_NONE
-			UInt_64 ln = Debugger.LocalCount()
+			UInt_64 ln = ehs::Debugger::WatchViewCount()
 			if (ln == 0)
 				Return DD_NONE
 			if (g_dbg_watch_h == 0)
 				Return DD_NONE
 			UInt_64 rel = my - g_watch_list_y0
-			UInt_64 wi = g_watch_vscroll + rel / g_dbg_watch_h
-			if (wi >= ln)
+			UInt_64 row = g_watch_vscroll + rel / g_dbg_watch_h
+			if (row >= ln)
 				Return DD_NONE
-			if (Debugger.LocalCanHeapSize(wi) == 0)
+			if (ehs::Debugger::WatchViewDepth(row) != 0)
+				Return DD_NONE
+			UInt_64 wi = ehs::Debugger::WatchViewLocal(row)
+			if (ehs::Debugger::LocalCanHeapSize(wi) == 0)
 				Return DD_NONE
 			UInt_64 origin = g_watch_list_x0 + WatchSizeColX()
 			UInt_64 contentX = mx + g_watch_hscroll
@@ -6181,7 +6836,7 @@ Namespace ehs
 		{
 			if (HitWatchList(mx, my) == 0)
 				Return DD_NONE
-			UInt_64 ln = Debugger.LocalCount()
+			UInt_64 ln = ehs::Debugger::WatchViewCount()
 			if (ln == 0)
 				Return DD_NONE
 			if (g_dbg_watch_h == 0)
@@ -6201,14 +6856,14 @@ Namespace ehs
 		{
 			if (HitWatchList(mx, my) == 0)
 				Return DD_NONE
-			UInt_64 ln = Debugger.LocalCount()
+			UInt_64 ln = ehs::Debugger::WatchViewCount()
 			if (ln == 0)
 				Return DD_NONE
 			if (g_dbg_watch_h == 0)
 				Return DD_NONE
 			UInt_64 rel = my - g_watch_list_y0
-			UInt_64 wi = g_watch_vscroll + rel / g_dbg_watch_h
-			if (wi >= ln)
+			UInt_64 row = g_watch_vscroll + rel / g_dbg_watch_h
+			if (row >= ln)
 				Return DD_NONE
 			UInt_64 typeOrigin = g_watch_list_x0 + WatchTypeColX()
 			UInt_64 valOrigin = g_watch_list_x0 + WatchValColX()
@@ -6217,7 +6872,7 @@ Namespace ehs
 				Return DD_NONE
 			if (contentX >= valOrigin)
 				Return DD_NONE
-			Return wi
+			Return row
 		}
 
 		UInt_64 HitTbDdItem(UInt_64 mx, UInt_64 my)
@@ -6257,29 +6912,29 @@ Namespace ehs
 						g_tab_count = 1
 						g_active_tab = 0
 					}
-					Buffer.Clear()
-					Buffer.SetPath(g_untitled)
+					ehs::Buffer::Clear()
+					ehs::Buffer::SetPath(g_untitled)
 					CopyZ(TabPath(g_active_tab), g_untitled, TAB_PATH_CAP)
 					g_status_kind = 0
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					PersistProjectSession()
 				}
 				elif (item == 1)
 				{
-					if (Dialog.AskName(g_dlg_name, 128) == 0)
+					if (ehs::Dialog::AskName(g_dlg_name, 128) == 0)
 					{
-						if (Dialog.PickFolder(g_path_buf, 512) == 0)
+						if (ehs::Dialog::PickFolder(g_path_buf, 512) == 0)
 						{
-							if (Project.Create(g_path_buf, g_dlg_name) == 0)
+							if (ehs::Project::Create(g_path_buf, g_dlg_name) == 0)
 								ApplyProject()
 						}
 					}
 				}
 				elif (item == 2)
 				{
-					if (Dialog.PickProjectFile(g_path_buf, 512) == 0)
+					if (ehs::Dialog::PickProjectFile(g_path_buf, 512) == 0)
 					{
-						if (Project.Load(g_path_buf) == 0)
+						if (ehs::Project::Load(g_path_buf) == 0)
 							ApplyProject()
 					}
 				}
@@ -6287,24 +6942,50 @@ Namespace ehs
 				{
 					/* Open any file in the editor — including .arctyx manifests.
 					   Use Open Project… to load a project instead. */
-					if (Dialog.PickSourceFile(g_path_buf, 512) == 0)
+					if (ehs::Dialog::PickSourceFile(g_path_buf, 512) == 0)
 						OpenOrFocusPath(g_path_buf)
 				}
 				elif (item == 4)
-					Buffer.Save()
+					ehs::Buffer::Save()
 				elif (item == 5)
 					PersistProjectSession()
 				elif (item == 6)
-					Setup.Change()
+					ehs::Setup::Change()
 				elif (item == 7)
-					Window.RequestClose()
+					ehs::Window::RequestClose()
 			}
 			elif (menu == 2)
 			{
 				if (item == 0)
 				{
-					WatchBar.Blur()
-					FindBar.Focus()
+					ehs::WatchBar::Blur()
+					ehs::FindBar::Focus()
+				}
+				elif (item == 1)
+				{
+					if (ehs::FindBar::Focused() != 0)
+						ehs::FindBar::Copy()
+					elif (ehs::WatchBar::Focused() != 0)
+						ehs::WatchBar::Copy()
+					elif (ConHasSel() != 0)
+						ConCopy()
+					else
+						ehs::Buffer::Copy()
+				}
+				elif (item == 2)
+				{
+					if (ehs::FindBar::Focused() != 0)
+						ehs::FindBar::SelectAll()
+					elif (ehs::WatchBar::Focused() != 0)
+						ehs::WatchBar::SelectAll()
+					elif (ConFocused() != 0)
+						ConSelectAll()
+					else
+					{
+						Char_8 *p = ehs::Buffer::Path()
+						if (p[0] != 0)
+							ehs::Buffer::SelectAll()
+					}
 				}
 			}
 			elif (menu == 3)
@@ -6315,13 +6996,20 @@ Namespace ehs
 					ShowBuildPanel()
 				elif (item == 2)
 					ShowDebugPanel()
+				elif (item == 3)
+					ShowGitPanel()
 			}
 			elif (menu == 4)
 			{
-				system(g_cmd_github)
+				if (item == 0)
+					system(g_cmd_arctyx_gh)
+				elif (item == 1)
+					system(g_cmd_wiki)
+				elif (item == 2)
+					system(g_cmd_github)
 			}
 			g_menu = 0
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -6334,23 +7022,23 @@ Namespace ehs
 			UInt_64 n = MenuItemCount(g_menu)
 			UInt_64 h = n * MENU_ITEM_H
 			UInt_64 w = MenuDropW(g_menu)
-			Draw.FillRect(x, y, w, h, COL_MENU)
-			Draw.HLine(x, y, w, COL_BORDER)
-			Draw.HLine(x, y + h - 1, w, COL_BORDER)
-			Draw.VLine(x, y, h, COL_BORDER)
-			Draw.VLine(x + w - 1, y, h, COL_BORDER)
+			ehs::Draw::FillRect(x, y, w, h, COL_MENU)
+			ehs::Draw::HLine(x, y, w, COL_BORDER)
+			ehs::Draw::HLine(x, y + h - 1, w, COL_BORDER)
+			ehs::Draw::VLine(x, y, h, COL_BORDER)
+			ehs::Draw::VLine(x + w - 1, y, h, COL_BORDER)
 			For (UInt_64 row = 0; row < n; ++row)
 			{
 				UInt_64 iy = y + row * MENU_ITEM_H
 				UInt_64 face = DdRowFace(row)
 				if (face != 0)
-					Draw.FillRect(x + 1, iy, w - 2, MENU_ITEM_H, face)
+					ehs::Draw::FillRect(x + 1, iy, w - 2, MENU_ITEM_H, face)
 				UInt_64 ty = TextY(iy, MENU_ITEM_H)
 				if (face != 0)
-					Draw.SetBrush(COL_WHITE)
+					ehs::Draw::SetBrush(COL_WHITE)
 				else
-					Draw.SetBrush(COL_TEXT)
-				Draw.DrawText(x + ACTION_PAD_X, ty, MenuItemLabel(g_menu, row))
+					ehs::Draw::SetBrush(COL_TEXT)
+				ehs::Draw::DrawText(x + ACTION_PAD_X, ty, MenuItemLabel(g_menu, row))
 			}
 			Return
 		}
@@ -6444,69 +7132,95 @@ Namespace ehs
 
 		Void UpdatePointerCursor()
 		{
-			if (Window.MouseInside() == 0)
+			if (ehs::Window::MouseInside() == 0)
 				Return
-			UInt_64 mx = Window.MouseX()
-			UInt_64 my = Window.MouseY()
+			UInt_64 mx = ehs::Window::MouseX()
+			UInt_64 my = ehs::Window::MouseY()
+			/* Overlay menus cover the editor, explorer, and splitters.
+			   Keep the arrow so those components do not change the pointer. */
+			if (g_menu != 0)
+			{
+				if (HitMenuItem(mx, my) != DD_NONE)
+				{
+					ehs::Window::SetCursorKind(1)
+					Return
+				}
+			}
+			if (g_tb_dd != 0)
+			{
+				if (HitTbDdItem(mx, my) != DD_NONE)
+				{
+					ehs::Window::SetCursorKind(1)
+					Return
+				}
+			}
+			if (g_watch_ty_dd != 0)
+			{
+				if (HitWatchTypeDdItem(mx, my) != DD_NONE)
+				{
+					ehs::Window::SetCursorKind(1)
+					Return
+				}
+			}
 			if (g_con_drag != 0)
 			{
-				Window.SetCursorKind(11)
+				ehs::Window::SetCursorKind(11)
 				Return
 			}
 			if (g_ex_drag != 0)
 			{
-				Window.SetCursorKind(18)
+				ehs::Window::SetCursorKind(18)
 				Return
 			}
 			if (HitConsoleSplit(mx, my) != 0)
 			{
-				Window.SetCursorKind(11)
+				ehs::Window::SetCursorKind(11)
 				Return
 			}
 			if (HitExplorerSplit(mx, my) != 0)
 			{
-				Window.SetCursorKind(18)
+				ehs::Window::SetCursorKind(18)
 				Return
 			}
 			if (HitScrollbar(mx, my) != 0)
 			{
-				Window.SetCursorKind(1)
+				ehs::Window::SetCursorKind(1)
 				Return
 			}
 			if (HitWatchScrollbar(mx, my) != 0)
 			{
-				Window.SetCursorKind(1)
+				ehs::Window::SetCursorKind(1)
 				Return
 			}
 			if (HitStackScrollbar(mx, my) != 0)
 			{
-				Window.SetCursorKind(1)
+				ehs::Window::SetCursorKind(1)
 				Return
 			}
 			if (HitBpScrollbar(mx, my) != 0)
 			{
-				Window.SetCursorKind(1)
+				ehs::Window::SetCursorKind(1)
 				Return
 			}
 			if (HitConScrollbar(mx, my) != 0)
 			{
-				Window.SetCursorKind(1)
+				ehs::Window::SetCursorKind(1)
 				Return
 			}
 			/* Find-bar chrome (close / case / expand) — arrow, not I-beam. */
 			if (HitFindClose(mx, my) != 0)
 			{
-				Window.SetCursorKind(1)
+				ehs::Window::SetCursorKind(1)
 				Return
 			}
 			if (HitFindCase(mx, my) != 0)
 			{
-				Window.SetCursorKind(1)
+				ehs::Window::SetCursorKind(1)
 				Return
 			}
 			if (HitFindExpand(mx, my) != 0)
 			{
-				Window.SetCursorKind(1)
+				ehs::Window::SetCursorKind(1)
 				Return
 			}
 			if (HitFindBar(mx, my) != 0)
@@ -6514,29 +7228,28 @@ Namespace ehs
 				/* Text fields use I-beam; rest of strip stays arrow. */
 				if (HitFindInput(mx, my) != 0)
 				{
-					Window.SetCursorKind(2)
+					ehs::Window::SetCursorKind(2)
 					Return
 				}
 				if (HitReplaceInput(mx, my) != 0)
 				{
-					Window.SetCursorKind(2)
+					ehs::Window::SetCursorKind(2)
 					Return
 				}
-				Window.SetCursorKind(1)
+				ehs::Window::SetCursorKind(1)
 				Return
 			}
 			/* Resize edges win over editor I-beam (unless maximized). */
-			if (Window.Maximized() == 0)
+			if (ehs::Window::Maximized() == 0)
 			{
 				UInt_64 edge = HitResizeEdge(mx, my)
 				if (edge != 0)
 				{
-					Window.SetCursorKind(10 + edge)
+					ehs::Window::SetCursorKind(10 + edge)
 					Return
 				}
 			}
-			/* I-beam only over source text — never over chrome, explorer,
-			   gutter, or the bottom panel (even if editor metrics are stale). */
+			/* I-beam over source text and Console / Build log text. */
 			UInt_64 kind = 1
 			UInt_64 contentTop = MENU_H + TAB_H
 			UInt_64 bot = ConsoleTopY()
@@ -6557,99 +7270,113 @@ Namespace ehs
 					}
 				}
 			}
-			Window.SetCursorKind(kind)
+			if (g_bot_tab <= 1)
+			{
+				if (HitConList(mx, my) != 0)
+					kind = 2
+			}
+			ehs::Window::SetCursorKind(kind)
 			Return
 		}
 
 		Void UpdateHover()
 		{
-			UInt_64 mx = Window.MouseX()
-			UInt_64 my = Window.MouseY()
-			if (Window.MouseButtons() == 0)
+			UInt_64 mx = ehs::Window::MouseX()
+			UInt_64 my = ehs::Window::MouseY()
+			if (ehs::Window::MouseButtons() == 0)
 			{
 				/* Release ends thumb highlight — one full redraw, not chrome-only. */
 				if (g_sb_drag != 0)
 				{
 					g_sb_drag = 0
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 				}
 				if (g_watch_sb_drag != 0)
 				{
 					g_watch_sb_drag = 0
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 				}
 				if (g_stack_sb_drag != 0)
 				{
 					g_stack_sb_drag = 0
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 				}
 				if (g_bp_sb_drag != 0)
 				{
 					g_bp_sb_drag = 0
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 				}
 				if (g_con_sb_drag != 0)
 				{
 					g_con_sb_drag = 0
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 				}
 				if (g_ed_sel_drag != 0)
 				{
 					g_ed_sel_drag = 0
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
+				}
+				if (g_con_sel_drag != 0)
+				{
+					g_con_sel_drag = 0
+					ehs::Window::MarkDirty()
 				}
 				if (g_field_drag != 0)
 				{
 					g_field_drag = 0
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 				}
 				if (g_con_drag != 0)
 				{
 					g_con_drag = 0
 					PersistProjectSession()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 				}
 				if (g_ex_drag != 0)
 				{
 					g_ex_drag = 0
 					PersistProjectSession()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 				}
 			}
 			elif (g_ed_sel_drag != 0)
 			{
 				UInt_64 pos = EditorPosAt(mx, my)
-				if (pos != Buffer.Cursor())
+				if (pos != ehs::Buffer::Cursor())
 				{
-					Buffer.ExtendTo(pos)
-					Window.MarkDirty()
+					ehs::Buffer::ExtendTo(pos)
+					ehs::Window::MarkDirty()
 				}
+			}
+			elif (g_con_sel_drag != 0)
+			{
+				ConDragSel(mx, my)
 			}
 			elif (g_field_drag != 0)
 			{
 				UInt_64 fpos = FieldPosAt(g_field_drag, mx)
 				if (g_field_drag == 1)
 				{
-					if (fpos != FindBar.Cursor())
+					if (fpos != ehs::FindBar::Cursor())
 					{
-						FindBar.ExtendTo(fpos)
-						Window.MarkDirty()
+						ehs::FindBar::ExtendTo(fpos)
+						ehs::Window::MarkDirty()
 					}
 				}
 				elif (g_field_drag == 2)
 				{
-					if (fpos != FindBar.Cursor())
+					if (fpos != ehs::FindBar::Cursor())
 					{
-						FindBar.ExtendTo(fpos)
-						Window.MarkDirty()
+						ehs::FindBar::ExtendTo(fpos)
+						ehs::Window::MarkDirty()
 					}
 				}
 				elif (g_field_drag == 3)
 				{
-					if (fpos != WatchBar.Cursor())
+					if (fpos != ehs::WatchBar::Cursor())
 					{
-						WatchBar.ExtendTo(fpos)
-						Window.MarkDirty()
+						ehs::WatchBar::ExtendTo(fpos)
+						ehs::Window::MarkDirty()
 					}
 				}
 			}
@@ -6672,7 +7399,7 @@ Namespace ehs
 					UInt_64 prev = g_console_h
 					SetConsoleH(nh)
 					if (g_console_h != prev)
-						Window.MarkDirty()
+						ehs::Window::MarkDirty()
 				}
 			}
 			elif (g_ex_drag != 0)
@@ -6693,7 +7420,7 @@ Namespace ehs
 					UInt_64 prev = g_ex_w
 					SetExplorerW(nw)
 					if (g_ex_w != prev)
-						Window.MarkDirty()
+						ehs::Window::MarkDirty()
 				}
 			}
 			elif (g_sb_drag == 1)
@@ -6793,14 +7520,14 @@ Namespace ehs
 			if (conSplitHot != g_con_split_hot)
 			{
 				g_con_split_hot = conSplitHot
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 			}
 
 			UInt_64 splitHot = HitExplorerSplit(mx, my)
 			if (splitHot != g_ex_split_hot)
 			{
 				g_ex_split_hot = splitHot
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 			}
 
 			/* Sticky menu bar: once a menu is open, moving onto another
@@ -6814,7 +7541,7 @@ Namespace ehs
 					{
 						g_menu = label
 						g_dd_hot = DD_NONE
-						Window.MarkDirty()
+						ehs::Window::MarkDirty()
 					}
 				}
 			}
@@ -6844,7 +7571,7 @@ Namespace ehs
 								{
 									g_tb_dd = 1
 									g_dd_hot = DD_NONE
-									Window.MarkDirty()
+									ehs::Window::MarkDirty()
 								}
 							}
 						}
@@ -6856,7 +7583,7 @@ Namespace ehs
 								{
 									g_tb_dd = 2
 									g_dd_hot = DD_NONE
-									Window.MarkDirty()
+									ehs::Window::MarkDirty()
 								}
 							}
 						}
@@ -6868,7 +7595,7 @@ Namespace ehs
 								{
 									g_tb_dd = 4
 									g_dd_hot = DD_NONE
-									Window.MarkDirty()
+									ehs::Window::MarkDirty()
 								}
 							}
 						}
@@ -6880,7 +7607,7 @@ Namespace ehs
 								{
 									g_tb_dd = 3
 									g_dd_hot = DD_NONE
-									Window.MarkDirty()
+									ehs::Window::MarkDirty()
 								}
 							}
 						}
@@ -6888,12 +7615,18 @@ Namespace ehs
 				}
 			}
 
-			UInt_64 hot = HitButtonAt(mx, my)
-			UInt_64 dbgHit = HitDebugBtn(mx, my)
+			UInt_64 overlay = OverlayOpen()
+			UInt_64 hot = 0
+			UInt_64 dbgHit = 0
+			if (overlay == 0)
+			{
+				hot = HitButtonAt(mx, my)
+				dbgHit = HitDebugBtn(mx, my)
+			}
 			if (dbgHit != g_dbg_hit)
 			{
 				g_dbg_hit = dbgHit
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 			}
 			UInt_64 ddHot = DD_NONE
 			if (g_menu != 0)
@@ -6924,14 +7657,25 @@ Namespace ehs
 					}
 				}
 			}
-			UInt_64 closeHot = HitTabCloseAt(mx, my)
-			UInt_64 botClose = HitBotTabClose(mx, my)
-			UInt_64 conClr = HitConClear(mx, my)
-			UInt_64 findClose = HitFindClose(mx, my)
-			UInt_64 findCase = HitFindCase(mx, my)
-			UInt_64 findExp = HitFindExpand(mx, my)
-			UInt_64 replNext = HitReplaceNext(mx, my)
-			UInt_64 replAll = HitReplaceAll(mx, my)
+			UInt_64 closeHot = 18446744073709551615
+			UInt_64 botClose = 18446744073709551615
+			UInt_64 conClr = 0
+			UInt_64 findClose = 0
+			UInt_64 findCase = 0
+			UInt_64 findExp = 0
+			UInt_64 replNext = 0
+			UInt_64 replAll = 0
+			if (overlay == 0)
+			{
+				closeHot = HitTabCloseAt(mx, my)
+				botClose = HitBotTabClose(mx, my)
+				conClr = HitConClear(mx, my)
+				findClose = HitFindClose(mx, my)
+				findCase = HitFindCase(mx, my)
+				findExp = HitFindExpand(mx, my)
+				replNext = HitReplaceNext(mx, my)
+				replAll = HitReplaceAll(mx, my)
+			}
 			if (hot != g_ui_hot || ddHot != g_dd_hot || exHot != g_ex_hot || exAdd != g_ex_add_hot || exFolder != g_ex_folder_hot || closeHot != g_tab_close_hot || botClose != g_bot_close_hot || conClr != g_con_clr_hot || findClose != g_find_close_hot || findCase != g_find_case_hot || findExp != g_find_exp_hot || replNext != g_repl_next_hot || replAll != g_repl_all_hot)
 			{
 				UInt_64 prevEx = g_ex_hot
@@ -6960,16 +7704,16 @@ Namespace ehs
 				/* Bottom-panel tab close lives outside chrome — full redraw
 				   both when hover starts and when it clears. */
 				if (g_menu != 0 || g_tb_dd != 0 || g_watch_ty_dd != 0 || exHot != DD_NONE || prevEx != DD_NONE || exAdd != DD_NONE || prevAdd != DD_NONE || exFolder != DD_NONE || prevFolder != DD_NONE || botClose != DD_NONE || prevBotClose != DD_NONE || conClr != 0 || prevConClr != 0 || findClose != 0 || prevFindClose != 0 || findCase != 0 || prevFindCase != 0 || findExp != 0 || prevFindExp != 0 || replNext != 0 || prevReplNext != 0 || replAll != 0 || prevReplAll != 0)
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 				else
-					Window.MarkDirtyChrome()
+					ehs::Window::MarkDirtyChrome()
 			}
 			Return
 		}
 
 		UInt_64 MonoMs()
 		{
-			clock_gettime(1, g_timespec)
+			ehs::Libc::ClockGettime(1, g_timespec)
 			UInt_64 *t = (UInt_64 *)g_timespec
 			UInt_64 ms = t[0] * 1000
 			ms = ms + t[1] / 1000000
@@ -6981,7 +7725,7 @@ Namespace ehs
 		{
 			if (path == 0)
 				Return 0
-			Char_8 *file = Debugger.LocFile()
+			Char_8 *file = ehs::Debugger::LocFile()
 			if (file == 0)
 				Return 0
 			if (file[0] == 0)
@@ -6993,7 +7737,7 @@ Namespace ehs
 			Char_8 ba[256]
 			CopyZ(ba, a, 256)
 			Char_8 *b = PathBase(file)
-			if (Libc.StrCmp(ba, b) == 0)
+			if (ehs::Libc::StrCmp(ba, b) == 0)
 				Return 1
 			Return 0
 		}
@@ -7008,24 +7752,24 @@ Namespace ehs
 		/* Keep highlight armed for PC stop / Loc* (BP hit is fallback only). */
 		Void ArmDebugViewFromLoc()
 		{
-			if (Debugger.IsStopped() == 0)
+			if (ehs::Debugger::IsStopped() == 0)
 			{
 				ClearDebugView()
 				Return
 			}
 			UInt_64 line = 0
-			if (Debugger.LocOk() != 0)
-				line = Debugger.LocLine()
+			if (ehs::Debugger::LocOk() != 0)
+				line = ehs::Debugger::LocLine()
 			if (line == 0)
 			{
-				if (Debugger.StopOn() != 0)
-					line = Debugger.StopLine()
+				if (ehs::Debugger::StopOn() != 0)
+					line = ehs::Debugger::StopLine()
 			}
 			if (line == 0)
 			{
-				UInt_64 bi = Debugger.HitBp()
+				UInt_64 bi = ehs::Debugger::HitBp()
 				if (bi < 64)
-					line = Breakpoints.LineAt(bi)
+					line = ehs::Breakpoints::LineAt(bi)
 			}
 			if (line == 0)
 			{
@@ -7041,14 +7785,14 @@ Namespace ehs
 		Void SyncDebugLocation()
 		{
 			ArmDebugViewFromLoc()
-			if (Debugger.TakeLocDirty() == 0)
+			if (ehs::Debugger::TakeLocDirty() == 0)
 				Return
-			if (Debugger.LocOk() == 0)
+			if (ehs::Debugger::LocOk() == 0)
 				Return
 			/* Don't rewrite .arctyx while jumping the editor to a stop. */
 			UInt_64 prevLock = g_session_lock
 			g_session_lock = 1
-			Char_8 *file = Debugger.LocFile()
+			Char_8 *file = ehs::Debugger::LocFile()
 			UInt_64 line = g_dbg_view_line
 			if (line == 0)
 				line = 1
@@ -7095,9 +7839,9 @@ Namespace ehs
 					}
 				}
 			}
-			Buffer.SetCursor(Buffer.OffsetOfLine(line))
+			ehs::Buffer::SetCursor(ehs::Buffer::OffsetOfLine(line))
 			g_session_lock = prevLock
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -7123,12 +7867,12 @@ Namespace ehs
 				DoDebugStart()
 			}
 			elif (c0 == 111)
-				Debugger.StepOver()
+				ehs::Debugger::StepOver()
 			elif (c0 == 105)
-				Debugger.StepInto()
+				ehs::Debugger::StepInto()
 			elif (c0 == 99)
 			{
-				if (Debugger.Cont() == 0)
+				if (ehs::Debugger::Cont() == 0)
 					WaitDebuggerStop()
 			}
 			elif (c0 == 115)
@@ -7143,89 +7887,95 @@ Namespace ehs
 			else
 				Return
 			SyncDebugLocation()
-			Window.MarkDirty()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
 		Void CommitWatchInput()
 		{
-			if (WatchBar.Len() == 0)
+			if (ehs::WatchBar::Len() == 0)
 				Return
-			if (Debugger.WatchAddByName(WatchBar.Text()) == 0)
-				WatchBar.Clear()
-			WatchBar.Focus()
-			Window.MarkDirty()
+			if (ehs::Debugger::WatchAddByName(ehs::WatchBar::Text()) == 0)
+				ehs::WatchBar::Clear()
+			ehs::WatchBar::Focus()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
 		Void CommitWatchSize()
 		{
-			if (WatchSizeBar.Focused() == 0)
+			if (ehs::WatchSizeBar::Focused() == 0)
 				Return
-			Debugger.WatchApplySize(WatchSizeBar.Index(), WatchSizeBar.Text())
-			WatchSizeBar.Blur()
-			Window.MarkDirty()
+			ehs::Debugger::WatchApplySize(ehs::WatchSizeBar::Index(), ehs::WatchSizeBar::Text())
+			ehs::WatchSizeBar::Blur()
+			ehs::Window::MarkDirty()
 			Return
 		}
 
 		/* Each loop iteration — may run faster than 16ms when events arrive. */
 		Void Tick()
 		{
-			if (WatchBar.TakeCommit() != 0)
+			if (ehs::WatchBar::TakeCommit() != 0)
 				CommitWatchInput()
-			if (WatchSizeBar.TakeCommit() != 0)
+			if (ehs::WatchSizeBar::TakeCommit() != 0)
 				CommitWatchSize()
+			if (ehs::Git::TakeCommit() != 0)
+			{
+				ehs::Git::Commit()
+				g_git_need = 0
+				ehs::Window::MarkDirty()
+			}
 			PollStudioCmd()
 			UInt_64 hadPid = 0
-			if (Debugger.Pid() != 0)
+			if (ehs::Debugger::Pid() != 0)
 				hadPid = 1
-			if (Debugger.Poll() != 0)
+			if (ehs::Debugger::Poll() != 0)
 			{
 				/* Process exited / session ended — drop Stop back to Debug/Run. */
 				if (hadPid != 0)
 				{
-					if (Debugger.Pid() == 0)
+					if (ehs::Debugger::Pid() == 0)
 						ClearDebugView()
 				}
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 			}
 			/* Async source-step: several insn slices per tick; RunTo waits via Poll. */
-			if (Debugger.StepPending() != 0)
+			if (ehs::Debugger::StepPending() != 0)
 			{
 				UInt_64 sn = 0
-				While (Debugger.StepPending() != 0)
+				While (ehs::Debugger::StepPending() != 0)
 				{
-					if (Debugger.IsRunning() != 0)
+					if (ehs::Debugger::IsRunning() != 0)
 						Break
-					Debugger.StepTick()
+					ehs::Debugger::StepTick()
 					++sn
 					if (sn >= 64)
 						Break
 				}
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 			}
-			if (Build.PollRun() != 0)
-				Window.MarkDirty()
+			if (ehs::Build::PollRun() != 0)
+				ehs::Window::MarkDirty()
 			/* Cont wait can clear pid on exit — refresh Stop→Debug without a click. */
 			if (hadPid != 0)
 			{
-				if (Debugger.Pid() == 0)
+				if (ehs::Debugger::Pid() == 0)
 				{
 					ClearDebugView()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 				}
 			}
 			SyncDebugLocation()
 
 			UpdatePointerCursor()
 			UInt_64 now = MonoMs()
-			UInt_64 cur = Buffer.Cursor()
-			UInt_64 findLen = FindBar.Cursor()
-			UInt_64 findFocus = FindBar.FindFocused()
-			UInt_64 replLen = FindBar.Cursor()
-			UInt_64 replFocus = FindBar.ReplaceFocused()
-			UInt_64 watchLen = WatchBar.Cursor()
-			UInt_64 watchFocus = WatchBar.Focused()
+			UInt_64 cur = ehs::Buffer::Cursor()
+			UInt_64 findLen = ehs::FindBar::Cursor()
+			UInt_64 findFocus = ehs::FindBar::FindFocused()
+			UInt_64 replLen = ehs::FindBar::Cursor()
+			UInt_64 replFocus = ehs::FindBar::ReplaceFocused()
+			UInt_64 watchLen = ehs::WatchBar::Cursor()
+			UInt_64 watchFocus = ehs::WatchBar::Focused()
 			if (cur != g_blink_cursor)
 			{
 				g_blink_cursor = cur
@@ -7274,8 +8024,8 @@ Namespace ehs
 				g_caret_visible = 1
 				g_blink_last_ms = now
 			}
-			UInt_64 szLen = WatchSizeBar.Cursor()
-			UInt_64 szFocus = WatchSizeBar.Focused()
+			UInt_64 szLen = ehs::WatchSizeBar::Cursor()
+			UInt_64 szFocus = ehs::WatchSizeBar::Focused()
 			if (szFocus != 0)
 			{
 				if (szLen != g_blink_sz_len)
@@ -7301,14 +8051,14 @@ Namespace ehs
 					g_caret_visible = 0
 				else
 					g_caret_visible = 1
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 			}
 			Return
 		}
 
 		Void DrawMenuBar()
 		{
-			UInt_64 w = Window.Width()
+			UInt_64 w = ehs::Window::Width()
 			UInt_64 mh = MENU_H
 			UInt_64 idleBtn = COL_BTN
 			UInt_64 hoverBtn = COL_CHROME
@@ -7324,23 +8074,23 @@ Namespace ehs
 			UInt_64 btnH = mh - 8
 			UInt_64 btnY = 4
 
-			Draw.FillRect(0, 0, w, mh, COL_MENU)
-			Draw.HLine(0, mh - 1, w, COL_BORDER)
+			ehs::Draw::FillRect(0, 0, w, mh, COL_MENU)
+			ehs::Draw::HLine(0, mh - 1, w, COL_BORDER)
 
 			/* Highlight open menu title. */
 			if (g_menu != 0)
 			{
 				UInt_64 hx = MenuLabelX(g_menu)
 				UInt_64 hw = MenuLabelW(g_menu)
-				Draw.FillRect(hx, 2, hw, mh - 4, COL_BTN)
+				ehs::Draw::FillRect(hx, 2, hw, mh - 4, COL_BTN)
 			}
 
-			Draw.SetBrush(COL_TEXT)
+			ehs::Draw::SetBrush(COL_TEXT)
 			UInt_64 id = 1
 			While (id <= MENU_COUNT)
 			{
 				UInt_64 lx = MenuLabelX(id)
-				Draw.DrawText(lx + ACTION_PAD_X, ty, MenuLabelText(id))
+				ehs::Draw::DrawText(lx + ACTION_PAD_X, ty, MenuLabelText(id))
 				++id
 			}
 
@@ -7384,16 +8134,16 @@ Namespace ehs
 			UInt_64 faceDrop = BtnFace(8, idleLaunch, hoverLaunch, pressLaunch)
 			if (g_tb_dd == 3)
 				faceDrop = pressLaunch
-			Draw.FillRect(ax, btnY, aw, btnH, faceArch)
-			Draw.FillRect(tx, btnY, tw, btnH, faceTgt)
-			Draw.FillRect(mox, btnY, mow, btnH, faceMode)
-			Draw.FillRect(bx, btnY, bw, btnH, BtnFace(6, idleBuild, hoverBuild, pressBuild))
-			Draw.FillRect(lx, btnY, lmw, btnH, faceMain)
+			ehs::Draw::FillRect(ax, btnY, aw, btnH, faceArch)
+			ehs::Draw::FillRect(tx, btnY, tw, btnH, faceTgt)
+			ehs::Draw::FillRect(mox, btnY, mow, btnH, faceMode)
+			ehs::Draw::FillRect(bx, btnY, bw, btnH, BtnFace(6, idleBuild, hoverBuild, pressBuild))
+			ehs::Draw::FillRect(lx, btnY, lmw, btnH, faceMain)
 			/* Hide launch chevron while a session is active (button is Stop). */
 			if (LaunchActive() == 0)
 			{
-				Draw.FillRect(ldx, btnY, ldw, btnH, faceDrop)
-				Draw.VLine(ldx, btnY + 3, btnH - 6, COL_BORDER)
+				ehs::Draw::FillRect(ldx, btnY, ldw, btnH, faceDrop)
+				ehs::Draw::VLine(ldx, btnY + 3, btnH - 6, COL_BORDER)
 			}
 			Return
 		}
@@ -7406,34 +8156,34 @@ Namespace ehs
 			UInt_64 btnY = 4
 			UInt_64 y = TextY(btnY, btnH)
 			UInt_64 ap = ACTION_PAD_X
-			Draw.SetBrush(white)
+			ehs::Draw::SetBrush(white)
 			UInt_64 ax = ToolArchX()
 			UInt_64 aw = ToolArchW()
-			Draw.DrawText(ax + ap, y, Build.Arch())
-			Draw.DrawText(ax + aw - ap - CHAR_W, y, g_tb_chev)
+			ehs::Draw::DrawText(ax + ap, y, ehs::Build::Arch())
+			ehs::Draw::DrawText(ax + aw - ap - CHAR_W, y, g_tb_chev)
 			UInt_64 tx = ToolTgtX()
 			UInt_64 tw = ToolTgtW()
-			Draw.DrawText(tx + ap, y, Build.Target())
-			Draw.DrawText(tx + tw - ap - CHAR_W, y, g_tb_chev)
+			ehs::Draw::DrawText(tx + ap, y, ehs::Build::Target())
+			ehs::Draw::DrawText(tx + tw - ap - CHAR_W, y, g_tb_chev)
 			UInt_64 mox = ToolModeX()
 			UInt_64 mow = ToolModeW()
-			Draw.DrawText(mox + ap, y, Build.Mode())
-			Draw.DrawText(mox + mow - ap - CHAR_W, y, g_tb_chev)
+			ehs::Draw::DrawText(mox + ap, y, ehs::Build::Mode())
+			ehs::Draw::DrawText(mox + mow - ap - CHAR_W, y, g_tb_chev)
 			UInt_64 bx = ToolBuildX()
 			UInt_64 lx = ToolLaunchX()
 			UInt_64 ldx = ToolLaunchDropX()
 			UInt_64 ldw = ToolLaunchDropW()
-			Draw.DrawText(bx + ap, y, g_tb_build)
-			Draw.DrawText(lx + ap, y, LaunchLabel())
+			ehs::Draw::DrawText(bx + ap, y, g_tb_build)
+			ehs::Draw::DrawText(lx + ap, y, LaunchLabel())
 			if (LaunchActive() == 0)
-				Draw.DrawText(ldx + (ldw - CHAR_W) / 2, y, g_tb_chev)
+				ehs::Draw::DrawText(ldx + (ldw - CHAR_W) / 2, y, g_tb_chev)
 			Return
 		}
 
 		UInt_64 HitResizeEdge(UInt_64 mx, UInt_64 my)
 		{
-			UInt_64 w = Window.Width()
-			UInt_64 h = Window.Height()
+			UInt_64 w = ehs::Window::Width()
+			UInt_64 h = ehs::Window::Height()
 			UInt_64 e = 6
 			UInt_64 none = 0
 			UInt_64 topE = 1
@@ -7448,13 +8198,20 @@ Namespace ehs
 			UInt_64 right = 0
 			UInt_64 top = 0
 			UInt_64 bottom = 0
-			/* Menu / tool strip owns the titlebar; only true edges resize. */
-			UInt_64 chromeX = WinBtnMinX() - WIN_PAD
+			/* Caption buttons start at y=4; keep the top resize band above them. */
+			UInt_64 topBand = 4
+			if (my < topBand)
+			{
+				if (mx < e)
+					Return topLeft
+				if (mx + e >= w)
+					Return topRight
+				Return topE
+			}
+			/* Menu / tool strip: left and right edges still resize, including
+			   the padded caption corner. */
 			if (my < MENU_H)
 			{
-				if (mx >= chromeX)
-					Return none
-				/* Left/right edge only — never treat titlebar content as top-resize. */
 				if (mx < e)
 					Return leftE
 				if (mx + e >= w)
@@ -7494,7 +8251,7 @@ Namespace ehs
 
 		Void DrawTabs()
 		{
-			UInt_64 w = Window.Width()
+			UInt_64 w = ehs::Window::Width()
 			UInt_64 ty = MENU_H
 			UInt_64 th = TAB_H
 			UInt_64 colIdle = COL_TAB_IDLE
@@ -7507,12 +8264,12 @@ Namespace ehs
 			UInt_64 colClose = COL_CLOSE
 			UInt_64 textY = TextY(ty, th)
 			UInt_64 active = g_active_tab
-			UInt_64 mx = Window.MouseX()
-			UInt_64 my = Window.MouseY()
+			UInt_64 mx = ehs::Window::MouseX()
+			UInt_64 my = ehs::Window::MouseY()
 
-			Draw.FillRect(0, ty, w, th, COL_TABBAR)
+			ehs::Draw::FillRect(0, ty, w, th, COL_TABBAR)
 			UInt_64 borderY = ty + th - 1
-			Draw.HLine(0, borderY, w, COL_BORDER)
+			ehs::Draw::HLine(0, borderY, w, COL_BORDER)
 
 			UInt_64 accentY = ty + th - 2
 			UInt_64 i = 0
@@ -7526,33 +8283,40 @@ Namespace ehs
 				if (active == i)
 					face = colActive
 				else
-					face = BtnFace(10 + i, colIdle, colHover, colPress)
-				Draw.FillRect(x0, ty, tabW, th - 1, face)
+				{
+					if (OverlayOpen() != 0)
+						face = colIdle
+					else
+						face = BtnFace(10 + i, colIdle, colHover, colPress)
+				}
+				ehs::Draw::FillRect(x0, ty, tabW, th - 1, face)
 				if (active == i)
-					Draw.FillRect(x0, accentY, tabW, 2, colAccent)
+					ehs::Draw::FillRect(x0, accentY, tabW, 2, colAccent)
 				if (active == i)
-					Draw.SetBrush(colWhite)
+					ehs::Draw::SetBrush(colWhite)
 				else
-					Draw.SetBrush(colMuted)
-				Draw.DrawText(x0 + TAB_PAD_X, textY, TabTitle(i))
+					ehs::Draw::SetBrush(colMuted)
+				ehs::Draw::DrawText(x0 + TAB_PAD_X, textY, TabTitle(i))
 
 				/* Close affordance on the right. */
 				UInt_64 cx = TabCloseX(i)
-				UInt_64 closeHot = HitTabClose(mx, my, i)
+				UInt_64 closeHot = 0
+				if (OverlayOpen() == 0)
+					closeHot = HitTabClose(mx, my, i)
 				if (closeHot != 0)
 				{
 					UInt_64 inset = 4
 					UInt_64 ch = th - inset * 2
-					if (Window.MouseButtons() != 0)
-						Draw.FillRect(cx, ty + inset, TAB_CLOSE_W, ch, colClose)
+					if (ehs::Window::MouseButtons() != 0)
+						ehs::Draw::FillRect(cx, ty + inset, TAB_CLOSE_W, ch, colClose)
 					else
-						Draw.FillRect(cx, ty + inset, TAB_CLOSE_W, ch, colHover)
-					Draw.SetBrush(colWhite)
+						ehs::Draw::FillRect(cx, ty + inset, TAB_CLOSE_W, ch, colHover)
+					ehs::Draw::SetBrush(colWhite)
 				}
 				else
-					Draw.SetBrush(colMuted)
+					ehs::Draw::SetBrush(colMuted)
 				UInt_64 xx = cx + (TAB_CLOSE_W - CHAR_W) / 2
-				Draw.DrawText(xx, textY, g_tab_x)
+				ehs::Draw::DrawText(xx, textY, g_tab_x)
 				++i
 			}
 			Return
@@ -7563,7 +8327,7 @@ Namespace ehs
 			UInt_64 face = COL_BTN
 			if (hotId == addId)
 			{
-				if (Window.MouseButtons() != 0)
+				if (ehs::Window::MouseButtons() != 0)
 					face = COL_DD_PRESS
 				else
 					face = COL_EX_HOVER
@@ -7572,7 +8336,7 @@ Namespace ehs
 			UInt_64 bh = rowH - inset * 2
 			if (bh < 12)
 				bh = 12
-			Draw.FillRect(x0 + btnX, iy + inset, EX_ADD_W, bh, face)
+			ehs::Draw::FillRect(x0 + btnX, iy + inset, EX_ADD_W, bh, face)
 			Return
 		}
 
@@ -7593,25 +8357,25 @@ Namespace ehs
 			UInt_64 py = by + 4
 			UInt_64 fold = 4
 			/* Page body */
-			Draw.FillRect(px, py, pageW, pageH, icon)
+			ehs::Draw::FillRect(px, py, pageW, pageH, icon)
 			/* Folded top-right corner (cut with button face). */
 			UInt_64 face = COL_BTN
 			if (g_ex_add_hot == addId)
 			{
-				if (Window.MouseButtons() != 0)
+				if (ehs::Window::MouseButtons() != 0)
 					face = COL_DD_PRESS
 				else
 					face = COL_EX_HOVER
 			}
-			Draw.FillRect(px + pageW - fold, py, fold, fold, face)
-			Draw.FillRect(px + pageW - fold, py + fold - 1, fold, 1, icon)
-			Draw.FillRect(px + pageW - fold, py, 1, fold, icon)
+			ehs::Draw::FillRect(px + pageW - fold, py, fold, fold, face)
+			ehs::Draw::FillRect(px + pageW - fold, py + fold - 1, fold, 1, icon)
+			ehs::Draw::FillRect(px + pageW - fold, py, 1, fold, icon)
 			/* Plus cut from the page. */
 			UInt_64 plus = face
 			UInt_64 cx = bx + EX_ADD_W / 2
 			UInt_64 cy = by + bh / 2 + 1
-			Draw.FillRect(cx - 3, cy - 1, 7, 2, plus)
-			Draw.FillRect(cx - 1, cy - 3, 2, 7, plus)
+			ehs::Draw::FillRect(cx - 3, cy - 1, 7, 2, plus)
+			ehs::Draw::FillRect(cx - 1, cy - 3, 2, 7, plus)
 			Return
 		}
 
@@ -7627,22 +8391,22 @@ Namespace ehs
 			UInt_64 by = iy + inset
 			UInt_64 icon = COL_WHITE
 			/* Tab */
-			Draw.FillRect(bx + 3, by + 4, 7, 2, icon)
+			ehs::Draw::FillRect(bx + 3, by + 4, 7, 2, icon)
 			/* Body */
-			Draw.FillRect(bx + 3, by + 6, EX_ADD_W - 6, bh - 10, icon)
+			ehs::Draw::FillRect(bx + 3, by + 6, EX_ADD_W - 6, bh - 10, icon)
 			/* Plus cut from the folder face. */
 			UInt_64 plus = COL_BTN
 			if (g_ex_folder_hot == addId)
 			{
-				if (Window.MouseButtons() != 0)
+				if (ehs::Window::MouseButtons() != 0)
 					plus = COL_DD_PRESS
 				else
 					plus = COL_EX_HOVER
 			}
 			UInt_64 cx = bx + EX_ADD_W / 2
 			UInt_64 cy = by + bh / 2 + 1
-			Draw.FillRect(cx - 3, cy - 1, 7, 2, plus)
-			Draw.FillRect(cx - 1, cy - 3, 2, 7, plus)
+			ehs::Draw::FillRect(cx - 3, cy - 1, 7, 2, plus)
+			ehs::Draw::FillRect(cx - 1, cy - 3, 2, 7, plus)
 			Return
 		}
 
@@ -7673,14 +8437,14 @@ Namespace ehs
 			if (gripW > ew)
 				gripW = ew
 			UInt_64 contentW = ew - gripW
-			Draw.FillRect(x0, y0, contentW, h, colGutter)
+			ehs::Draw::FillRect(x0, y0, contentW, h, colGutter)
 
 			UInt_64 headerH = FONT_H + 8
-			Draw.FillRect(x0, y0, contentW, headerH, colMenu)
-			Draw.SetBrush(colMuted)
+			ehs::Draw::FillRect(x0, y0, contentW, headerH, colMenu)
+			ehs::Draw::SetBrush(colMuted)
 			UInt_64 titleY = TextY(y0, headerH)
 			UInt_64 titleX = x0 + pad
-			Draw.DrawText(titleX, titleY, g_ex_title)
+			ehs::Draw::DrawText(titleX, titleY, g_ex_title)
 
 			/* Root label sits in one ROW_H band (TextY-centered like file rows). */
 			UInt_64 rootY = y0 + headerH + 6
@@ -7689,9 +8453,9 @@ Namespace ehs
 			g_ex_root_y = rootY
 			g_ex_add_x = folderX
 			g_ex_file_x = fileX
-			Draw.SetBrush(colAccent)
-			Draw.DrawText(titleX, TextY(rootY, rowH), ExplorerRootLabel())
-			if (Project.Loaded() != 0)
+			ehs::Draw::SetBrush(colAccent)
+			ehs::Draw::DrawText(titleX, TextY(rootY, rowH), ExplorerRootLabel())
+			if (ehs::Project::Loaded() != 0)
 				DrawExplorerAddPair(x0, rootY, rowH, folderX, fileX, EX_ADD_ROOT)
 
 			UInt_64 listY = rootY + rowH
@@ -7708,7 +8472,7 @@ Namespace ehs
 				UInt_64 face = 0
 				if (g_ex_hot == row)
 				{
-					if (Window.MouseButtons() != 0)
+					if (ehs::Window::MouseButtons() != 0)
 						face = COL_DD_PRESS
 					else
 						face = COL_EX_HOVER
@@ -7717,17 +8481,17 @@ Namespace ehs
 					face = COL_DD_HOVER
 				/* Keep row chrome out of the resize grip. */
 				if (face != 0)
-					Draw.FillRect(x0, iy, contentW, rowH, face)
+					ehs::Draw::FillRect(x0, iy, contentW, rowH, face)
 				UInt_64 ty = TextY(iy, rowH)
 				UInt_64 depth = ExplorerDepth(row)
 				UInt_64 textX = titleX + (depth + 1) * CHAR_W * 2
 				if (ExplorerIsDir(row) != 0)
-					Draw.SetBrush(colAccent)
+					ehs::Draw::SetBrush(colAccent)
 				elif (face != 0)
-					Draw.SetBrush(COL_WHITE)
+					ehs::Draw::SetBrush(COL_WHITE)
 				else
-					Draw.SetBrush(colText)
-				Draw.DrawText(textX, ty, ExplorerLabel(row))
+					ehs::Draw::SetBrush(colText)
+				ehs::Draw::DrawText(textX, ty, ExplorerLabel(row))
 				if (ExplorerIsDir(row) != 0)
 					DrawExplorerAddPair(x0, iy, rowH, folderX, fileX, row)
 			}
@@ -7739,7 +8503,7 @@ Namespace ehs
 				gripCol = colAccent
 			elif (g_ex_split_hot != 0)
 				gripCol = COL_SB_THUMB_HI
-			Draw.FillRect(gripX, y0, gripW, h, gripCol)
+			ehs::Draw::FillRect(gripX, y0, gripW, h, gripCol)
 			if (gripW >= 3)
 			{
 				UInt_64 nubW = 2
@@ -7748,7 +8512,7 @@ Namespace ehs
 					nubH = h
 				UInt_64 nubX = gripX + (gripW - nubW) / 2
 				UInt_64 nubY = y0 + (h - nubH) / 2
-				Draw.FillRect(nubX, nubY, nubW, nubH, COL_WHITE)
+				ehs::Draw::FillRect(nubX, nubY, nubW, nubH, COL_WHITE)
 			}
 			Return
 		}
@@ -7756,9 +8520,9 @@ Namespace ehs
 		/* Track = editor text box; leave ≥1px travel whenever content can scroll. */
 		UInt_64, UInt_64 SbVertThumb(UInt_64 trackY0, UInt_64 trackH)
 		{
-			UInt_64 lines = Buffer.LineCount()
-			UInt_64 view = Buffer.ViewLines()
-			UInt_64 maxSy = Buffer.MaxVScroll()
+			UInt_64 lines = ehs::Buffer::LineCount()
+			UInt_64 view = ehs::Buffer::ViewLines()
+			UInt_64 maxSy = ehs::Buffer::MaxVScroll()
 			UInt_64 th = trackH
 			if (lines != 0)
 				th = (trackH * view) / lines
@@ -7775,16 +8539,16 @@ Namespace ehs
 			if (maxSy != 0)
 			{
 				UInt_64 range = trackH - th
-				ty = trackY0 + (range * Buffer.Scroll()) / maxSy
+				ty = trackY0 + (range * ehs::Buffer::Scroll()) / maxSy
 			}
 			Return ty, th
 		}
 
 		UInt_64, UInt_64 SbHorizThumb(UInt_64 trackX0, UInt_64 trackW)
 		{
-			UInt_64 cols = Buffer.MaxCols()
-			UInt_64 view = Buffer.ViewCols()
-			UInt_64 maxSx = Buffer.MaxHScroll()
+			UInt_64 cols = ehs::Buffer::MaxCols()
+			UInt_64 view = ehs::Buffer::ViewCols()
+			UInt_64 maxSx = ehs::Buffer::MaxHScroll()
 			UInt_64 tw = trackW
 			if (cols != 0)
 				tw = (trackW * view) / cols
@@ -7801,7 +8565,7 @@ Namespace ehs
 			if (maxSx != 0)
 			{
 				UInt_64 range = trackW - tw
-				tx = trackX0 + (range * Buffer.HScroll()) / maxSx
+				tx = trackX0 + (range * ehs::Buffer::HScroll()) / maxSx
 			}
 			Return tx, tw
 		}
@@ -7813,7 +8577,7 @@ Namespace ehs
 			if (g_ed_text_b > g_ed_y0)
 				trackH = g_ed_text_b - g_ed_y0
 			UInt_64 thy, thh = SbVertThumb(trackY0, trackH)
-			UInt_64 maxSy = Buffer.MaxVScroll()
+			UInt_64 maxSy = ehs::Buffer::MaxVScroll()
 			UInt_64 range = 0
 			if (trackH > thh)
 				range = trackH - thh
@@ -7830,11 +8594,11 @@ Namespace ehs
 			}
 			if (next > maxSy)
 				next = maxSy
-			UInt_64 prev = Buffer.Scroll()
+			UInt_64 prev = ehs::Buffer::Scroll()
 			if (next == prev)
 				Return
-			Buffer.SetScroll(next)
-			Window.MarkDirty()
+			ehs::Buffer::SetScroll(next)
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -7845,7 +8609,7 @@ Namespace ehs
 			if (g_ed_text_r > g_ed_x0)
 				trackW = g_ed_text_r - g_ed_x0
 			UInt_64 thx, thw = SbHorizThumb(trackX0, trackW)
-			UInt_64 maxSx = Buffer.MaxHScroll()
+			UInt_64 maxSx = ehs::Buffer::MaxHScroll()
 			UInt_64 range = 0
 			if (trackW > thw)
 				range = trackW - thw
@@ -7862,11 +8626,11 @@ Namespace ehs
 			}
 			if (next > maxSx)
 				next = maxSx
-			UInt_64 prev = Buffer.HScroll()
+			UInt_64 prev = ehs::Buffer::HScroll()
 			if (next == prev)
 				Return
-			Buffer.SetHScroll(next)
-			Window.MarkDirty()
+			ehs::Buffer::SetHScroll(next)
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -7898,14 +8662,14 @@ Namespace ehs
 					}
 					if (hits >= 2)
 					{
-						Draw.FillRect(cx + dx, cy + dy, 1, 1, color)
+						ehs::Draw::FillRect(cx + dx, cy + dy, 1, 1, color)
 						if (dx != 0)
-							Draw.FillRect(cx - dx, cy + dy, 1, 1, color)
+							ehs::Draw::FillRect(cx - dx, cy + dy, 1, 1, color)
 						if (dy != 0)
 						{
-							Draw.FillRect(cx + dx, cy - dy, 1, 1, color)
+							ehs::Draw::FillRect(cx + dx, cy - dy, 1, 1, color)
 							if (dx != 0)
-								Draw.FillRect(cx - dx, cy - dy, 1, 1, color)
+								ehs::Draw::FillRect(cx - dx, cy - dy, 1, 1, color)
 						}
 					}
 					++dx
@@ -7937,8 +8701,8 @@ Namespace ehs
 			UInt_64 row = rel / g_ed_line_h
 			if (row >= g_ed_max_lines)
 				Return 0
-			UInt_64 line = Buffer.Scroll() + row + 1
-			UInt_64 docs = Buffer.LineCount()
+			UInt_64 line = ehs::Buffer::Scroll() + row + 1
+			UInt_64 docs = ehs::Buffer::LineCount()
 			if (line > docs)
 				Return 0
 			Return line
@@ -7952,17 +8716,17 @@ Namespace ehs
 			if (which == 1)
 			{
 				x0 = g_find_in_x0 + 8
-				len = FindBar.Len()
+				len = ehs::FindBar::Len()
 			}
 			elif (which == 2)
 			{
 				x0 = g_repl_in_x0 + 8
-				len = FindBar.ReplaceLen()
+				len = ehs::FindBar::ReplaceLen()
 			}
 			elif (which == 3)
 			{
 				x0 = g_dbg_watch_in_x0 + 2
-				len = WatchBar.Len()
+				len = ehs::WatchBar::Len()
 			}
 			UInt_64 col = 0
 			if (mx > x0)
@@ -7991,7 +8755,7 @@ Namespace ehs
 			UInt_64 w = (hi - lo) * CHAR_W
 			if (w == 0)
 				Return
-			Draw.FillRect(x0, hintY, w, FONT_H, COL_SEL)
+			ehs::Draw::FillRect(x0, hintY, w, FONT_H, COL_SEL)
 			Return
 		}
 
@@ -8015,20 +8779,65 @@ Namespace ehs
 			UInt_64 lineInView = relY / lineH
 			if (lineInView >= maxLines)
 				lineInView = maxLines - 1
-			UInt_64 lineNo = Buffer.Scroll() + lineInView + 1
-			UInt_64 docs = Buffer.LineCount()
+			UInt_64 lineNo = ehs::Buffer::Scroll() + lineInView + 1
+			UInt_64 docs = ehs::Buffer::LineCount()
 			if (lineNo > docs)
 				lineNo = docs
 			if (lineNo == 0)
 				lineNo = 1
-			UInt_64 col = Buffer.HScroll()
+			UInt_64 col = ehs::Buffer::HScroll()
 			if (mx >= textX)
 			{
 				UInt_64 relX = mx - textX
 				col = col + (relX + charW / 2) / charW
 			}
-			UInt_64 off = Buffer.OffsetOfLine(lineNo)
-			Return Buffer.PosAtCol(off, col)
+			UInt_64 off = ehs::Buffer::OffsetOfLine(lineNo)
+			Return ehs::Buffer::PosAtCol(off, col)
+		}
+
+		/* Byte offset of the character under the pointer, for blob double-click. */
+		UInt_64 EditorCharAt(UInt_64 mx, UInt_64 my)
+		{
+			UInt_64 textX = g_ed_text_x
+			UInt_64 textY0 = g_ed_text_y
+			UInt_64 lineH = g_ed_line_h
+			UInt_64 charW = g_ed_char_w
+			UInt_64 maxLines = g_ed_max_lines
+			if (maxLines == 0)
+				maxLines = 1
+			if (lineH == 0)
+				lineH = LINE_H
+			if (charW == 0)
+				charW = CHAR_W
+			UInt_64 relY = 0
+			if (my > textY0)
+				relY = my - textY0
+			UInt_64 lineInView = relY / lineH
+			if (lineInView >= maxLines)
+				lineInView = maxLines - 1
+			UInt_64 lineNo = ehs::Buffer::Scroll() + lineInView + 1
+			UInt_64 docs = ehs::Buffer::LineCount()
+			if (lineNo > docs)
+				lineNo = docs
+			if (lineNo == 0)
+				lineNo = 1
+			UInt_64 col = ehs::Buffer::HScroll()
+			if (mx >= textX)
+			{
+				UInt_64 relX = mx - textX
+				col = col + relX / charW
+			}
+			UInt_64 off = ehs::Buffer::OffsetOfLine(lineNo)
+			UInt_64 pos = ehs::Buffer::PosAtCol(off, col)
+			UInt_64 end = ehs::Buffer::LineEnd(off)
+			if (pos >= end)
+			{
+				if (end > off)
+					pos = end - 1
+				else
+					pos = off
+			}
+			Return pos
 		}
 
 		/* Paint one [from, to) byte span on a visible line (clipped). */
@@ -8044,13 +8853,13 @@ Namespace ehs
 				to = lineEnd
 			if (to <= from)
 				Return
-			UInt_64 hscroll = Buffer.HScroll()
+			UInt_64 hscroll = ehs::Buffer::HScroll()
 			UInt_64 tx = g_ed_text_x
 			UInt_64 textR = g_ed_text_r
 			UInt_64 lineH = g_ed_line_h
 			UInt_64 charW = g_ed_char_w
-			UInt_64 c0 = Buffer.ColAt(from)
-			UInt_64 c1 = Buffer.ColAt(to)
+			UInt_64 c0 = ehs::Buffer::ColAt(from)
+			UInt_64 c1 = ehs::Buffer::ColAt(to)
 			if (c1 <= c0)
 				c1 = c0 + 1
 			if (c1 <= hscroll)
@@ -8065,23 +8874,23 @@ Namespace ehs
 				x1 = textR
 			if (x1 <= x0)
 				Return
-			Draw.FillRect(x0, ly, x1 - x0, lineH, col)
+			ehs::Draw::FillRect(x0, ly, x1 - x0, lineH, col)
 			Return
 		}
 
 		/* All Find matches on one visible line (while Find bar is open). */
 		Void DrawFindOnLine(UInt_64 ly, UInt_64 lineStart, UInt_64 lineEnd)
 		{
-			if (FindBar.IsOpen() == 0)
+			if (ehs::FindBar::IsOpen() == 0)
 				Return
-			Char_8 *needle = FindBar.Text()
+			Char_8 *needle = ehs::FindBar::Text()
 			if (needle == 0)
 				Return
-			UInt_64 nlen = FindBar.Len()
+			UInt_64 nlen = ehs::FindBar::Len()
 			if (nlen == 0)
 				Return
-			UInt_64 caseSens = FindBar.CaseSensitive()
-			UInt_64 bufLen = Buffer.Len()
+			UInt_64 caseSens = ehs::FindBar::CaseSensitive()
+			UInt_64 bufLen = ehs::Buffer::Len()
 			if (nlen > bufLen)
 				Return
 			UInt_64 i = lineStart
@@ -8089,7 +8898,7 @@ Namespace ehs
 			{
 				if (i + nlen > bufLen)
 					Break
-				if (Buffer.MatchAt(i, needle, nlen, caseSens) != 0)
+				if (ehs::Buffer::MatchAt(i, needle, nlen, caseSens) != 0)
 				{
 					DrawSpanOnLine(ly, lineStart, lineEnd, i, i + nlen, COL_FIND)
 					i = i + nlen
@@ -8106,10 +8915,10 @@ Namespace ehs
 		   Uses g_ed_text_* / g_ed_line_h / g_ed_char_w from DrawEditor. */
 		Void DrawSelOnLine(UInt_64 ly, UInt_64 lineStart, UInt_64 lineEnd)
 		{
-			if (Buffer.HasSel() == 0)
+			if (ehs::Buffer::HasSel() == 0)
 				Return
-			UInt_64 ss = Buffer.SelStart()
-			UInt_64 se = Buffer.SelEnd()
+			UInt_64 ss = ehs::Buffer::SelStart()
+			UInt_64 se = ehs::Buffer::SelEnd()
 			if (se <= lineStart)
 				Return
 			if (ss >= lineEnd)
@@ -8120,13 +8929,13 @@ Namespace ehs
 				from = ss
 			if (to > se)
 				to = se
-			UInt_64 hscroll = Buffer.HScroll()
+			UInt_64 hscroll = ehs::Buffer::HScroll()
 			UInt_64 tx = g_ed_text_x
 			UInt_64 textR = g_ed_text_r
 			UInt_64 lineH = g_ed_line_h
 			UInt_64 charW = g_ed_char_w
-			UInt_64 c0 = Buffer.ColAt(from)
-			UInt_64 c1 = Buffer.ColAt(to)
+			UInt_64 c0 = ehs::Buffer::ColAt(from)
+			UInt_64 c1 = ehs::Buffer::ColAt(to)
 			/* Multi-line: paint through the end of the view on lines that continue. */
 			if (se > lineEnd)
 			{
@@ -8148,13 +8957,13 @@ Namespace ehs
 				x1 = textR
 			if (x1 <= x0)
 				Return
-			Draw.FillRect(x0, ly, x1 - x0, lineH, COL_SEL)
+			ehs::Draw::FillRect(x0, ly, x1 - x0, lineH, COL_SEL)
 			Return
 		}
 
 		Void DrawEditor(UInt_64 x0, UInt_64 y0, UInt_64 y1)
 		{
-			UInt_64 w = Window.Width()
+			UInt_64 w = ehs::Window::Width()
 			UInt_64 colBg = COL_BG
 			UInt_64 colGutter = COL_GUTTER
 			UInt_64 colBorder = COL_BORDER
@@ -8188,7 +8997,7 @@ Namespace ehs
 			{
 				g_sb_vert = 0
 				g_sb_horiz = 0
-				Draw.FillRect(x0, y0, rw, rh, colBg)
+				ehs::Draw::FillRect(x0, y0, rw, rh, colBg)
 				g_ed_x0 = x0
 				g_ed_y0 = y0
 				g_ed_y1 = y1
@@ -8203,8 +9012,8 @@ Namespace ehs
 				Return
 			}
 
-			UInt_64 docLines = Buffer.LineCount()
-			UInt_64 docCols = Buffer.MaxCols()
+			UInt_64 docLines = ehs::Buffer::LineCount()
+			UInt_64 docCols = ehs::Buffer::MaxCols()
 			g_sb_vert = 0
 			g_sb_horiz = 0
 			UInt_64 maxLines = 1
@@ -8273,10 +9082,10 @@ Namespace ehs
 			if (viewCols == 0)
 				viewCols = 1
 
-			Draw.FillRect(x0, y0, rw, rh, colBg)
-			Draw.FillRect(x0, y0, gw, rh, colGutter)
+			ehs::Draw::FillRect(x0, y0, rw, rh, colBg)
+			ehs::Draw::FillRect(x0, y0, gw, rh, colGutter)
 			UInt_64 gutterEdge = x0 + gw - 1
-			Draw.VLine(gutterEdge, y0, rh, colBorder)
+			ehs::Draw::VLine(gutterEdge, y0, rh, colBorder)
 
 			/* Publish layout for click/wheel; do not chase caret here. */
 			g_ed_x0 = x0
@@ -8290,19 +9099,19 @@ Namespace ehs
 			g_ed_char_w = charW
 			g_ed_max_lines = maxLines
 			g_ed_view_cols = viewCols
-			Buffer.SetViewLines(maxLines)
-			Buffer.SetViewCols(viewCols)
-			Buffer.ClampScroll()
+			ehs::Buffer::SetViewLines(maxLines)
+			ehs::Buffer::SetViewCols(viewCols)
+			ehs::Buffer::ClampScroll()
 
-			UInt_64 hscroll = Buffer.HScroll()
-			UInt_64 curLine = Buffer.CursorLine()
-			UInt_64 scroll = Buffer.Scroll()
+			UInt_64 hscroll = ehs::Buffer::HScroll()
+			UInt_64 curLine = ehs::Buffer::CursorLine()
+			UInt_64 scroll = ehs::Buffer::Scroll()
 			UInt_64 off = 0
 			UInt_64 lineNo = 1
 			g_hl_block = 0
 			While (lineNo <= scroll)
 			{
-				off = Buffer.CopyLine(off, g_linebuf, 256)
+				off = ehs::Buffer::CopyLine(off, g_linebuf, 256)
 				if (off == 18446744073709551615)
 					Break
 				HlFeedBlock(g_linebuf)
@@ -8312,27 +9121,27 @@ Namespace ehs
 			UInt_64 drawOrigin = tx
 			if (hscroll != 0)
 				drawOrigin = tx - hscroll * charW
-			Draw.SetClip(tx, y0, textR, textB)
+			ehs::Draw::SetClip(tx, y0, textR, textB)
 
 			UInt_64 drawn = 0
 			UInt_64 ly = ly0
 			UInt_64 caretX = tx
 			UInt_64 caretY = ly0
 			UInt_64 caretOn = 0
-			UInt_64 caretCol = Buffer.ColAt(Buffer.Cursor())
-			Char_8 *path = Buffer.Path()
-			UInt_64 bufLen = Buffer.Len()
+			UInt_64 caretCol = ehs::Buffer::ColAt(ehs::Buffer::Cursor())
+			Char_8 *path = ehs::Buffer::Path()
+			UInt_64 bufLen = ehs::Buffer::Len()
 			/* Stop line tracks PC: Loc/Stop first, BP hit only as fallback. */
 			UInt_64 dbgLine = 0
 			UInt_64 dbgOn = 0
-			if (Debugger.IsStopped() != 0)
+			if (ehs::Debugger::IsStopped() != 0)
 			{
-				if (Debugger.LocOk() != 0)
-					dbgLine = Debugger.LocLine()
+				if (ehs::Debugger::LocOk() != 0)
+					dbgLine = ehs::Debugger::LocLine()
 				if (dbgLine == 0)
 				{
-					if (Debugger.StopOn() != 0)
-						dbgLine = Debugger.StopLine()
+					if (ehs::Debugger::StopOn() != 0)
+						dbgLine = ehs::Debugger::StopLine()
 				}
 				if (dbgLine == 0)
 				{
@@ -8341,9 +9150,9 @@ Namespace ehs
 				}
 				if (dbgLine == 0)
 				{
-					UInt_64 bi = Debugger.HitBp()
+					UInt_64 bi = ehs::Debugger::HitBp()
 					if (bi < 64)
-						dbgLine = Breakpoints.LineAt(bi)
+						dbgLine = ehs::Breakpoints::LineAt(bi)
 				}
 				if (dbgLine != 0)
 					dbgOn = 1
@@ -8361,7 +9170,7 @@ Namespace ehs
 							Break
 						blankTrail = 1
 					}
-					elif (Buffer.EndsWithNewline() != 0)
+					elif (ehs::Buffer::EndsWithNewline() != 0)
 					{
 						if (drawn == 0)
 							Break
@@ -8373,7 +9182,7 @@ Namespace ehs
 				UInt_64 next = 18446744073709551615
 				if (blankTrail == 0)
 				{
-					next = Buffer.CopyLine(off, g_linebuf, 256)
+					next = ehs::Buffer::CopyLine(off, g_linebuf, 256)
 					if (next == 18446744073709551615)
 					{
 						if (drawn != 0)
@@ -8383,7 +9192,7 @@ Namespace ehs
 				}
 				else
 					g_linebuf[0] = 0
-				Draw.ClearClip()
+				ehs::Draw::ClearClip()
 				UInt_64 isDbg = 0
 				if (dbgOn != 0)
 				{
@@ -8395,25 +9204,25 @@ Namespace ehs
 					UInt_64 rowW = textR - x0
 					if (rowW == 0)
 						rowW = 1
-					Draw.FillRect(x0, ly, rowW, lineH, COL_DBG_LINE)
+					ehs::Draw::FillRect(x0, ly, rowW, lineH, COL_DBG_LINE)
 				}
-				if (Breakpoints.Has(path, lineNo) != 0)
+				if (ehs::Breakpoints::Has(path, lineNo) != 0)
 				{
 					UInt_64 cy = ly + fontH / 2
 					DrawBpMarker(bpCx, cy, COL_BP)
 				}
 				if (isDbg != 0)
-					Draw.SetBrush(COL_DBG_MARK)
+					ehs::Draw::SetBrush(COL_DBG_MARK)
 				else
-					Draw.SetBrush(colLine)
+					ehs::Draw::SetBrush(colLine)
 				Char_8 num[4]
 				UInt_64 n = lineNo
 				num[0] = 48 + ((n / 100) % 10)
 				num[1] = 48 + ((n / 10) % 10)
 				num[2] = 48 + (n % 10)
 				num[3] = 0
-				Draw.DrawText(nx, ly, num)
-				Draw.SetClip(tx, y0, textR, textB)
+				ehs::Draw::DrawText(nx, ly, num)
+				ehs::Draw::SetClip(tx, y0, textR, textB)
 
 				UInt_64 lineEnd = bufLen
 				if (blankTrail == 0)
@@ -8424,7 +9233,7 @@ Namespace ehs
 						if (lineEnd > off)
 						{
 							/* Exclude the trailing newline from selection paint. */
-							Char_8 *bp = (Char_8 *)Buffer.Data()
+							Char_8 *bp = (Char_8 *)ehs::Buffer::Data()
 							UInt_64 prev = bp[lineEnd - 1]
 							prev = prev & 255
 							if (prev == 10)
@@ -8442,12 +9251,12 @@ Namespace ehs
 				/* Gutter-only mark — never paint over glyphs (that hid the code). */
 				if (isDbg != 0)
 				{
-					Draw.ClearClip()
-					Draw.FillRect(x0, ly, 4, lineH, COL_DBG_MARK)
+					ehs::Draw::ClearClip()
+					ehs::Draw::FillRect(x0, ly, 4, lineH, COL_DBG_MARK)
 					/* Smaller disc centered on the breakpoint. */
 					UInt_64 markCy = ly + fontH / 2
 					DrawBpDisc(bpCx, markCy, BP_DBG_R, COL_DBG_MARK)
-					Draw.SetClip(tx, y0, textR, textB)
+					ehs::Draw::SetClip(tx, y0, textR, textB)
 				}
 				if (lineNo == curLine)
 				{
@@ -8473,15 +9282,15 @@ Namespace ehs
 					Break
 				off = next
 			}
-			Draw.ClearClip()
+			ehs::Draw::ClearClip()
 			/* Only one caret: hide editor caret while Find / Watch owns focus. */
 			if (caretOn != 0)
 			{
-				if (FindBar.Focused() == 0)
+				if (ehs::FindBar::Focused() == 0)
 				{
-					if (WatchBar.Focused() == 0)
+					if (ehs::WatchBar::Focused() == 0)
 					{
-						if (WatchSizeBar.Focused() == 0)
+						if (ehs::WatchSizeBar::Focused() == 0)
 						{
 							if (g_caret_visible != 0)
 							{
@@ -8489,7 +9298,7 @@ Namespace ehs
 								if (caretX + 2 > tx || caretX == tx)
 								{
 									if (caretX < textR)
-										Draw.FillRect(caretX, caretY, 2, fontH, colWhite)
+										ehs::Draw::FillRect(caretX, caretY, 2, fontH, colWhite)
 								}
 							}
 						}
@@ -8505,12 +9314,12 @@ Namespace ehs
 				UInt_64 trackH = textB - y0
 				if (trackH == 0)
 					trackH = 1
-				Draw.FillRect(textR, y0, SB_THICK, trackH, COL_SB_TRACK)
+				ehs::Draw::FillRect(textR, y0, SB_THICK, trackH, COL_SB_TRACK)
 				UInt_64 thy, thh = SbVertThumb(trackY0, trackH)
 				UInt_64 thumb = COL_SB_THUMB
 				if (g_sb_drag == 1)
 					thumb = COL_SB_THUMB_HI
-				Draw.FillRect(textR + inset, thy, SB_THICK - inset * 2, thh, thumb)
+				ehs::Draw::FillRect(textR + inset, thy, SB_THICK - inset * 2, thh, thumb)
 			}
 			if (g_sb_horiz != 0)
 			{
@@ -8520,17 +9329,17 @@ Namespace ehs
 					trackW = trackW + SB_THICK
 				if (trackW == 0)
 					trackW = 1
-				Draw.FillRect(x0, textB, trackW, SB_THICK, COL_SB_TRACK)
+				ehs::Draw::FillRect(x0, textB, trackW, SB_THICK, COL_SB_TRACK)
 				UInt_64 thx, thw = SbHorizThumb(x0, textR - x0)
 				UInt_64 thumb = COL_SB_THUMB
 				if (g_sb_drag == 2)
 					thumb = COL_SB_THUMB_HI
-				Draw.FillRect(thx, textB + inset, thw, SB_THICK - inset * 2, thumb)
+				ehs::Draw::FillRect(thx, textB + inset, thw, SB_THICK - inset * 2, thumb)
 			}
 			if (g_sb_vert != 0)
 			{
 				if (g_sb_horiz != 0)
-					Draw.FillRect(textR, textB, SB_THICK, SB_THICK, COL_SB_CORNER)
+					ehs::Draw::FillRect(textR, textB, SB_THICK, SB_THICK, COL_SB_CORNER)
 			}
 			Return
 		}
@@ -8539,7 +9348,7 @@ Namespace ehs
 		{
 			if (path == 0)
 				Return path
-			UInt_64 n = Libc.StrLen(path)
+			UInt_64 n = ehs::Libc::StrLen(path)
 			UInt_64 i = 0
 			UInt_64 cut = 0
 			While (i < n)
@@ -8564,7 +9373,9 @@ Namespace ehs
 				Return g_pt_console
 			if (id == 1)
 				Return g_pt_build
-			Return g_pt_debugger
+			if (id == 2)
+				Return g_pt_debugger
+			Return g_pt_git
 		}
 
 		UInt_64 BotTabOpen(UInt_64 id)
@@ -8573,7 +9384,9 @@ Namespace ehs
 				Return g_bot_console
 			if (id == 1)
 				Return g_bot_build
-			Return g_dbg_vis
+			if (id == 2)
+				Return g_dbg_vis
+			Return g_git_vis
 		}
 
 		UInt_64 BotTabW(UInt_64 id)
@@ -8603,6 +9416,13 @@ Namespace ehs
 				x = x + BotTabW(1)
 				x = x + TAB_GAP
 			}
+			if (id == 2)
+				Return x
+			if (g_dbg_vis != 0)
+			{
+				x = x + BotTabW(2)
+				x = x + TAB_GAP
+			}
 			Return x
 		}
 
@@ -8617,7 +9437,7 @@ Namespace ehs
 			if (my >= y1)
 				Return DD_NONE
 			UInt_64 id = 0
-			While (id < 3)
+			While (id < 4)
 			{
 				if (BotTabOpen(id) != 0)
 				{
@@ -8674,17 +9494,138 @@ Namespace ehs
 			Return 1
 		}
 
+		UInt_64 HitGitBtn(UInt_64 mx, UInt_64 my)
+		{
+			if (g_bot_tab != 3)
+				Return 0
+			if (g_git_vis == 0)
+				Return 0
+			if (g_git_btn_h == 0)
+				Return 0
+			UInt_64 i = 0
+			While (i < g_git_btn_n)
+			{
+				UInt_64 x0 = g_git_btn_x[i]
+				UInt_64 y0 = g_git_btn_y[i]
+				UInt_64 bw = g_git_btn_w[i]
+				if (mx >= x0)
+				{
+					if (mx < x0 + bw)
+					{
+						if (my >= y0)
+						{
+							if (my < y0 + g_git_btn_h)
+								Return i + 1
+						}
+					}
+				}
+				++i
+			}
+			Return 0
+		}
+
+		UInt_64 HitGitMsg(UInt_64 mx, UInt_64 my)
+		{
+			if (g_bot_tab != 3)
+				Return 0
+			if (g_git_msg_w == 0)
+				Return 0
+			if (mx < g_git_msg_x0)
+				Return 0
+			if (mx >= g_git_msg_x0 + g_git_msg_w)
+				Return 0
+			if (my < g_git_msg_y0)
+				Return 0
+			if (my >= g_git_msg_y0 + g_git_msg_h)
+				Return 0
+			Return 1
+		}
+
+		UInt_64 HitGitFiles(UInt_64 mx, UInt_64 my)
+		{
+			if (g_bot_tab != 3)
+				Return DD_NONE
+			if (mx < g_git_files_x0)
+				Return DD_NONE
+			if (mx >= g_git_files_r)
+				Return DD_NONE
+			if (my < g_git_files_y0)
+				Return DD_NONE
+			if (my >= g_git_files_b)
+				Return DD_NONE
+			UInt_64 row = my - g_git_files_y0
+			row = row / LINE_H
+			row = row + g_git_fscroll
+			if (row >= ehs::Git::FileCount())
+				Return DD_NONE
+			Return row
+		}
+
+		UInt_64 HitGitDiff(UInt_64 mx, UInt_64 my)
+		{
+			if (g_bot_tab != 3)
+				Return 0
+			if (mx < g_git_diff_x0)
+				Return 0
+			if (mx >= g_git_diff_r)
+				Return 0
+			if (my < g_git_diff_y0)
+				Return 0
+			if (my >= g_git_diff_b)
+				Return 0
+			Return 1
+		}
+
+		UInt_64 HitGitFilesPane(UInt_64 mx, UInt_64 my)
+		{
+			if (g_bot_tab != 3)
+				Return 0
+			if (mx < g_git_files_x0)
+				Return 0
+			if (mx >= g_git_files_r)
+				Return 0
+			if (my < g_git_files_y0)
+				Return 0
+			if (my >= g_git_files_b)
+				Return 0
+			Return 1
+		}
+
+		Void RunGitBtn(UInt_64 id)
+		{
+			if (id == 1)
+				ehs::Git::Refresh()
+			elif (id == 2)
+				ehs::Git::StageSelected()
+			elif (id == 3)
+				ehs::Git::UnstageSelected()
+			elif (id == 4)
+				ehs::Git::StageAll()
+			elif (id == 5)
+				ehs::Git::UnstageAll()
+			elif (id == 6)
+				ehs::Git::Commit()
+			elif (id == 7)
+				ehs::Git::Pull()
+			elif (id == 8)
+				ehs::Git::Push()
+			elif (id == 9)
+				ehs::Git::Init()
+			g_git_need = 0
+			Return
+		}
+
 		Void DrawBotTabs(UInt_64 headerY, UInt_64 headerH)
 		{
-			UInt_64 w = Window.Width()
-			Draw.FillRect(0, headerY, w, headerH, COL_MENU)
-			Draw.FillRect(0, headerY, 3, headerH, COL_ACCENT)
+			UInt_64 w = ehs::Window::Width()
+			ehs::Draw::FillRect(0, headerY, w, headerH, COL_MENU)
+			ehs::Draw::FillRect(0, headerY, 3, headerH, COL_ACCENT)
 			g_con_clr_x0 = 0
 			g_con_clr_y0 = 0
 			g_con_clr_w = 0
 			g_con_clr_h = 0
 			UInt_64 id = 0
-			While (id < 3)
+			While (id < 4)
 			{
 				if (BotTabOpen(id) != 0)
 				{
@@ -8693,19 +9634,19 @@ Namespace ehs
 					UInt_64 face = COL_TAB_IDLE
 					if (g_bot_tab == id)
 						face = COL_TAB_ACTIVE
-					Draw.FillRect(x0, headerY + 2, tw, headerH - 2, face)
+					ehs::Draw::FillRect(x0, headerY + 2, tw, headerH - 2, face)
 					UInt_64 ty = TextY(headerY, headerH)
 					if (g_bot_tab == id)
-						Draw.SetBrush(COL_WHITE)
+						ehs::Draw::SetBrush(COL_WHITE)
 					else
-						Draw.SetBrush(COL_TEXT)
-					Draw.DrawText(x0 + TAB_PAD_X, ty, BotTabLabel(id))
+						ehs::Draw::SetBrush(COL_TEXT)
+					ehs::Draw::DrawText(x0 + TAB_PAD_X, ty, BotTabLabel(id))
 					UInt_64 cx = x0 + tw - TAB_PAD_X - TAB_CLOSE_W
 					UInt_64 closeCol = COL_MUTED
 					if (g_bot_close_hot == id)
 						closeCol = COL_CLOSE
-					Draw.SetBrush(closeCol)
-					Draw.DrawText(cx + (TAB_CLOSE_W - CHAR_W) / 2, ty, g_tab_x)
+					ehs::Draw::SetBrush(closeCol)
+					ehs::Draw::DrawText(cx + (TAB_CLOSE_W - CHAR_W) / 2, ty, g_tab_x)
 				}
 				++id
 			}
@@ -8730,17 +9671,17 @@ Namespace ehs
 					UInt_64 clrFace = COL_BTN
 					if (g_con_clr_hot != 0)
 					{
-						if (Window.MouseButtons() != 0)
+						if (ehs::Window::MouseButtons() != 0)
 							clrFace = COL_ACCENT
 						else
 							clrFace = COL_DD_HOVER
 					}
-					Draw.FillRect(clrX, clrY, clrW, clrH, clrFace)
-					Draw.SetBrush(COL_WHITE)
-					Draw.DrawText(clrX + 4, TextY(clrY, clrH), g_con_clr)
-					if (Build.HasExit() != 0)
+					ehs::Draw::FillRect(clrX, clrY, clrW, clrH, clrFace)
+					ehs::Draw::SetBrush(COL_WHITE)
+					ehs::Draw::DrawText(clrX + 4, TextY(clrY, clrH), g_con_clr)
+					if (ehs::Build::HasExit() != 0)
 					{
-						UInt_64 rc2 = Build.LastRc()
+						UInt_64 rc2 = ehs::Build::LastRc()
 						rc2 = rc2 & 255
 						Char_8 retlab[16]
 						retlab[0] = 114
@@ -8767,10 +9708,10 @@ Namespace ehs
 						UInt_64 tw = rp * CHAR_W
 						UInt_64 rx = clrX - PAD - tw
 						if (rc2 == 0)
-							Draw.SetBrush(COL_EXIT_OK)
+							ehs::Draw::SetBrush(COL_EXIT_OK)
 						else
-							Draw.SetBrush(COL_EXIT_BAD)
-						Draw.DrawText(rx, TextY(headerY, headerH), retlab)
+							ehs::Draw::SetBrush(COL_EXIT_BAD)
+						ehs::Draw::DrawText(rx, TextY(headerY, headerH), retlab)
 					}
 				}
 			}
@@ -8779,7 +9720,7 @@ Namespace ehs
 
 		Void DrawConsoleBody(UInt_64 bodyTop, UInt_64 bodyBot, UInt_64 y1)
 		{
-			UInt_64 w = Window.Width()
+			UInt_64 w = ehs::Window::Width()
 			UInt_64 pad = PAD
 			UInt_64 inputH = CONSOLE_INPUT_H
 			UInt_64 colMuted = COL_MUTED
@@ -8854,8 +9795,9 @@ Namespace ehs
 				g_con_view_rows = 1
 			ConApplyFollow()
 			ClampConScroll()
-			Draw.SetBrush(colText)
-			Draw.SetClip(listX0, listY0, listR, listB)
+			ConSyncSel()
+			ehs::Draw::SetBrush(colText)
+			ehs::Draw::SetClip(listX0, listY0, listR, listB)
 			UInt_64 crow = g_con_vscroll
 			UInt_64 cdrawn = 0
 			While (cdrawn < g_con_view_rows)
@@ -8864,44 +9806,45 @@ Namespace ehs
 					Break
 				UInt_64 cry = listY0 + cdrawn * LINE_H
 				UInt_64 cOrigin = listX0 + pad
-				UInt_64 logLen = OutLog.Len()
+				UInt_64 logLen = ehs::OutLog::Len()
 				if (g_bot_tab == 1)
-					logLen = BuildLog.Len()
+					logLen = ehs::BuildLog::Len()
 				if (logLen == 0)
 				{
 					if (crow == 0)
 					{
 						Char_8 empty[] = "(no output yet)"
-						Draw.SetBrush(colMuted)
-						Draw.DrawTextHScroll(cOrigin, cry, empty, g_con_hscroll)
+						ehs::Draw::SetBrush(colMuted)
+						ehs::Draw::DrawTextHScroll(cOrigin, cry, empty, g_con_hscroll)
 					}
 				}
 				else
 				{
 					Char_8 rowbuf[256]
 					if (g_bot_tab == 1)
-						BuildLog.CopyLine(crow, rowbuf, 256)
+						ehs::BuildLog::CopyLine(crow, rowbuf, 256)
 					else
-						OutLog.CopyLine(crow, rowbuf, 256)
-					Draw.SetBrush(colText)
-					Draw.DrawTextHScroll(cOrigin, cry, rowbuf, g_con_hscroll)
+						ehs::OutLog::CopyLine(crow, rowbuf, 256)
+					DrawConSel(crow, cry, listX0, listY0, listR, listB)
+					ehs::Draw::SetBrush(colText)
+					ehs::Draw::DrawTextHScroll(cOrigin, cry, rowbuf, g_con_hscroll)
 				}
 				++cdrawn
 				++crow
 			}
-			Draw.ClearClip()
+			ehs::Draw::ClearClip()
 			UInt_64 cinset = 2
 			if (g_con_sb_v != 0)
 			{
 				UInt_64 trackH = 1
 				if (listB > listY0)
 					trackH = listB - listY0
-				Draw.FillRect(listR, listY0, SB_THICK, trackH, COL_SB_TRACK)
+				ehs::Draw::FillRect(listR, listY0, SB_THICK, trackH, COL_SB_TRACK)
 				UInt_64 thy, thh = ConSbVertThumb(listY0, trackH)
 				UInt_64 thumb = COL_SB_THUMB
 				if (g_con_sb_drag == 1)
 					thumb = COL_SB_THUMB_HI
-				Draw.FillRect(listR + cinset, thy, SB_THICK - cinset * 2, thh, thumb)
+				ehs::Draw::FillRect(listR + cinset, thy, SB_THICK - cinset * 2, thh, thumb)
 			}
 			if (g_con_sb_h != 0)
 			{
@@ -8910,42 +9853,380 @@ Namespace ehs
 					trackW = listR - listX0
 				if (g_con_sb_v != 0)
 					trackW = trackW + SB_THICK
-				Draw.FillRect(listX0, listB, trackW, SB_THICK, COL_SB_TRACK)
+				ehs::Draw::FillRect(listX0, listB, trackW, SB_THICK, COL_SB_TRACK)
 				UInt_64 thx, thw = ConSbHorizThumb(listX0, listR - listX0)
 				UInt_64 thumbH = COL_SB_THUMB
 				if (g_con_sb_drag == 2)
 					thumbH = COL_SB_THUMB_HI
-				Draw.FillRect(thx, listB + cinset, thw, SB_THICK - cinset * 2, thumbH)
+				ehs::Draw::FillRect(thx, listB + cinset, thw, SB_THICK - cinset * 2, thumbH)
 			}
 			if (g_con_sb_v != 0)
 			{
 				if (g_con_sb_h != 0)
-					Draw.FillRect(listR, listB, SB_THICK, SB_THICK, COL_SB_CORNER)
+					ehs::Draw::FillRect(listR, listB, SB_THICK, SB_THICK, COL_SB_CORNER)
 			}
 			/* Build tab is log-only; Console keeps the run-status strip. */
 			if (g_bot_tab == 0)
 			{
 				UInt_64 iy = y1 - inputH
-				Draw.HLine(0, iy, w, colBorder)
-				Draw.FillRect(0, iy + 1, w, inputH - 1, colMenu)
+				ehs::Draw::HLine(0, iy, w, colBorder)
+				ehs::Draw::FillRect(0, iy + 1, w, inputH - 1, colMenu)
 				UInt_64 promptY = TextY(iy, inputH)
-				Draw.SetBrush(colMuted)
-				if (Build.IsRunning() != 0)
+				ehs::Draw::SetBrush(colMuted)
+				if (ehs::Build::IsRunning() != 0)
 				{
 					Char_8 run[] = "  (capturing output)"
-					Draw.DrawText(pad, promptY, run)
+					ehs::Draw::DrawText(pad, promptY, run)
 				}
-				elif (Debugger.Pid() != 0)
+				elif (ehs::Debugger::Pid() != 0)
 				{
 					Char_8 dbg[] = "  (debugging — see output above)"
-					Draw.DrawText(pad, promptY, dbg)
+					ehs::Draw::DrawText(pad, promptY, dbg)
 				}
 				else
 				{
 					Char_8 idle[] = "  (not running)"
-					Draw.DrawText(pad, promptY, idle)
+					ehs::Draw::DrawText(pad, promptY, idle)
 				}
 			}
+			Return
+		}
+
+		Char_8 *GitBtnLabel(UInt_64 id)
+		{
+			if (id == 1)
+				Return g_git_refresh
+			if (id == 2)
+				Return g_git_stage
+			if (id == 3)
+				Return g_git_unstage
+			if (id == 4)
+				Return g_git_stageall
+			if (id == 5)
+				Return g_git_unstageall
+			if (id == 6)
+				Return g_git_commit
+			if (id == 7)
+				Return g_git_pull
+			if (id == 8)
+				Return g_git_push
+			Return g_git_init
+		}
+
+		Void ClearGitBtnHits()
+		{
+			UInt_64 i = 0
+			While (i < g_git_btn_n)
+			{
+				g_git_btn_x[i] = 0
+				g_git_btn_y[i] = 0
+				g_git_btn_w[i] = 0
+				++i
+			}
+			g_git_btn_h = 0
+			g_git_msg_w = 0
+			Return
+		}
+
+		UInt_64 GitBtnW(UInt_64 id)
+		{
+			UInt_64 w = TextW(GitBtnLabel(id))
+			w = w + 12
+			Return w
+		}
+
+		Void DrawGitBtn(UInt_64 id, UInt_64 x, UInt_64 y, UInt_64 h)
+		{
+			UInt_64 slot = id - 1
+			UInt_64 w = GitBtnW(id)
+			g_git_btn_x[slot] = x
+			g_git_btn_y[slot] = y
+			g_git_btn_w[slot] = w
+			g_git_btn_h = h
+			UInt_64 face = COL_BTN
+			if (g_git_btn_hot == id)
+			{
+				if (ehs::Window::MouseButtons() != 0)
+					face = COL_ACCENT
+				else
+					face = COL_DD_HOVER
+			}
+			ehs::Draw::FillRect(x, y, w, h, face)
+			ehs::Draw::SetBrush(COL_WHITE)
+			ehs::Draw::DrawText(x + 6, TextY(y, h), GitBtnLabel(id))
+			Return
+		}
+
+		UInt_64 GitDiffRows()
+		{
+			Char_8 *s = ehs::Git::Diff()
+			UInt_64 n = 1
+			if (s == 0)
+				Return n
+			UInt_64 i = 0
+			While (s[i] != 0)
+			{
+				UInt_64 ch = s[i]
+				ch = ch & 255
+				if (ch == 10)
+					n = n + 1
+				++i
+			}
+			Return n
+		}
+
+		Void GitDiffLine(UInt_64 row, Char_8 *dst, UInt_64 cap)
+		{
+			dst[0] = 0
+			Char_8 *s = ehs::Git::Diff()
+			if (s == 0)
+				Return
+			UInt_64 i = 0
+			UInt_64 r = 0
+			While (r < row)
+			{
+				if (s[i] == 0)
+					Return
+				UInt_64 ch = s[i]
+				ch = ch & 255
+				if (ch == 10)
+					r = r + 1
+				++i
+			}
+			UInt_64 n = 0
+			While (s[i] != 0)
+			{
+				UInt_64 ch = s[i]
+				ch = ch & 255
+				if (ch == 10)
+					Break
+				if (n + 1 < cap)
+				{
+					dst[n] = ch
+					n = n + 1
+				}
+				++i
+			}
+			dst[n] = 0
+			Return
+		}
+
+		Void ClampGitScroll()
+		{
+			UInt_64 fmax = 0
+			if (g_git_frows > g_git_fview)
+				fmax = g_git_frows - g_git_fview
+			if (g_git_fscroll > fmax)
+				g_git_fscroll = fmax
+			UInt_64 dmax = 0
+			if (g_git_drows > g_git_dview)
+				dmax = g_git_drows - g_git_dview
+			if (g_git_dscroll > dmax)
+				g_git_dscroll = dmax
+			Return
+		}
+
+		Void DrawGitContent(UInt_64 y0, UInt_64 y1)
+		{
+			if (g_git_vis == 0)
+				Return
+			if (g_bot_tab != 3)
+				Return
+			if (y1 <= y0)
+				Return
+			EnsureGitReady()
+			ClearGitBtnHits()
+			UInt_64 w = ehs::Window::Width()
+			UInt_64 pad = PAD
+			UInt_64 cw = CHAR_W
+			ehs::Draw::FillRect(0, y0, w, y1 - y0, COL_CONSOLE)
+
+			UInt_64 ly = y0 + 4
+			UInt_64 bh = LINE_H + 4
+			ehs::Draw::SetBrush(COL_MUTED)
+			ehs::Draw::DrawText(pad, TextY(ly, bh), g_git_branchlab)
+			ehs::Draw::SetBrush(COL_TEXT)
+			Char_8 *br = ehs::Git::Branch()
+			if (br[0] == 0)
+			{
+				Char_8 none[] = "-"
+				ehs::Draw::DrawText(pad + 7 * cw, TextY(ly, bh), none)
+			}
+			else
+				ehs::Draw::DrawText(pad + 7 * cw, TextY(ly, bh), br)
+			ehs::Draw::SetBrush(COL_MUTED)
+			Char_8 *note = ehs::Git::Note()
+			UInt_64 noteX = pad + 7 * cw
+			if (br[0] != 0)
+				noteX = noteX + TextW(br) + 2 * cw
+			else
+				noteX = noteX + 2 * cw
+			ehs::Draw::DrawText(noteX, TextY(ly, bh), note)
+			ly = ly + bh + 6
+
+			UInt_64 bx = pad
+			if (ehs::Git::IsRepo() == 0)
+			{
+				DrawGitBtn(9, bx, ly, bh)
+				bx = bx + GitBtnW(9) + 6
+				DrawGitBtn(1, bx, ly, bh)
+				ly = ly + bh + 6
+			}
+			else
+			{
+				bx = w - pad
+				UInt_64 id = 8
+				While (id >= 7)
+				{
+					UInt_64 bw = GitBtnW(id)
+					if (bx > bw)
+						bx = bx - bw
+					DrawGitBtn(id, bx, ly - bh - 6, bh)
+					bx = bx - 6
+					if (id == 7)
+						Break
+					id = id - 1
+				}
+
+				bx = pad
+				id = 2
+				While (id <= 6)
+				{
+					DrawGitBtn(id, bx, ly, bh)
+					bx = bx + GitBtnW(id) + 6
+					++id
+				}
+				DrawGitBtn(1, bx, ly, bh)
+				bx = bx + GitBtnW(1) + 8
+			}
+			if (ehs::Git::IsRepo() != 0)
+			{
+				UInt_64 msgX = bx
+				UInt_64 msgW = 8 * cw
+				if (w > msgX + pad + msgW)
+					msgW = w - pad - msgX
+				g_git_msg_x0 = msgX
+				g_git_msg_y0 = ly
+				g_git_msg_w = msgW
+				g_git_msg_h = bh
+				UInt_64 msgFace = COL_TAB_IDLE
+				if (ehs::Git::MsgFocused() != 0)
+					msgFace = COL_TAB_ACTIVE
+				ehs::Draw::FillRect(msgX, ly, msgW, bh, msgFace)
+				ehs::Draw::SetBrush(COL_TEXT)
+				Char_8 *msg = ehs::Git::MsgText()
+				if (msg[0] == 0)
+				{
+					if (ehs::Git::MsgFocused() == 0)
+					{
+						ehs::Draw::SetBrush(COL_MUTED)
+						ehs::Draw::DrawText(msgX + 6, TextY(ly, bh), g_git_msgph)
+					}
+				}
+				else
+					ehs::Draw::DrawText(msgX + 6, TextY(ly, bh), msg)
+				if (ehs::Git::MsgFocused() != 0)
+				{
+					UInt_64 caretX = msgX + 6 + ehs::Git::MsgCur() * cw
+					if (caretX < msgX + msgW - 2)
+						ehs::Draw::FillRect(caretX, ly + 4, 2, bh - 8, COL_WHITE)
+				}
+				ly = ly + bh + 6
+			}
+
+			UInt_64 split = w / 3
+			if (split < 28 * cw)
+				split = 28 * cw
+			if (split + 20 * cw > w)
+				split = w / 2
+			ehs::Draw::SetBrush(COL_MUTED)
+			ehs::Draw::DrawText(pad, ly, g_git_fileslab)
+			ehs::Draw::DrawText(split + 8, ly, g_git_difflab)
+			ly = ly + LINE_H
+			UInt_64 bot = y1 - 4
+			if (bot < ly)
+				bot = ly
+			g_git_files_x0 = pad
+			g_git_files_y0 = ly
+			g_git_files_r = split
+			g_git_files_b = bot
+			g_git_diff_x0 = split + 8
+			g_git_diff_y0 = ly
+			g_git_diff_r = w - pad
+			g_git_diff_b = bot
+			g_git_frows = ehs::Git::FileCount()
+			if (g_git_frows == 0)
+				g_git_frows = 1
+			g_git_drows = GitDiffRows()
+			g_git_fview = 1
+			if (g_git_files_b > g_git_files_y0)
+				g_git_fview = (g_git_files_b - g_git_files_y0) / LINE_H
+			if (g_git_fview == 0)
+				g_git_fview = 1
+			g_git_dview = 1
+			if (g_git_diff_b > g_git_diff_y0)
+				g_git_dview = (g_git_diff_b - g_git_diff_y0) / LINE_H
+			if (g_git_dview == 0)
+				g_git_dview = 1
+			ClampGitScroll()
+
+			ehs::Draw::VLine(split + 3, ly, bot - ly, COL_BORDER)
+			ehs::Draw::SetClip(g_git_files_x0, g_git_files_y0, g_git_files_r, g_git_files_b)
+			UInt_64 fi = g_git_fscroll
+			UInt_64 drawn = 0
+			UInt_64 fc = ehs::Git::FileCount()
+			if (fc == 0)
+			{
+				ehs::Draw::SetBrush(COL_MUTED)
+				Char_8 emptyf[] = "(no changes)"
+				ehs::Draw::DrawText(g_git_files_x0, g_git_files_y0, emptyf)
+			}
+			While (fi < fc)
+			{
+				if (drawn >= g_git_fview)
+					Break
+				UInt_64 ry = g_git_files_y0 + drawn * LINE_H
+				UInt_64 face = COL_CONSOLE
+				if (ehs::Git::Selected() == fi)
+					face = COL_TAB_ACTIVE
+				ehs::Draw::FillRect(g_git_files_x0, ry, g_git_files_r - g_git_files_x0, LINE_H, face)
+				Char_8 *xy = ehs::Git::FileXy(fi)
+				ehs::Draw::SetBrush(COL_ACCENT)
+				ehs::Draw::DrawText(g_git_files_x0, ry, xy)
+				ehs::Draw::SetBrush(COL_TEXT)
+				ehs::Draw::SetClip(g_git_files_x0 + 3 * cw, ry, g_git_files_r, ry + LINE_H)
+				ehs::Draw::DrawTextHScroll(g_git_files_x0 + 3 * cw, ry, ehs::Git::FilePath(fi), 0)
+				ehs::Draw::SetClip(g_git_files_x0, g_git_files_y0, g_git_files_r, g_git_files_b)
+				++drawn
+				++fi
+			}
+			ehs::Draw::ClearClip()
+
+			ehs::Draw::SetClip(g_git_diff_x0, g_git_diff_y0, g_git_diff_r, g_git_diff_b)
+			UInt_64 di = g_git_dscroll
+			drawn = 0
+			Char_8 line[256]
+			While (di < g_git_drows)
+			{
+				if (drawn >= g_git_dview)
+					Break
+				GitDiffLine(di, line, 256)
+				UInt_64 ry = g_git_diff_y0 + drawn * LINE_H
+				UInt_64 ch0 = line[0]
+				ch0 = ch0 & 255
+				if (ch0 == 43)
+					ehs::Draw::SetBrush(COL_EXIT_OK)
+				elif (ch0 == 45)
+					ehs::Draw::SetBrush(COL_EXIT_BAD)
+				elif (ch0 == 64)
+					ehs::Draw::SetBrush(COL_ACCENT)
+				else
+					ehs::Draw::SetBrush(COL_TEXT)
+				ehs::Draw::DrawTextHScroll(g_git_diff_x0, ry, line, 0)
+				++drawn
+				++di
+			}
+			ehs::Draw::ClearClip()
 			Return
 		}
 
@@ -8953,14 +10234,14 @@ Namespace ehs
 		{
 			if (BottomOpen() == 0)
 				Return
-			UInt_64 w = Window.Width()
+			UInt_64 w = ehs::Window::Width()
 			UInt_64 colConsole = COL_CONSOLE
 			UInt_64 colAccent = COL_ACCENT
 			UInt_64 colBorder = COL_BORDER
 			if (y1 <= y0)
 				Return
 			UInt_64 h = y1 - y0
-			Draw.FillRect(0, y0, w, h, colConsole)
+			ehs::Draw::FillRect(0, y0, w, h, colConsole)
 
 			/* Resize grip strip along the top edge. */
 			UInt_64 gripH = CONSOLE_SPLIT_H
@@ -8971,7 +10252,7 @@ Namespace ehs
 				gripCol = colAccent
 			elif (g_con_split_hot != 0)
 				gripCol = COL_SB_THUMB_HI
-			Draw.FillRect(0, y0, w, gripH, gripCol)
+			ehs::Draw::FillRect(0, y0, w, gripH, gripCol)
 			UInt_64 nubW = 36
 			UInt_64 nubH = 2
 			if (w > nubW + 8)
@@ -8979,7 +10260,7 @@ Namespace ehs
 				UInt_64 nubX = w - nubW
 				nubX = nubX / 2
 				UInt_64 nubY = y0 + (gripH - nubH) / 2
-				Draw.FillRect(nubX, nubY, nubW, nubH, COL_MUTED)
+				ehs::Draw::FillRect(nubX, nubY, nubW, nubH, COL_MUTED)
 			}
 
 			UInt_64 headerH = BotTabBarH()
@@ -8993,7 +10274,12 @@ Namespace ehs
 			g_con_list_y0 = 0
 			g_con_list_r = 0
 			g_con_list_b = 0
-			if (g_bot_tab == 2)
+			if (g_bot_tab == 3)
+			{
+				if (g_git_vis != 0)
+					DrawGitContent(bodyTop, y1)
+			}
+			elif (g_bot_tab == 2)
 			{
 				if (g_dbg_vis != 0)
 					DrawDebugContent(bodyTop, y1)
@@ -9052,9 +10338,9 @@ Namespace ehs
 			g_repl_all_y0 = 0
 			g_repl_all_w = 0
 			g_repl_all_h = 0
-			if (FindBar.IsOpen() == 0)
+			if (ehs::FindBar::IsOpen() == 0)
 				Return
-			UInt_64 winW = Window.Width()
+			UInt_64 winW = ehs::Window::Width()
 			UInt_64 dbgW = DebugPanelW()
 			UInt_64 x1 = winW
 			if (x1 > dbgW)
@@ -9064,15 +10350,15 @@ Namespace ehs
 			UInt_64 bw = x1 - x0
 			UInt_64 bh = BAR_H
 			UInt_64 totalH = bh
-			if (FindBar.IsExpanded() != 0)
+			if (ehs::FindBar::IsExpanded() != 0)
 				totalH = bh + bh
 			UInt_64 pad = PAD
 			g_find_x0 = x0
 			g_find_y0 = y
 			g_find_w = bw
 			g_find_h = totalH
-			Draw.FillRect(x0, y, bw, totalH, COL_MENU)
-			Draw.HLine(x0, y + totalH - 1, bw, COL_BORDER)
+			ehs::Draw::FillRect(x0, y, bw, totalH, COL_MENU)
+			ehs::Draw::HLine(x0, y + totalH - 1, bw, COL_BORDER)
 			UInt_64 labelY = TextY(y, bh)
 			/* Expand / collapse arrow. */
 			UInt_64 expW = bh - 4
@@ -9083,20 +10369,20 @@ Namespace ehs
 			UInt_64 expFace = COL_BTN
 			if (g_find_exp_hot != 0)
 			{
-				if (Window.MouseButtons() != 0)
+				if (ehs::Window::MouseButtons() != 0)
 					expFace = COL_ACCENT
 				else
 					expFace = COL_DD_HOVER
 			}
-			Draw.FillRect(g_find_exp_x0, y + 2, expW, bh - 4, expFace)
-			Draw.SetBrush(COL_WHITE)
-			if (FindBar.IsExpanded() != 0)
-				Draw.DrawText(g_find_exp_x0 + (expW - CHAR_W) / 2, labelY, g_find_exp_open)
+			ehs::Draw::FillRect(g_find_exp_x0, y + 2, expW, bh - 4, expFace)
+			ehs::Draw::SetBrush(COL_WHITE)
+			if (ehs::FindBar::IsExpanded() != 0)
+				ehs::Draw::DrawText(g_find_exp_x0 + (expW - CHAR_W) / 2, labelY, g_find_exp_open)
 			else
-				Draw.DrawText(g_find_exp_x0 + (expW - CHAR_W) / 2, labelY, g_find_exp_shut)
-			Draw.SetBrush(COL_MUTED)
+				ehs::Draw::DrawText(g_find_exp_x0 + (expW - CHAR_W) / 2, labelY, g_find_exp_shut)
+			ehs::Draw::SetBrush(COL_MUTED)
 			UInt_64 findLabX = g_find_exp_x0 + expW + pad
-			Draw.DrawText(findLabX, labelY, g_find_lab)
+			ehs::Draw::DrawText(findLabX, labelY, g_find_lab)
 			/* Close control on the right — hit box matches full bar cell. */
 			UInt_64 closeW = TAB_CLOSE_W
 			g_find_close_w = closeW
@@ -9106,12 +10392,12 @@ Namespace ehs
 			UInt_64 closeFace = COL_MENU
 			if (g_find_close_hot != 0)
 				closeFace = COL_DD_HOVER
-			Draw.FillRect(g_find_close_x0, y + 2, closeW, bh - 4, closeFace)
+			ehs::Draw::FillRect(g_find_close_x0, y + 2, closeW, bh - 4, closeFace)
 			UInt_64 closeCol = COL_MUTED
 			if (g_find_close_hot != 0)
 				closeCol = COL_CLOSE
-			Draw.SetBrush(closeCol)
-			Draw.DrawText(g_find_close_x0 + (closeW - CHAR_W) / 2, labelY, g_tab_x)
+			ehs::Draw::SetBrush(closeCol)
+			ehs::Draw::DrawText(g_find_close_x0 + (closeW - CHAR_W) / 2, labelY, g_tab_x)
 			/* Case-sensitive checkbox + "Aa" before close. */
 			UInt_64 ckSz = bh - 10
 			if (ckSz < 14)
@@ -9125,23 +10411,23 @@ Namespace ehs
 			UInt_64 ckX = g_find_case_x0
 			UInt_64 ckY = y + (bh - ckSz) / 2
 			UInt_64 ckFace = COL_CONSOLE
-			if (FindBar.CaseSensitive() == 1)
+			if (ehs::FindBar::CaseSensitive() == 1)
 				ckFace = COL_DBG_MARK
 			elif (g_find_case_hot != 0)
 				ckFace = COL_DD_HOVER
-			Draw.FillRect(ckX, ckY, ckSz, ckSz, ckFace)
-			Draw.HLine(ckX, ckY, ckSz, COL_MUTED)
-			Draw.HLine(ckX, ckY + ckSz - 1, ckSz, COL_MUTED)
-			Draw.VLine(ckX, ckY, ckSz, COL_MUTED)
-			Draw.VLine(ckX + ckSz - 1, ckY, ckSz, COL_MUTED)
-			if (FindBar.CaseSensitive() == 1)
+			ehs::Draw::FillRect(ckX, ckY, ckSz, ckSz, ckFace)
+			ehs::Draw::HLine(ckX, ckY, ckSz, COL_MUTED)
+			ehs::Draw::HLine(ckX, ckY + ckSz - 1, ckSz, COL_MUTED)
+			ehs::Draw::VLine(ckX, ckY, ckSz, COL_MUTED)
+			ehs::Draw::VLine(ckX + ckSz - 1, ckY, ckSz, COL_MUTED)
+			if (ehs::FindBar::CaseSensitive() == 1)
 				DrawCheckIcon(ckX, ckY, ckSz, ckSz, COL_BG)
-			Draw.SetBrush(COL_MUTED)
-			if (FindBar.CaseSensitive() == 1)
-				Draw.SetBrush(COL_DBG_MARK)
+			ehs::Draw::SetBrush(COL_MUTED)
+			if (ehs::FindBar::CaseSensitive() == 1)
+				ehs::Draw::SetBrush(COL_DBG_MARK)
 			elif (g_find_case_hot != 0)
-				Draw.SetBrush(COL_TEXT)
-			Draw.DrawText(ckX + ckSz + 4, labelY, g_find_case_lab)
+				ehs::Draw::SetBrush(COL_TEXT)
+			ehs::Draw::DrawText(ckX + ckSz + 4, labelY, g_find_case_lab)
 			UInt_64 boxX = findLabX + TextW(g_find_lab) + PAD
 			UInt_64 boxRight = g_find_case_x0 - PAD
 			UInt_64 boxW = 0
@@ -9157,49 +10443,49 @@ Namespace ehs
 			g_find_in_y0 = boxY
 			g_find_in_w = boxW
 			g_find_in_h = boxH
-			Draw.FillRect(boxX, boxY, boxW, boxH, COL_INPUT)
-			Draw.HLine(boxX, boxY, boxW, COL_BORDER)
-			Draw.HLine(boxX, boxY + boxH - 1, boxW, COL_BORDER)
-			Draw.VLine(boxX, boxY, boxH, COL_BORDER)
-			Draw.VLine(boxX + boxW - 1, boxY, boxH, COL_BORDER)
+			ehs::Draw::FillRect(boxX, boxY, boxW, boxH, COL_INPUT)
+			ehs::Draw::HLine(boxX, boxY, boxW, COL_BORDER)
+			ehs::Draw::HLine(boxX, boxY + boxH - 1, boxW, COL_BORDER)
+			ehs::Draw::VLine(boxX, boxY, boxH, COL_BORDER)
+			ehs::Draw::VLine(boxX + boxW - 1, boxY, boxH, COL_BORDER)
 			UInt_64 hintX = boxX + 8
 			UInt_64 hintY = TextY(boxY, boxH)
-			if (FindBar.FindFocused() != 0)
+			if (ehs::FindBar::FindFocused() != 0)
 			{
-				if (FindBar.HasSel() != 0)
-					DrawFieldSel(hintX, hintY, FindBar.SelStart(), FindBar.SelEnd())
+				if (ehs::FindBar::HasSel() != 0)
+					DrawFieldSel(hintX, hintY, ehs::FindBar::SelStart(), ehs::FindBar::SelEnd())
 			}
-			Char_8 *ft = FindBar.Text()
+			Char_8 *ft = ehs::FindBar::Text()
 			if (ft[0] == 0)
 			{
-				Draw.SetBrush(COL_MUTED)
+				ehs::Draw::SetBrush(COL_MUTED)
 				Char_8 hint[] = "Search in file..."
-				Draw.DrawText(hintX, hintY, hint)
+				ehs::Draw::DrawText(hintX, hintY, hint)
 			}
 			else
 			{
-				if (FindBar.FindFocused() != 0)
-					Draw.SetBrush(COL_WHITE)
+				if (ehs::FindBar::FindFocused() != 0)
+					ehs::Draw::SetBrush(COL_WHITE)
 				else
-					Draw.SetBrush(COL_TEXT)
-				Draw.DrawText(hintX, hintY, ft)
+					ehs::Draw::SetBrush(COL_TEXT)
+				ehs::Draw::DrawText(hintX, hintY, ft)
 			}
-			if (FindBar.FindFocused() != 0)
+			if (ehs::FindBar::FindFocused() != 0)
 			{
 				if (g_caret_visible != 0)
 				{
-					UInt_64 cx = hintX + FindBar.Cursor() * CHAR_W
-					Draw.FillRect(cx, hintY, 2, FONT_H, COL_WHITE)
+					UInt_64 cx = hintX + ehs::FindBar::Cursor() * CHAR_W
+					ehs::Draw::FillRect(cx, hintY, 2, FONT_H, COL_WHITE)
 				}
 			}
-			if (FindBar.IsExpanded() == 0)
+			if (ehs::FindBar::IsExpanded() == 0)
 				Return
 			/* —— Replace row —— */
 			UInt_64 ry = y + bh
 			UInt_64 rLabelY = TextY(ry, bh)
-			Draw.SetBrush(COL_MUTED)
+			ehs::Draw::SetBrush(COL_MUTED)
 			UInt_64 replLabX = findLabX
-			Draw.DrawText(replLabX, rLabelY, g_find_repl_lab)
+			ehs::Draw::DrawText(replLabX, rLabelY, g_find_repl_lab)
 			UInt_64 allW = 3 * CHAR_W + 12
 			UInt_64 nextW = 4 * CHAR_W + 12
 			UInt_64 btnH = bh - 6
@@ -9214,25 +10500,25 @@ Namespace ehs
 			UInt_64 nextFace = COL_BTN
 			if (g_repl_next_hot != 0)
 			{
-				if (Window.MouseButtons() != 0)
+				if (ehs::Window::MouseButtons() != 0)
 					nextFace = COL_ACCENT
 				else
 					nextFace = COL_DD_HOVER
 			}
-			Draw.FillRect(g_repl_next_x0, g_repl_next_y0, nextW, btnH, nextFace)
-			Draw.SetBrush(COL_WHITE)
-			Draw.DrawText(g_repl_next_x0 + 6, TextY(g_repl_next_y0, btnH), g_find_next_lab)
+			ehs::Draw::FillRect(g_repl_next_x0, g_repl_next_y0, nextW, btnH, nextFace)
+			ehs::Draw::SetBrush(COL_WHITE)
+			ehs::Draw::DrawText(g_repl_next_x0 + 6, TextY(g_repl_next_y0, btnH), g_find_next_lab)
 			UInt_64 allFace = COL_BTN
 			if (g_repl_all_hot != 0)
 			{
-				if (Window.MouseButtons() != 0)
+				if (ehs::Window::MouseButtons() != 0)
 					allFace = COL_ACCENT
 				else
 					allFace = COL_DD_HOVER
 			}
-			Draw.FillRect(g_repl_all_x0, g_repl_all_y0, allW, btnH, allFace)
-			Draw.SetBrush(COL_WHITE)
-			Draw.DrawText(g_repl_all_x0 + 6, TextY(g_repl_all_y0, btnH), g_find_all_lab)
+			ehs::Draw::FillRect(g_repl_all_x0, g_repl_all_y0, allW, btnH, allFace)
+			ehs::Draw::SetBrush(COL_WHITE)
+			ehs::Draw::DrawText(g_repl_all_x0 + 6, TextY(g_repl_all_y0, btnH), g_find_all_lab)
 			UInt_64 rBoxX = replLabX + TextW(g_find_repl_lab) + PAD
 			UInt_64 rBoxRight = g_repl_next_x0 - PAD
 			UInt_64 rBoxW = 0
@@ -9245,39 +10531,39 @@ Namespace ehs
 			g_repl_in_y0 = rBoxY
 			g_repl_in_w = rBoxW
 			g_repl_in_h = boxH
-			Draw.FillRect(rBoxX, rBoxY, rBoxW, boxH, COL_INPUT)
-			Draw.HLine(rBoxX, rBoxY, rBoxW, COL_BORDER)
-			Draw.HLine(rBoxX, rBoxY + boxH - 1, rBoxW, COL_BORDER)
-			Draw.VLine(rBoxX, rBoxY, boxH, COL_BORDER)
-			Draw.VLine(rBoxX + rBoxW - 1, rBoxY, boxH, COL_BORDER)
+			ehs::Draw::FillRect(rBoxX, rBoxY, rBoxW, boxH, COL_INPUT)
+			ehs::Draw::HLine(rBoxX, rBoxY, rBoxW, COL_BORDER)
+			ehs::Draw::HLine(rBoxX, rBoxY + boxH - 1, rBoxW, COL_BORDER)
+			ehs::Draw::VLine(rBoxX, rBoxY, boxH, COL_BORDER)
+			ehs::Draw::VLine(rBoxX + rBoxW - 1, rBoxY, boxH, COL_BORDER)
 			UInt_64 rHintX = rBoxX + 8
 			UInt_64 rHintY = TextY(rBoxY, boxH)
-			if (FindBar.ReplaceFocused() != 0)
+			if (ehs::FindBar::ReplaceFocused() != 0)
 			{
-				if (FindBar.HasSel() != 0)
-					DrawFieldSel(rHintX, rHintY, FindBar.SelStart(), FindBar.SelEnd())
+				if (ehs::FindBar::HasSel() != 0)
+					DrawFieldSel(rHintX, rHintY, ehs::FindBar::SelStart(), ehs::FindBar::SelEnd())
 			}
-			Char_8 *rt = FindBar.ReplaceText()
+			Char_8 *rt = ehs::FindBar::ReplaceText()
 			if (rt[0] == 0)
 			{
-				Draw.SetBrush(COL_MUTED)
+				ehs::Draw::SetBrush(COL_MUTED)
 				Char_8 rhint[] = "Replace with..."
-				Draw.DrawText(rHintX, rHintY, rhint)
+				ehs::Draw::DrawText(rHintX, rHintY, rhint)
 			}
 			else
 			{
-				if (FindBar.ReplaceFocused() != 0)
-					Draw.SetBrush(COL_WHITE)
+				if (ehs::FindBar::ReplaceFocused() != 0)
+					ehs::Draw::SetBrush(COL_WHITE)
 				else
-					Draw.SetBrush(COL_TEXT)
-				Draw.DrawText(rHintX, rHintY, rt)
+					ehs::Draw::SetBrush(COL_TEXT)
+				ehs::Draw::DrawText(rHintX, rHintY, rt)
 			}
-			if (FindBar.ReplaceFocused() != 0)
+			if (ehs::FindBar::ReplaceFocused() != 0)
 			{
 				if (g_caret_visible != 0)
 				{
-					UInt_64 rcx = rHintX + FindBar.Cursor() * CHAR_W
-					Draw.FillRect(rcx, rHintY, 2, FONT_H, COL_WHITE)
+					UInt_64 rcx = rHintX + ehs::FindBar::Cursor() * CHAR_W
+					ehs::Draw::FillRect(rcx, rHintY, 2, FONT_H, COL_WHITE)
 				}
 			}
 			Return
@@ -9285,8 +10571,8 @@ Namespace ehs
 
 		Void DrawStatus()
 		{
-			UInt_64 w = Window.Width()
-			UInt_64 h = Window.Height()
+			UInt_64 w = ehs::Window::Width()
+			UInt_64 h = ehs::Window::Height()
 			UInt_64 sh = STATUS_H
 			UInt_64 y = h - sh
 			UInt_64 colStatus = COL_STATUS
@@ -9294,59 +10580,59 @@ Namespace ehs
 			UInt_64 colText = COL_TEXT
 			UInt_64 pad = PAD
 			UInt_64 paused = 0
-			if (Debugger.IsStopped() != 0)
+			if (ehs::Debugger::IsStopped() != 0)
 				paused = 1
-			Draw.FillRect(0, y, w, sh, colStatus)
+			ehs::Draw::FillRect(0, y, w, sh, colStatus)
 			if (paused != 0)
 			{
 				/* Gold edge + tint so a stop is obvious at a glance. */
-				Draw.FillRect(0, y, w, sh, COL_DBG_LINE)
-				Draw.FillRect(0, y, 4, sh, COL_DBG_MARK)
+				ehs::Draw::FillRect(0, y, w, sh, COL_DBG_LINE)
+				ehs::Draw::FillRect(0, y, 4, sh, COL_DBG_MARK)
 			}
 			else
-				Draw.FillRect(0, y, 3, sh, colAccent)
-			Draw.SetBrush(colText)
+				ehs::Draw::FillRect(0, y, 3, sh, colAccent)
+			ehs::Draw::SetBrush(colText)
 			UInt_64 msgX = pad + 4
 			UInt_64 msgY = TextY(y, sh)
 			UInt_64 px = msgX
 			if (paused != 0)
 			{
-				Draw.SetBrush(COL_DBG_MARK)
+				ehs::Draw::SetBrush(COL_DBG_MARK)
 				Char_8 plab[] = "Paused"
-				Draw.DrawText(px, msgY, plab)
+				ehs::Draw::DrawText(px, msgY, plab)
 				px = px + 8 * CHAR_W
 				UInt_64 sl = 0
-				if (Debugger.LocOk() != 0)
-					sl = Debugger.LocLine()
+				if (ehs::Debugger::LocOk() != 0)
+					sl = ehs::Debugger::LocLine()
 				if (sl == 0)
 				{
-					if (Debugger.StopOn() != 0)
-						sl = Debugger.StopLine()
+					if (ehs::Debugger::StopOn() != 0)
+						sl = ehs::Debugger::StopLine()
 				}
 				if (sl != 0)
 				{
 					Char_8 at[] = "at line "
-					Draw.SetBrush(COL_TEXT)
-					Draw.DrawText(px, msgY, at)
+					ehs::Draw::SetBrush(COL_TEXT)
+					ehs::Draw::DrawText(px, msgY, at)
 					px = px + 9 * CHAR_W
 					Char_8 sn[4]
 					sn[0] = 48 + ((sl / 100) % 10)
 					sn[1] = 48 + ((sl / 10) % 10)
 					sn[2] = 48 + (sl % 10)
 					sn[3] = 0
-					Draw.SetBrush(COL_DBG_MARK)
-					Draw.DrawText(px, msgY, sn)
+					ehs::Draw::SetBrush(COL_DBG_MARK)
+					ehs::Draw::DrawText(px, msgY, sn)
 					px = px + 5 * CHAR_W
 				}
-				Draw.SetBrush(COL_ACCENT)
-				Draw.DrawText(px, msgY, Debugger.Msg())
+				ehs::Draw::SetBrush(COL_ACCENT)
+				ehs::Draw::DrawText(px, msgY, ehs::Debugger::Msg())
 				px = px + 22 * CHAR_W
-				Draw.SetBrush(colText)
+				ehs::Draw::SetBrush(colText)
 			}
 			elif (g_tab_count != 0)
 			{
-				UInt_64 ln = Buffer.CursorLine()
-				UInt_64 col = Buffer.ColAt(Buffer.Cursor())
+				UInt_64 ln = ehs::Buffer::CursorLine()
+				UInt_64 col = ehs::Buffer::ColAt(ehs::Buffer::Cursor())
 				col = col + 1
 				Char_8 msg[80]
 				/* "Ln N, Col N  path  Arctyx" compact */
@@ -9368,19 +10654,19 @@ Namespace ehs
 				msg[15] = 32
 				msg[16] = 32
 				msg[17] = 0
-				Draw.DrawText(msgX, msgY, msg)
+				ehs::Draw::DrawText(msgX, msgY, msg)
 				px = msgX + 18 * CHAR_W
-				if (Debugger.Pid() != 0)
+				if (ehs::Debugger::Pid() != 0)
 				{
-					Draw.SetBrush(COL_ACCENT)
-					Draw.DrawText(px, msgY, Debugger.Msg())
+					ehs::Draw::SetBrush(COL_ACCENT)
+					ehs::Draw::DrawText(px, msgY, ehs::Debugger::Msg())
 					px = px + 28 * CHAR_W
-					Draw.SetBrush(colText)
+					ehs::Draw::SetBrush(colText)
 				}
 			}
-			Char_8 *path = Buffer.Path()
+			Char_8 *path = ehs::Buffer::Path()
 			if (path[0] != 0)
-				Draw.DrawText(px, msgY, path)
+				ehs::Draw::DrawText(px, msgY, path)
 			Return
 		}
 
@@ -9389,13 +10675,45 @@ Namespace ehs
 			UpdateHover()
 
 			/* Mouse wheel — console / watch / stack / breakpoints, else editor. */
-			UInt_64 wDown = Window.TakeWheelDown()
-			UInt_64 wUp = Window.TakeWheelUp()
+			UInt_64 wDown = ehs::Window::TakeWheelDown()
+			UInt_64 wUp = ehs::Window::TakeWheelUp()
 			if (wDown != 0 || wUp != 0)
 			{
-				UInt_64 wheelX = Window.MouseX()
-				UInt_64 wheelY = Window.MouseY()
-				if (HitConList(wheelX, wheelY) != 0)
+				UInt_64 wheelX = ehs::Window::MouseX()
+				UInt_64 wheelY = ehs::Window::MouseY()
+				if (HitGitFilesPane(wheelX, wheelY) != 0)
+				{
+					UInt_64 prev = g_git_fscroll
+					if (wDown != 0)
+						g_git_fscroll = g_git_fscroll + wDown
+					if (wUp != 0)
+					{
+						if (g_git_fscroll > wUp)
+							g_git_fscroll = g_git_fscroll - wUp
+						else
+							g_git_fscroll = 0
+					}
+					ClampGitScroll()
+					if (g_git_fscroll != prev)
+						ehs::Window::MarkDirty()
+				}
+				elif (HitGitDiff(wheelX, wheelY) != 0)
+				{
+					UInt_64 prev = g_git_dscroll
+					if (wDown != 0)
+						g_git_dscroll = g_git_dscroll + wDown
+					if (wUp != 0)
+					{
+						if (g_git_dscroll > wUp)
+							g_git_dscroll = g_git_dscroll - wUp
+						else
+							g_git_dscroll = 0
+					}
+					ClampGitScroll()
+					if (g_git_dscroll != prev)
+						ehs::Window::MarkDirty()
+				}
+				elif (HitConList(wheelX, wheelY) != 0)
 				{
 					UInt_64 prev = g_con_vscroll
 					if (wDown != 0)
@@ -9410,7 +10728,7 @@ Namespace ehs
 					ClampConScroll()
 					ConUpdateFollow()
 					if (g_con_vscroll != prev)
-						Window.MarkDirty()
+						ehs::Window::MarkDirty()
 				}
 				elif (HitWatchList(wheelX, wheelY) != 0)
 				{
@@ -9426,7 +10744,7 @@ Namespace ehs
 					}
 					ClampWatchScroll()
 					if (g_watch_vscroll != prev)
-						Window.MarkDirty()
+						ehs::Window::MarkDirty()
 				}
 				elif (HitStackList(wheelX, wheelY) != 0)
 				{
@@ -9442,7 +10760,7 @@ Namespace ehs
 					}
 					ClampStackScroll()
 					if (g_stack_vscroll != prev)
-						Window.MarkDirty()
+						ehs::Window::MarkDirty()
 				}
 				elif (HitBpList(wheelX, wheelY) != 0)
 				{
@@ -9458,7 +10776,7 @@ Namespace ehs
 					}
 					ClampBpScroll()
 					if (g_bp_vscroll != prev)
-						Window.MarkDirty()
+						ehs::Window::MarkDirty()
 				}
 				elif (g_tab_count != 0)
 				{
@@ -9468,8 +10786,8 @@ Namespace ehs
 						{
 							if (wheelX >= g_ed_x0)
 							{
-								Buffer.ScrollBy(wDown, wUp)
-								Window.MarkDirty()
+								ehs::Buffer::ScrollBy(wDown, wUp)
+								ehs::Window::MarkDirty()
 							}
 						}
 					}
@@ -9477,12 +10795,12 @@ Namespace ehs
 			}
 
 			/* Left / right wheel tilt — scroll the horizontal bar under the pointer. */
-			UInt_64 wRight = Window.TakeWheelRight()
-			UInt_64 wLeft = Window.TakeWheelLeft()
+			UInt_64 wRight = ehs::Window::TakeWheelRight()
+			UInt_64 wLeft = ehs::Window::TakeWheelLeft()
 			if (wRight != 0 || wLeft != 0)
 			{
-				UInt_64 wheelX = Window.MouseX()
-				UInt_64 wheelY = Window.MouseY()
+				UInt_64 wheelX = ehs::Window::MouseX()
+				UInt_64 wheelY = ehs::Window::MouseY()
 				UInt_64 hPix = 0
 				if (wRight != 0)
 					hPix = wRight * CHAR_W
@@ -9523,7 +10841,7 @@ Namespace ehs
 					}
 					ClampConScroll()
 					if (g_con_hscroll != prev)
-						Window.MarkDirty()
+						ehs::Window::MarkDirty()
 				}
 				elif (onWatch != 0)
 				{
@@ -9539,7 +10857,7 @@ Namespace ehs
 					}
 					ClampWatchScroll()
 					if (g_watch_hscroll != prev)
-						Window.MarkDirty()
+						ehs::Window::MarkDirty()
 				}
 				elif (onStack != 0)
 				{
@@ -9555,7 +10873,7 @@ Namespace ehs
 					}
 					ClampStackScroll()
 					if (g_stack_hscroll != prev)
-						Window.MarkDirty()
+						ehs::Window::MarkDirty()
 				}
 				elif (onBp != 0)
 				{
@@ -9571,7 +10889,7 @@ Namespace ehs
 					}
 					ClampBpScroll()
 					if (g_bp_hscroll != prev)
-						Window.MarkDirty()
+						ehs::Window::MarkDirty()
 				}
 				elif (g_tab_count != 0)
 				{
@@ -9581,8 +10899,8 @@ Namespace ehs
 						{
 							if (wheelX >= g_ed_x0)
 							{
-								Buffer.ScrollHBy(wRight, wLeft)
-								Window.MarkDirty()
+								ehs::Buffer::ScrollHBy(wRight, wLeft)
+								ehs::Window::MarkDirty()
 							}
 						}
 					}
@@ -9591,17 +10909,17 @@ Namespace ehs
 
 			/* Consume pending key — do not map 1..8 to tabs while typing in the editor
 			   (that reloaded from disk and erased unsaved buffer contents). */
-			Window.TakeKey()
+			ehs::Window::TakeKey()
 
-			UInt_64 dbl = Window.TakeDoubleClick()
-			UInt_64 click = Window.TakeClick()
+			UInt_64 dbl = ehs::Window::TakeDoubleClick()
+			UInt_64 click = ehs::Window::TakeClick()
 			if (click == 0)
 			{
 				if (dbl == 0)
 					Return
 			}
-			UInt_64 mx = Window.MouseX()
-			UInt_64 my = Window.MouseY()
+			UInt_64 mx = ehs::Window::MouseX()
+			UInt_64 my = ehs::Window::MouseY()
 			UInt_64 menuH = MENU_H
 			UInt_64 tabH = TAB_H
 			UInt_64 hit = HitButtonAt(mx, my)
@@ -9616,8 +10934,8 @@ Namespace ehs
 					g_ex_drag_w = ExplorerWidth()
 					g_sb_drag = 0
 					g_con_drag = 0
-					Window.SetCursorKind(18)
-					Window.MarkDirty()
+					ehs::Window::SetCursorKind(18)
+					ehs::Window::MarkDirty()
 				}
 				Return
 			}
@@ -9655,7 +10973,7 @@ Namespace ehs
 				if (click != 0)
 				{
 					g_ex_sel = exRow
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 			}
@@ -9665,7 +10983,7 @@ Namespace ehs
 				if (g_ex_sel != DD_NONE)
 				{
 					SyncExplorerSel()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 				}
 			}
 			/* Breakpoints list: double-click opens file at the BP line. */
@@ -9690,20 +11008,20 @@ Namespace ehs
 			{
 				if (HitFindClose(mx, my) != 0)
 				{
-					FindBar.Close()
-					Window.MarkDirty()
+					ehs::FindBar::Close()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (HitFindExpand(mx, my) != 0)
 				{
-					FindBar.ToggleExpand()
-					Window.MarkDirty()
+					ehs::FindBar::ToggleExpand()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (HitFindCase(mx, my) != 0)
 				{
-					FindBar.ToggleCase()
-					Window.MarkDirty()
+					ehs::FindBar::ToggleCase()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (HitReplaceNext(mx, my) != 0)
@@ -9718,54 +11036,83 @@ Namespace ehs
 				}
 				if (HitReplaceInput(mx, my) != 0)
 				{
-					WatchBar.Blur()
-					WatchSizeBar.Blur()
-					FindBar.FocusReplace()
+					ehs::WatchBar::Blur()
+					ehs::WatchSizeBar::Blur()
+					ehs::FindBar::FocusReplace()
 					UInt_64 rpos = FieldPosAt(2, mx)
-					if (Xkb.ShiftDown() != 0)
-						FindBar.ExtendTo(rpos)
+					if (ehs::Xkb::ShiftDown() != 0)
+						ehs::FindBar::ExtendTo(rpos)
 					else
-						FindBar.SetCursor(rpos)
+						ehs::FindBar::SetCursor(rpos)
 					g_field_drag = 2
 					g_ed_sel_drag = 0
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (HitFindInput(mx, my) != 0)
 				{
-					WatchBar.Blur()
-					WatchSizeBar.Blur()
-					FindBar.Focus()
+					ehs::WatchBar::Blur()
+					ehs::WatchSizeBar::Blur()
+					ehs::FindBar::Focus()
 					UInt_64 fpos = FieldPosAt(1, mx)
-					if (Xkb.ShiftDown() != 0)
-						FindBar.ExtendTo(fpos)
+					if (ehs::Xkb::ShiftDown() != 0)
+						ehs::FindBar::ExtendTo(fpos)
 					else
-						FindBar.SetCursor(fpos)
+						ehs::FindBar::SetCursor(fpos)
 					g_field_drag = 1
 					g_ed_sel_drag = 0
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (HitFindBar(mx, my) != 0)
 				{
-					WatchBar.Blur()
-					WatchSizeBar.Blur()
-					FindBar.Focus()
-					Window.MarkDirty()
+					ehs::WatchBar::Blur()
+					ehs::WatchSizeBar::Blur()
+					ehs::FindBar::Focus()
+					ehs::Window::MarkDirty()
 					Return
 				}
 			}
 
-			/* Bottom panel Console / Build / Debugger tabs. */
+			/* Bottom panel Console / Build / Debugger / Git tabs. */
 			if (click != 0)
 			{
+				if (HitGitBtn(mx, my) != 0)
+				{
+					ehs::FindBar::Blur()
+					ehs::WatchBar::Blur()
+					ehs::WatchSizeBar::Blur()
+					ehs::Git::BlurMsg()
+					RunGitBtn(HitGitBtn(mx, my))
+					ehs::Window::MarkDirty()
+					Return
+				}
+				if (HitGitMsg(mx, my) != 0)
+				{
+					ehs::FindBar::Blur()
+					ehs::WatchBar::Blur()
+					ehs::WatchSizeBar::Blur()
+					ehs::Git::FocusMsg()
+					ehs::Window::MarkDirty()
+					Return
+				}
+				UInt_64 gitFile = HitGitFiles(mx, my)
+				if (gitFile != DD_NONE)
+				{
+					ehs::Git::BlurMsg()
+					ehs::Git::Select(gitFile)
+					g_git_dscroll = 0
+					ehs::Window::MarkDirty()
+					Return
+				}
 				if (HitConClear(mx, my) != 0)
 				{
 					if (g_bot_tab == 1)
-						Build.ClearBuild()
+						ehs::Build::ClearBuild()
 					else
-						Build.ClearConsole()
-					Window.MarkDirty()
+						ehs::Build::ClearConsole()
+					ConClearSel()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				UInt_64 botClose = HitBotTabClose(mx, my)
@@ -9775,9 +11122,11 @@ Namespace ehs
 						CloseConsolePanel()
 					elif (botClose == 1)
 						CloseBuildPanel()
-					else
+					elif (botClose == 2)
 						CloseDebugPanel()
-					Window.MarkDirty()
+					else
+						CloseGitPanel()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				UInt_64 botTab = HitBotTab(mx, my)
@@ -9786,9 +11135,19 @@ Namespace ehs
 					if (g_bot_tab != botTab)
 					{
 						g_bot_tab = botTab
+						if (botTab == 3)
+						{
+							if (g_console_h < 280)
+								SetConsoleH(280)
+							EnsureGitReady()
+						}
+						else
+							ehs::Git::BlurMsg()
 						PersistProjectSession()
 					}
-					Window.MarkDirty()
+					elif (botTab == 3)
+						EnsureGitReady()
+					ehs::Window::MarkDirty()
 					Return
 				}
 			}
@@ -9809,14 +11168,14 @@ Namespace ehs
 					else
 						g_watch_vscroll = 0
 					ClampWatchScroll()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (my >= thy + thh)
 				{
 					g_watch_vscroll = g_watch_vscroll + g_watch_view_rows
 					ClampWatchScroll()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				g_watch_sb_grab = my - thy
@@ -9827,7 +11186,7 @@ Namespace ehs
 				g_sb_drag = 0
 				g_sb_drag_mx = mx
 				g_sb_drag_my = my
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
 			}
 			if (wSb == 2)
@@ -9844,14 +11203,14 @@ Namespace ehs
 					else
 						g_watch_hscroll = 0
 					ClampWatchScroll()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (mx >= thx + thw)
 				{
 					g_watch_hscroll = g_watch_hscroll + g_watch_view_w
 					ClampWatchScroll()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				g_watch_sb_grab = mx - thx
@@ -9862,7 +11221,7 @@ Namespace ehs
 				g_sb_drag = 0
 				g_sb_drag_mx = mx
 				g_sb_drag_my = my
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
 			}
 			UInt_64 sSb = HitStackScrollbar(mx, my)
@@ -9880,14 +11239,14 @@ Namespace ehs
 					else
 						g_stack_vscroll = 0
 					ClampStackScroll()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (my >= thy + thh)
 				{
 					g_stack_vscroll = g_stack_vscroll + g_stack_view_rows
 					ClampStackScroll()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				g_stack_sb_grab = my - thy
@@ -9898,7 +11257,7 @@ Namespace ehs
 				g_sb_drag = 0
 				g_sb_drag_mx = mx
 				g_sb_drag_my = my
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
 			}
 			if (sSb == 2)
@@ -9915,14 +11274,14 @@ Namespace ehs
 					else
 						g_stack_hscroll = 0
 					ClampStackScroll()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (mx >= thx + thw)
 				{
 					g_stack_hscroll = g_stack_hscroll + g_stack_view_w
 					ClampStackScroll()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				g_stack_sb_grab = mx - thx
@@ -9933,7 +11292,7 @@ Namespace ehs
 				g_sb_drag = 0
 				g_sb_drag_mx = mx
 				g_sb_drag_my = my
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
 			}
 			UInt_64 bSb = HitBpScrollbar(mx, my)
@@ -9951,14 +11310,14 @@ Namespace ehs
 					else
 						g_bp_vscroll = 0
 					ClampBpScroll()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (my >= thy + thh)
 				{
 					g_bp_vscroll = g_bp_vscroll + g_bp_view_rows
 					ClampBpScroll()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				g_bp_sb_grab = my - thy
@@ -9969,7 +11328,7 @@ Namespace ehs
 				g_sb_drag = 0
 				g_sb_drag_mx = mx
 				g_sb_drag_my = my
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
 			}
 			if (bSb == 2)
@@ -9986,14 +11345,14 @@ Namespace ehs
 					else
 						g_bp_hscroll = 0
 					ClampBpScroll()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (mx >= thx + thw)
 				{
 					g_bp_hscroll = g_bp_hscroll + g_bp_view_w
 					ClampBpScroll()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				g_bp_sb_grab = mx - thx
@@ -10004,7 +11363,7 @@ Namespace ehs
 				g_sb_drag = 0
 				g_sb_drag_mx = mx
 				g_sb_drag_my = my
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
 			}
 			UInt_64 cSb = HitConScrollbar(mx, my)
@@ -10023,7 +11382,7 @@ Namespace ehs
 						g_con_vscroll = 0
 					ClampConScroll()
 					ConUpdateFollow()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (my >= thy + thh)
@@ -10031,7 +11390,7 @@ Namespace ehs
 					g_con_vscroll = g_con_vscroll + g_con_view_rows
 					ClampConScroll()
 					ConUpdateFollow()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				g_con_sb_grab = my - thy
@@ -10042,7 +11401,7 @@ Namespace ehs
 				g_sb_drag = 0
 				g_sb_drag_mx = mx
 				g_sb_drag_my = my
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
 			}
 			if (cSb == 2)
@@ -10059,14 +11418,14 @@ Namespace ehs
 					else
 						g_con_hscroll = 0
 					ClampConScroll()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (mx >= thx + thw)
 				{
 					g_con_hscroll = g_con_hscroll + g_con_view_w
 					ClampConScroll()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				g_con_sb_grab = mx - thx
@@ -10077,26 +11436,35 @@ Namespace ehs
 				g_sb_drag = 0
 				g_sb_drag_mx = mx
 				g_sb_drag_my = my
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
+			}
+
+			if (g_bot_tab <= 1)
+			{
+				if (HitConList(mx, my) != 0)
+				{
+					ConBeginSel(mx, my, dbl)
+					Return
+				}
 			}
 
 			/* Watch type picker before debug-row hits (dropdown may overlap the list). */
 			UInt_64 wtyItem = HitWatchTypeDdItem(mx, my)
 			if (wtyItem != DD_NONE)
 			{
-				UInt_64 tyId = Debugger.WatchDdTyAt(g_watch_ty_wi, wtyItem)
-				Debugger.WatchSetType(g_watch_ty_wi, tyId)
+				UInt_64 tyId = ehs::Debugger::WatchViewDdTyAt(g_watch_ty_wi, wtyItem)
+				ehs::Debugger::WatchViewSetType(g_watch_ty_wi, tyId)
 				g_watch_ty_dd = 0
 				g_dd_hot = DD_NONE
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
 			}
 			if (g_watch_ty_dd != 0)
 			{
 				g_watch_ty_dd = 0
 				g_dd_hot = DD_NONE
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
 			}
 
@@ -10110,41 +11478,51 @@ Namespace ehs
 						g_watch_regs = 0
 					else
 						g_watch_regs = 1
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (dbgBtn == 500)
 				{
-					FindBar.Blur()
-					WatchSizeBar.Blur()
-					if (WatchBar.Len() != 0)
+					ehs::FindBar::Blur()
+					ehs::WatchSizeBar::Blur()
+					if (ehs::WatchBar::Len() != 0)
 					{
-						if (Debugger.WatchAddByName(WatchBar.Text()) == 0)
-							WatchBar.Clear()
+						if (ehs::Debugger::WatchAddByName(ehs::WatchBar::Text()) == 0)
+							ehs::WatchBar::Clear()
 					}
-					WatchBar.Focus()
-					Window.MarkDirty()
+					ehs::WatchBar::Focus()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (dbgBtn == 501)
 				{
-					FindBar.Blur()
-					WatchSizeBar.Blur()
-					WatchBar.Focus()
+					ehs::FindBar::Blur()
+					ehs::WatchSizeBar::Blur()
+					ehs::WatchBar::Focus()
 					UInt_64 wpos = FieldPosAt(3, mx)
-					if (Xkb.ShiftDown() != 0)
-						WatchBar.ExtendTo(wpos)
+					if (ehs::Xkb::ShiftDown() != 0)
+						ehs::WatchBar::ExtendTo(wpos)
 					else
-						WatchBar.SetCursor(wpos)
+						ehs::WatchBar::SetCursor(wpos)
 					g_field_drag = 3
 					g_ed_sel_drag = 0
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (dbgBtn >= 300)
 				{
-					UInt_64 wi = dbgBtn - 300
-					/* Type column opens the display-type picker. */
+					UInt_64 row = dbgBtn - 300
+					UInt_64 wi = ehs::Debugger::WatchViewLocal(row)
+					if (ehs::Debugger::WatchViewCanExpand(row) != 0)
+					{
+						if (HitWatchNameCol(mx, my) != DD_NONE)
+						{
+							ehs::Debugger::WatchViewToggle(row)
+							ehs::Window::MarkDirty()
+							Return
+						}
+					}
+					/* Type column opens the display-type picker, including members. */
 					UInt_64 tyHit = HitWatchTypeCol(mx, my)
 					if (tyHit != DD_NONE)
 					{
@@ -10160,71 +11538,76 @@ Namespace ehs
 							if (g_dbg_hit < 500)
 								g_dbg_hit = 0
 						}
-						Window.MarkDirty()
+						ehs::Window::MarkDirty()
+						Return
+					}
+					if (ehs::Debugger::WatchViewDepth(row) != 0)
+					{
+						ehs::Window::MarkDirty()
 						Return
 					}
 					UInt_64 szHit = HitWatchSizeCol(mx, my)
 					if (szHit != DD_NONE)
 					{
-						FindBar.Blur()
-						WatchBar.Blur()
-						WatchSizeBar.SetText(Debugger.WatchSizeText(wi))
-						WatchSizeBar.Focus(wi)
+						ehs::FindBar::Blur()
+						ehs::WatchBar::Blur()
+						ehs::WatchSizeBar::SetText(ehs::Debugger::WatchSizeText(wi))
+						ehs::WatchSizeBar::Focus(wi)
 						UInt_64 spos = 0
 						UInt_64 sizeOrigin = g_watch_list_x0 + WatchSizeColX()
 						UInt_64 contentX = mx + g_watch_hscroll
 						if (contentX > sizeOrigin + 2 + CHAR_W)
 							spos = (contentX - (sizeOrigin + 2 + CHAR_W)) / CHAR_W
-						WatchSizeBar.SetCursor(spos)
-						Window.MarkDirty()
+						ehs::WatchSizeBar::SetCursor(spos)
+						ehs::Window::MarkDirty()
 						Return
 					}
 					/* Click near trailing x removes a manually added watch. */
 					UInt_64 nearX = 0
 					if (mx + 3 * CHAR_W >= g_dbg_watch_x0 + g_dbg_watch_w)
 						nearX = 1
-					if (Debugger.LocalIsManual(wi) != 0)
+					if (ehs::Debugger::LocalIsManual(wi) != 0)
 					{
 						if (nearX != 0)
 						{
-							Debugger.WatchRemove(wi)
-							Window.MarkDirty()
+							ehs::Debugger::WatchRemove(wi)
+							ehs::Window::MarkDirty()
 							Return
 						}
 					}
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (dbgBtn >= 200)
 				{
-					Debugger.SelectFrame(dbgBtn - 200)
-					Window.MarkDirty()
+					ehs::Debugger::SelectFrame(dbgBtn - 200)
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (dbgBtn >= 100)
 				{
 					/* Single-click: hover only; navigation is double-click. */
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				elif (dbgBtn == 1)
 				{
-					if (Debugger.Cont() == 0)
+					if (ehs::Debugger::Cont() == 0)
 						WaitDebuggerStop()
 				}
 				elif (dbgBtn == 2)
-					Debugger.StepInto()
+					ehs::Debugger::StepInto()
 				elif (dbgBtn == 3)
-					Debugger.StepOver()
+					ehs::Debugger::StepOver()
 				elif (dbgBtn == 4)
-					Debugger.Pause()
+					ehs::Debugger::Pause()
 				elif (dbgBtn == 6)
 				{
-					Debugger.ClearAllBreakpoints()
+					ehs::Debugger::ClearAllBreakpoints()
 					PersistProjectSession()
 				}
 				SyncDebugLocation()
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
 			}
 
@@ -10233,9 +11616,9 @@ Namespace ehs
 			if (tbItem != DD_NONE)
 			{
 				if (g_tb_dd == 1)
-					Build.SetArchAt(tbItem)
+					ehs::Build::SetArchAt(tbItem)
 				elif (g_tb_dd == 2)
-					Build.SetTargetAt(tbItem)
+					ehs::Build::SetTargetAt(tbItem)
 				elif (g_tb_dd == 3)
 				{
 					/* Launch mode only — primary button launches. */
@@ -10244,18 +11627,18 @@ Namespace ehs
 					g_tb_dd = 0
 					g_dd_hot = DD_NONE
 					g_status_kind = 0
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 				elif (g_tb_dd == 4)
 				{
-					Build.SetModeAt(tbItem)
+					ehs::Build::SetModeAt(tbItem)
 					PersistProjectSession()
 				}
 				g_tb_dd = 0
 				g_dd_hot = DD_NONE
 				g_status_kind = 0
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
 			}
 			UInt_64 menuItem = HitMenuItem(mx, my)
@@ -10291,7 +11674,7 @@ Namespace ehs
 				g_menu = 0
 				g_status_kind = 1
 				DoCompile()
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
 			}
 			if (hit == 7)
@@ -10299,7 +11682,7 @@ Namespace ehs
 				g_tb_dd = 0
 				g_menu = 0
 				DoLaunch()
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
 			}
 			if (hit == 8)
@@ -10329,17 +11712,17 @@ Namespace ehs
 
 			if (hit == 1)
 			{
-				Window.Minimize()
+				ehs::Window::Minimize()
 				Return
 			}
 			if (hit == 2)
 			{
-				Window.ToggleMaximize()
+				ehs::Window::ToggleMaximize()
 				Return
 			}
 			if (hit == 3)
 			{
-				Window.RequestClose()
+				ehs::Window::RequestClose()
 				Return
 			}
 
@@ -10351,8 +11734,8 @@ Namespace ehs
 				g_con_drag_h = ConsoleH()
 				g_sb_drag = 0
 				g_ex_drag = 0
-				Window.SetCursorKind(11)
-				Window.MarkDirty()
+				ehs::Window::SetCursorKind(11)
+				ehs::Window::MarkDirty()
 				Return
 			}
 
@@ -10367,14 +11750,14 @@ Namespace ehs
 				UInt_64 thy, thh = SbVertThumb(trackY0, trackH)
 				if (my < thy)
 				{
-					Buffer.ScrollBy(0, Buffer.ViewLines())
-					Window.MarkDirty()
+					ehs::Buffer::ScrollBy(0, ehs::Buffer::ViewLines())
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (my >= thy + thh)
 				{
-					Buffer.ScrollBy(Buffer.ViewLines(), 0)
-					Window.MarkDirty()
+					ehs::Buffer::ScrollBy(ehs::Buffer::ViewLines(), 0)
+					ehs::Window::MarkDirty()
 					Return
 				}
 				g_sb_grab = my - thy
@@ -10382,7 +11765,7 @@ Namespace ehs
 				g_sb_drag = 1
 				g_sb_drag_mx = mx
 				g_sb_drag_my = my
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
 			}
 			if (sbHit == 2)
@@ -10394,14 +11777,14 @@ Namespace ehs
 				UInt_64 thx, thw = SbHorizThumb(trackX0, trackW)
 				if (mx < thx)
 				{
-					Buffer.ScrollHBy(0, Buffer.ViewCols())
-					Window.MarkDirty()
+					ehs::Buffer::ScrollHBy(0, ehs::Buffer::ViewCols())
+					ehs::Window::MarkDirty()
 					Return
 				}
 				if (mx >= thx + thw)
 				{
-					Buffer.ScrollHBy(Buffer.ViewCols(), 0)
-					Window.MarkDirty()
+					ehs::Buffer::ScrollHBy(ehs::Buffer::ViewCols(), 0)
+					ehs::Window::MarkDirty()
 					Return
 				}
 				g_sb_grab = mx - thx
@@ -10409,7 +11792,7 @@ Namespace ehs
 				g_sb_drag = 2
 				g_sb_drag_mx = mx
 				g_sb_drag_my = my
-				Window.MarkDirty()
+				ehs::Window::MarkDirty()
 				Return
 			}
 
@@ -10417,7 +11800,7 @@ Namespace ehs
 			UInt_64 edge = HitResizeEdge(mx, my)
 			if (edge != 0)
 			{
-				Window.RequestResize(edge)
+				ehs::Window::RequestResize(edge)
 				Return
 			}
 
@@ -10427,7 +11810,7 @@ Namespace ehs
 			{
 				if (mx < chromeX)
 				{
-					Window.RequestMove()
+					ehs::Window::RequestMove()
 					Return
 				}
 			}
@@ -10467,13 +11850,13 @@ Namespace ehs
 			UInt_64 bpLine = HitBpLine(mx, my)
 			if (bpLine != 0)
 			{
-				Char_8 *bpPath = Buffer.Path()
+				Char_8 *bpPath = ehs::Buffer::Path()
 				if (bpPath[0] != 0)
 				{
-					Breakpoints.Toggle(bpPath, bpLine)
-					Debugger.SyncBreakpoints()
+					ehs::Breakpoints::Toggle(bpPath, bpLine)
+					ehs::Debugger::SyncBreakpoints()
 					PersistProjectSession()
-					Window.MarkDirty()
+					ehs::Window::MarkDirty()
 					Return
 				}
 			}
@@ -10489,16 +11872,27 @@ Namespace ehs
 						{
 							if (my < g_ed_text_b)
 							{
-								FindBar.Blur()
-								WatchBar.Blur()
-								WatchSizeBar.Blur()
+								ehs::FindBar::Blur()
+								ehs::WatchBar::Blur()
+								ehs::WatchSizeBar::Blur()
+								ehs::Git::BlurMsg()
+								ConBlur()
 								UInt_64 pos = EditorPosAt(mx, my)
-								if (Xkb.ShiftDown() != 0)
-									Buffer.ExtendTo(pos)
+								if (dbl != 0)
+								{
+									pos = EditorCharAt(mx, my)
+									ehs::Buffer::SelectBlob(pos)
+									g_ed_sel_drag = 0
+								}
 								else
-									Buffer.SetCursor(pos)
-								g_ed_sel_drag = 1
-								Window.MarkDirty()
+								{
+									if (ehs::Xkb::ShiftDown() != 0)
+										ehs::Buffer::ExtendTo(pos)
+									else
+										ehs::Buffer::SetCursor(pos)
+									g_ed_sel_drag = 1
+								}
+								ehs::Window::MarkDirty()
 								Return
 							}
 						}
@@ -10506,9 +11900,11 @@ Namespace ehs
 				}
 			}
 
-			FindBar.Blur()
-			WatchBar.Blur()
-			WatchSizeBar.Blur()
+			ehs::FindBar::Blur()
+			ehs::WatchBar::Blur()
+			ehs::WatchSizeBar::Blur()
+			ehs::Git::BlurMsg()
+			ConBlur()
 			Return
 		}
 
@@ -10539,9 +11935,9 @@ Namespace ehs
 			UInt_64 ready = g_ui_ready
 			if (ready == 0)
 				Return
-			UInt_64 h = Window.Height()
+			UInt_64 h = ehs::Window::Height()
 			UInt_64 colBg = COL_BG
-			Draw.Clear(colBg)
+			ehs::Draw::Clear(colBg)
 
 			UInt_64 menuH = MENU_H
 			UInt_64 tabH = TAB_H

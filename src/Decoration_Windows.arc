@@ -1,4 +1,4 @@
-/* Windows uses the native caption; Studio chrome still asks these helpers. */
+/* Windows uses client-side Studio chrome; the native caption is off. */
 Namespace ehs
 {
 	Namespace Decoration
@@ -10,7 +10,7 @@ Namespace ehs
 
 		UInt_64 ServerSide()
 		{
-			Return 1
+			Return 0
 		}
 
 		UInt_64 HasManager()

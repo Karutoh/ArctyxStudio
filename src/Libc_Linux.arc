@@ -130,5 +130,72 @@ Namespace ehs
 		{
 			Return dlsym(handle, name)
 		}
+
+		UInt_64 OpenFile(Char_8 *path, UInt_64 flags, UInt_64 mode)
+		{
+			Return open(path, flags, mode)
+		}
+
+		UInt_64 ClockGettime(UInt_64 clk, UInt_64 tp)
+		{
+			Return clock_gettime(clk, tp)
+		}
+
+		UInt_64 ReadDir(UInt_64 dir)
+		{
+			Return readdir(dir)
+		}
+
+		UInt_64 OpenDir(Char_8 *path)
+		{
+			Return opendir(path)
+		}
+
+		Void CloseDir(UInt_64 dir)
+		{
+			closedir(dir)
+			Return
+		}
 	}
+}
+
+UInt_64 GetEnv(Char_8 *name, Char_8 *buf, UInt_64 cap)
+{
+	if (buf == 0)
+		Return 0
+	if (cap == 0)
+		Return 0
+	buf[0] = 0
+	Char_8 *v = getenv(name)
+	if (v == 0)
+		Return 0
+	UInt_64 i = 0
+	While (i + 1 < cap)
+	{
+		UInt_64 ch = v[i]
+		ch = ch & 255
+		buf[i] = ch
+		if (ch == 0)
+			Return 1
+		++i
+	}
+	buf[cap - 1] = 0
+	Return 1
+}
+
+UInt_64 ExePath(Char_8 *buf, UInt_64 cap)
+{
+	if (buf == 0)
+		Return 0
+	if (cap < 2)
+		Return 0
+	buf[0] = 0
+	Char_8 proc[] = "/proc/self/exe"
+	UInt_64 n = readlink(proc, buf, cap - 1)
+	if (n == 0)
+		Return 0
+	if (n >= cap)
+		Return 0
+	buf[n] = 0
+	Return 1
 }

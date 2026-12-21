@@ -3,7 +3,7 @@
 #include "Dwarf.arc"
 #include "Breakpoints.arc"
 #include "Build.arc"
-#include "../../Arctyx/std/Debug.arc"
+#include "Debug.arc"
 
 Extern "/usr/lib/libSystem.B.dylib" UInt_32 mach_task_self()
 Extern "/usr/lib/libSystem.B.dylib" UInt_32 task_for_pid(UInt_32 task, UInt_32 pid, UInt_64 *outTask)
@@ -112,13 +112,13 @@ Namespace ehs
 
 		UInt_64 Peek64(UInt_64 addr)
 		{
-			UInt_64 buf = Libc.Malloc(8)
+			UInt_64 buf = ehs::Libc::Malloc(8)
 			if (buf == 0)
 				Return 0
-			Debug.ReadMemory(g_pid, buf, addr, 8)
+			ehs::Debug::ReadMemory(g_pid, buf, addr, 8)
 			UInt_64 *p = (UInt_64 *)buf
 			UInt_64 v = p[0]
-			Libc.Free(buf)
+			ehs::Libc::Free(buf)
 			Return v
 		}
 
@@ -130,7 +130,7 @@ Namespace ehs
 			UInt_64 fp = fopen(g_exe, mode)
 			if (fp == 0)
 				Return
-			UInt_64 hdr = Libc.Malloc(32)
+			UInt_64 hdr = ehs::Libc::Malloc(32)
 			if (hdr == 0)
 			{
 				fclose(fp)
@@ -140,21 +140,21 @@ Namespace ehs
 			fclose(fp)
 			if (n < 32)
 			{
-				Libc.Free(hdr)
+				ehs::Libc::Free(hdr)
 				Return
 			}
 			UInt_32 *w = (UInt_32 *)hdr
 			UInt_64 magic = w[0]
 			UInt_64 ncmds = w[4]
 			UInt_64 sizeofcmds = w[5]
-			Libc.Free(hdr)
+			ehs::Libc::Free(hdr)
 			if (magic != 4277009103)
 				Return
 			fp = fopen(g_exe, mode)
 			if (fp == 0)
 				Return
 			UInt_64 need = 32 + sizeofcmds
-			UInt_64 buf = Libc.Malloc(need)
+			UInt_64 buf = ehs::Libc::Malloc(need)
 			if (buf == 0)
 			{
 				fclose(fp)
@@ -164,7 +164,7 @@ Namespace ehs
 			fclose(fp)
 			if (n < need)
 			{
-				Libc.Free(buf)
+				ehs::Libc::Free(buf)
 				Return
 			}
 			UInt_8 *b = (UInt_8 *)buf
@@ -215,7 +215,7 @@ Namespace ehs
 				off = off + cmdsize
 				++c
 			}
-			Libc.Free(buf)
+			ehs::Libc::Free(buf)
 			Return
 		}
 
@@ -225,28 +225,28 @@ Namespace ehs
 			g_load = 0
 			if (g_pref == 0)
 				Return
-			UInt_64 taskOut = Libc.Malloc(8)
+			UInt_64 taskOut = ehs::Libc::Malloc(8)
 			if (taskOut == 0)
 				Return
 			UInt_32 *tp = (UInt_32 *)taskOut
 			tp[0] = 0
 			UInt_32 kr = task_for_pid(mach_task_self(), g_pid, taskOut)
 			UInt_32 task = tp[0]
-			Libc.Free(taskOut)
+			ehs::Libc::Free(taskOut)
 			if (kr != 0)
 				Return
-			UInt_64 info = Libc.Malloc(24)
-			UInt_64 count = Libc.Malloc(8)
+			UInt_64 info = ehs::Libc::Malloc(24)
+			UInt_64 count = ehs::Libc::Malloc(8)
 			if (info == 0)
 				Return
-			Libc.Memset(info, 0, 24)
+			ehs::Libc::Memset(info, 0, 24)
 			UInt_32 *cp = (UInt_32 *)count
 			cp[0] = 5
 			kr = task_info(task, 17, info, count)
 			UInt_64 *ip = (UInt_64 *)info
 			UInt_64 infos = ip[0]
-			Libc.Free(info)
-			Libc.Free(count)
+			ehs::Libc::Free(info)
+			ehs::Libc::Free(count)
 			if (kr != 0)
 				Return
 			if (infos == 0)
@@ -276,7 +276,7 @@ Namespace ehs
 
 		UInt_64 ReadRip()
 		{
-			UInt_64 taskOut = Libc.Malloc(8)
+			UInt_64 taskOut = ehs::Libc::Malloc(8)
 			if (taskOut == 0)
 				Return 0
 			UInt_32 *tp = (UInt_32 *)taskOut
@@ -286,11 +286,11 @@ Namespace ehs
 			UInt_32 task = tp[0]
 			if (kr != 0)
 			{
-				Libc.Free(taskOut)
+				ehs::Libc::Free(taskOut)
 				Return 0
 			}
-			UInt_64 listOut = Libc.Malloc(8)
-			UInt_64 countOut = Libc.Malloc(8)
+			UInt_64 listOut = ehs::Libc::Malloc(8)
+			UInt_64 countOut = ehs::Libc::Malloc(8)
 			if (listOut == 0)
 				Return 0
 			UInt_32 *cp = (UInt_32 *)countOut
@@ -299,24 +299,24 @@ Namespace ehs
 			UInt_64 *lp = (UInt_64 *)listOut
 			UInt_64 list = lp[0]
 			UInt_64 nthr = cp[0]
-			Libc.Free(taskOut)
+			ehs::Libc::Free(taskOut)
 			if (kr != 0)
 				Return 0
 			if (nthr == 0)
 				Return 0
 			UInt_32 *threads = (UInt_32 *)list
 			UInt_32 thr = threads[0]
-			UInt_64 state = Libc.Malloc(336)
+			UInt_64 state = ehs::Libc::Malloc(336)
 			if (state == 0)
 				Return 0
-			Libc.Memset(state, 0, 336)
+			ehs::Libc::Memset(state, 0, 336)
 			cp[0] = 42
 			kr = thread_get_state(thr, 4, state, countOut)
 			UInt_64 *regs = (UInt_64 *)state
 			UInt_64 rip = regs[16]
-			Libc.Free(state)
-			Libc.Free(listOut)
-			Libc.Free(countOut)
+			ehs::Libc::Free(state)
+			ehs::Libc::Free(listOut)
+			ehs::Libc::Free(countOut)
 			if (kr != 0)
 				Return 0
 			Return rip
@@ -337,7 +337,7 @@ Namespace ehs
 			UInt_64 ip = g_rip
 			if (ip >= g_bias)
 				ip = ip - g_bias
-			UInt_64 rc, line = Dwarf.Lookup(ip, g_loc_file, 256)
+			UInt_64 rc, line = ehs::Dwarf::Lookup(ip, g_loc_file, 256)
 			if (rc == 0)
 			{
 				g_loc_line = line
@@ -353,7 +353,7 @@ Namespace ehs
 
 		UInt_64 DwarfOk()
 		{
-			Return Dwarf.Loaded()
+			Return ehs::Dwarf::Loaded()
 		}
 
 		UInt_64 Bias()
@@ -445,6 +445,51 @@ Namespace ehs
 			Return g_empty
 		}
 
+		UInt_64 WatchViewCount()
+		{
+			Return LocalCount()
+		}
+
+		UInt_64 WatchViewLocal(UInt_64 row)
+		{
+			Return row
+		}
+
+		UInt_64 WatchViewDepth(UInt_64 row)
+		{
+			Return 0
+		}
+
+		UInt_64 WatchViewCanExpand(UInt_64 row)
+		{
+			Return 0
+		}
+
+		UInt_64 WatchViewExpanded(UInt_64 row)
+		{
+			Return 0
+		}
+
+		Char_8 *WatchViewName(UInt_64 row)
+		{
+			Return WatchDisplayName(row)
+		}
+
+		Char_8 *WatchViewType(UInt_64 row)
+		{
+			Return LocalType(row)
+		}
+
+		Char_8 *WatchViewValue(UInt_64 row)
+		{
+			Return LocalValue(row)
+		}
+
+		Void WatchViewToggle(UInt_64 row)
+		{
+			Return
+		}
+
 		UInt_64 LocalCanHeapSize(UInt_64 i)
 		{
 			Return 0
@@ -485,6 +530,26 @@ Namespace ehs
 			Return 1
 		}
 
+		UInt_64 WatchViewDdCount(UInt_64 viewRow)
+		{
+			Return WatchDdCount(WatchViewLocal(viewRow))
+		}
+
+		UInt_64 WatchViewDdTyAt(UInt_64 viewRow, UInt_64 row)
+		{
+			Return WatchDdTyAt(WatchViewLocal(viewRow), row)
+		}
+
+		Char_8 *WatchViewDdLabel(UInt_64 ty, UInt_64 viewRow)
+		{
+			Return WatchDdLabel(ty, WatchViewLocal(viewRow))
+		}
+
+		UInt_64 WatchViewSetType(UInt_64 viewRow, UInt_64 ty)
+		{
+			Return WatchSetType(WatchViewLocal(viewRow), ty)
+		}
+
 		UInt_64 WatchAddByName(Char_8 *name)
 		{
 			Return 1
@@ -512,7 +577,7 @@ Namespace ehs
 
 		Void ClearAllBreakpoints()
 		{
-			Breakpoints.ClearAll()
+			ehs::Breakpoints::ClearAll()
 			Return
 		}
 
@@ -554,7 +619,7 @@ Namespace ehs
 				Return 0
 			if (g_pid == 0)
 				Return 0
-			UInt_64 stbuf = Libc.Malloc(8)
+			UInt_64 stbuf = ehs::Libc::Malloc(8)
 			if (stbuf == 0)
 				Return 0
 			UInt_64 *st = (UInt_64 *)stbuf
@@ -563,7 +628,7 @@ Namespace ehs
 			UInt_64 r = waitpid(g_pid, stbuf, 3)
 			UInt_32 *sw = (UInt_32 *)stbuf
 			UInt_64 status = sw[0]
-			Libc.Free(stbuf)
+			ehs::Libc::Free(stbuf)
 			if (r == 0)
 				Return 0
 			if (r > 9223372036854775807)
@@ -575,7 +640,7 @@ Namespace ehs
 				UInt_64 rip = ReadRip()
 				if (InImage(rip) == 0)
 				{
-					Debug.Cont(g_pid, 0)
+					ehs::Debug::Cont(g_pid, 0)
 					Return 0
 				}
 				g_state = ST_STOPPED
@@ -588,7 +653,7 @@ Namespace ehs
 			g_state = ST_IDLE
 			g_have_regs = 0
 			g_loc_ok = 0
-			Build.FinishIoCapture(0)
+			ehs::Build::FinishIoCapture(0)
 			Char_8 m[] = "Process ended"
 			SetMsg(m)
 			Return 1
@@ -611,7 +676,7 @@ Namespace ehs
 			if (g_pid != 0)
 				Stop()
 			CopyZ(g_exe, exe, 512)
-			Dwarf.Load(g_exe)
+			ehs::Dwarf::Load(g_exe)
 			ReadPreferred()
 			g_bias = 0
 			g_load = 0
@@ -619,14 +684,14 @@ Namespace ehs
 			g_have_regs = 0
 			g_loc_ok = 0
 			g_loc_dirty = 0
-			if (Build.BeginIoCapture(g_exe) != 0)
+			if (ehs::Build::BeginIoCapture(g_exe) != 0)
 			{
 				Char_8 epipe[] = "console pipe failed"
 				SetMsg(epipe)
 				Return 1
 			}
-			UInt_64 wfd = Build.CaptureWriteFd()
-			UInt_64 argv = Libc.Malloc(16)
+			UInt_64 wfd = ehs::Build::CaptureWriteFd()
+			UInt_64 argv = ehs::Libc::Malloc(16)
 			if (argv == 0)
 				Return 1
 			UInt_64 *a = (UInt_64 *)argv
@@ -640,15 +705,15 @@ Namespace ehs
 					dup2(wfd, 1)
 					dup2(wfd, 2)
 				}
-				Debug.Ptrace(0, 0, 0, 0)
+				ehs::Debug::Ptrace(0, 0, 0, 0)
 				execv(g_exe, argv)
 				exit(127)
 			}
-			Libc.Free(argv)
-			Build.CaptureParentDone()
+			ehs::Libc::Free(argv)
+			ehs::Build::CaptureParentDone()
 			if (pid > 9223372036854775807)
 			{
-				Build.AbortIoCapture()
+				ehs::Build::AbortIoCapture()
 				Char_8 fail[] = "Could not start debuggee"
 				SetMsg(fail)
 				Return 1
@@ -657,7 +722,7 @@ Namespace ehs
 			g_state = ST_RUNNING
 			Char_8 started[] = "Debugging"
 			SetMsg(started)
-			UInt_64 stbuf = Libc.Malloc(8)
+			UInt_64 stbuf = ehs::Libc::Malloc(8)
 			if (stbuf != 0)
 			{
 				UInt_64 *st = (UInt_64 *)stbuf
@@ -665,7 +730,7 @@ Namespace ehs
 				waitpid(g_pid, stbuf, 2)
 				UInt_32 *sw = (UInt_32 *)stbuf
 				UInt_64 status = sw[0]
-				Libc.Free(stbuf)
+				ehs::Libc::Free(stbuf)
 				if ((status & 255) == 127)
 				{
 					g_state = ST_STOPPED
@@ -676,14 +741,14 @@ Namespace ehs
 					{
 						if (InImage(rip) != 0)
 							Break
-						Debug.Cont(g_pid, 0)
-						UInt_64 again = Libc.Malloc(8)
+						ehs::Debug::Cont(g_pid, 0)
+						UInt_64 again = ehs::Libc::Malloc(8)
 						if (again == 0)
 							Break
 						UInt_64 *ap = (UInt_64 *)again
 						ap[0] = 0
 						waitpid(g_pid, again, 2)
-						Libc.Free(again)
+						ehs::Libc::Free(again)
 						rip = ReadRip()
 						++hops
 					}
@@ -699,7 +764,7 @@ Namespace ehs
 		{
 			if (g_pid == 0)
 				Return 1
-			Debug.Cont(g_pid, 0)
+			ehs::Debug::Cont(g_pid, 0)
 			g_state = ST_RUNNING
 			g_have_regs = 0
 			Return 0
@@ -710,16 +775,16 @@ Namespace ehs
 			if (g_pid != 0)
 			{
 				kill(g_pid, 9)
-				UInt_64 stbuf = Libc.Malloc(8)
+				UInt_64 stbuf = ehs::Libc::Malloc(8)
 				if (stbuf != 0)
 				{
 					waitpid(g_pid, stbuf, 0)
-					Libc.Free(stbuf)
+					ehs::Libc::Free(stbuf)
 				}
 			}
 			g_pid = 0
 			g_state = ST_IDLE
-			Build.AbortIoCapture()
+			ehs::Build::AbortIoCapture()
 			Char_8 m[] = "Stopped"
 			SetMsg(m)
 			Return 0

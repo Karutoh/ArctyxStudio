@@ -17,7 +17,7 @@ Namespace ehs
 
 		UInt_64 Load()
 		{
-			Return FontData.Load()
+			Return ehs::FontData::Load()
 		}
 
 		Void SetClip(UInt_64 x0, UInt_64 y0, UInt_64 x1, UInt_64 y1)
@@ -49,13 +49,13 @@ Namespace ehs
 
 		UInt_64 GetPixel(UInt_64 x, UInt_64 y)
 		{
-			UInt_64 w = Window.Width()
-			UInt_64 h = Window.Height()
+			UInt_64 w = ehs::Window::Width()
+			UInt_64 h = ehs::Window::Height()
 			if (x >= w)
 				Return 0
 			if (y >= h)
 				Return 0
-			UInt_64 px = Window.Pixels()
+			UInt_64 px = ehs::Window::Pixels()
 			if (px == 0)
 				Return 0
 			UInt_64 pix = y * w
@@ -75,8 +75,8 @@ Namespace ehs
 
 		Void PutPixel(UInt_64 x, UInt_64 y, UInt_64 color)
 		{
-			UInt_64 w = Window.Width()
-			UInt_64 h = Window.Height()
+			UInt_64 w = ehs::Window::Width()
+			UInt_64 h = ehs::Window::Height()
 			if (x >= w)
 				Return
 			if (y >= h)
@@ -92,7 +92,7 @@ Namespace ehs
 				if (y >= g_clip_y1)
 					Return
 			}
-			UInt_64 px = Window.Pixels()
+			UInt_64 px = ehs::Window::Pixels()
 			if (px == 0)
 				Return
 			UInt_64 pix = y * w
@@ -169,9 +169,9 @@ Namespace ehs
 
 		Void Clear(UInt_64 color)
 		{
-			UInt_64 w = Window.Width()
-			UInt_64 h = Window.Height()
-			UInt_64 px = Window.Pixels()
+			UInt_64 w = ehs::Window::Width()
+			UInt_64 h = ehs::Window::Height()
+			UInt_64 px = ehs::Window::Pixels()
 			if (px == 0)
 				Return
 			UInt_64 c = color & 4294967295
@@ -189,8 +189,8 @@ Namespace ehs
 
 		Void FillRect(UInt_64 x, UInt_64 y, UInt_64 rw, UInt_64 rh, UInt_64 color)
 		{
-			UInt_64 winW = Window.Width()
-			UInt_64 winH = Window.Height()
+			UInt_64 winW = ehs::Window::Width()
+			UInt_64 winH = ehs::Window::Height()
 			if (rw == 0 || rh == 0)
 				Return
 			if (x >= winW)
@@ -203,7 +203,7 @@ Namespace ehs
 				x1 = winW
 			if (y1 > winH)
 				y1 = winH
-			UInt_64 px = Window.Pixels()
+			UInt_64 px = ehs::Window::Pixels()
 			if (px == 0)
 				Return
 			UInt_64 c = color & 4294967295
@@ -260,15 +260,15 @@ Namespace ehs
 		Void DrawGlyph(UInt_64 x, UInt_64 y, UInt_64 ch)
 		{
 			UInt_64 color = GetBrush()
-			UInt_64 ready = FontData.IsReady()
+			UInt_64 ready = ehs::FontData::IsReady()
 			if (ready == 0)
 				Return
-			UInt_64 gp = FontData.GlyphPtr(ch)
+			UInt_64 gp = ehs::FontData::GlyphPtr(ch)
 			if (gp == 0)
 				Return
 			Char_8 *glyph = (Char_8 *)gp
-			UInt_64 cw = FontData.CELL_W
-			UInt_64 chh = FontData.CELL_H
+			UInt_64 cw = ehs::FontData::CELL_W
+			UInt_64 chh = ehs::FontData::CELL_H
 			For (UInt_64 row = 0; row < chh; ++row)
 			{
 				UInt_64 rowOff = row * cw
@@ -305,15 +305,15 @@ Namespace ehs
 		Void DrawGlyphCols(UInt_64 x, UInt_64 y, UInt_64 ch, UInt_64 col0)
 		{
 			UInt_64 color = GetBrush()
-			UInt_64 ready = FontData.IsReady()
+			UInt_64 ready = ehs::FontData::IsReady()
 			if (ready == 0)
 				Return
-			UInt_64 gp = FontData.GlyphPtr(ch)
+			UInt_64 gp = ehs::FontData::GlyphPtr(ch)
 			if (gp == 0)
 				Return
 			Char_8 *glyph = (Char_8 *)gp
-			UInt_64 cw = FontData.CELL_W
-			UInt_64 chh = FontData.CELL_H
+			UInt_64 cw = ehs::FontData::CELL_W
+			UInt_64 chh = ehs::FontData::CELL_H
 			if (col0 >= cw)
 				Return
 			For (UInt_64 row = 0; row < chh; ++row)

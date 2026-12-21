@@ -97,14 +97,17 @@ jobs:
           if [[ -f Arctyx/ArctyxTools ]]; then
             chmod +x Arctyx/ArctyxTools
           fi
-          ls -la Arctyx
+          mkdir -p CLionProjects
+          rm -rf CLionProjects/Arctyx
+          cp -a Arctyx CLionProjects/Arctyx
+          ls -la Arctyx CLionProjects/Arctyx
 
       - name: Install Linux toolchain
         if: runner.os == 'Linux'
         working-directory: .
         run: |
           sudo apt-get update
-          sudo apt-get install -y gcc libwayland-client0 libwayland-cursor0 libxkbcommon0
+          sudo apt-get install -y libwayland-client0 libwayland-cursor0 libxkbcommon0
 
       - name: Install MSYS2 make
         if: matrix.windows
@@ -116,23 +119,34 @@ jobs:
 
       - name: Build Studio
         if: matrix.windows == false
-        run: make studio ARCTYX_TOOLS="$(cd ../Arctyx && pwd)/ArctyxTools" HEAP="$(cd ../Arctyx && pwd)/std/Heap"
+        run: |
+          set -euo pipefail
+          arctyx="$(cd ../Arctyx && pwd)"
+          heap="$arctyx/std/Heap"
+          if compgen -G "$arctyx/Heap*.arc" > /dev/null; then
+            heap="$arctyx/Heap"
+          fi
+          make studio ARCTYX_TOOLS="$arctyx/ArctyxTools" HEAP="$heap"
 
       - name: Build Studio Windows
         if: matrix.windows
         shell: msys2 {0}
-        run: make studio ARCTYX_TOOLS="$(cd ../Arctyx && pwd)/ArctyxTools.exe" HEAP="$(cd ../Arctyx && pwd)/std/Heap"
+        run: |
+          set -euo pipefail
+          arctyx="$(cd ../Arctyx && pwd)"
+          heap="$arctyx/std/Heap"
+          if compgen -G "$arctyx/Heap*.arc" > /dev/null; then
+            heap="$arctyx/Heap"
+          fi
+          make studio ARCTYX_TOOLS="$arctyx/ArctyxTools.exe" HEAP="$heap"
 
       - name: Smoke test
         if: matrix.windows == false
         run: |
           set -euo pipefail
           if [[ "$(uname -s)" == "Darwin" ]]; then
-            codesign --force --sign - lib/libarctyx_mac.dylib
             codesign --force --sign - ArctyxStudio
-            test -f lib/libarctyx_mac.dylib
           else
-            test -f lib/libarctyx_dwarf.so
             ldd ArctyxStudio
           fi
           file ArctyxStudio

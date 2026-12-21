@@ -1,6 +1,6 @@
 /* Arctyx Studio sample — build & run from the IDE (Build / Run).
-   Requires the Arctyx std tree next to ArctyxStudio (../Arctyx/std). */
-#include "../../Arctyx/std/Console.arc"
+   Requires the Arctyx std tree at CLionProjects/Arctyx/std. */
+#include "../../../CLionProjects/Arctyx/std/Console.arc"
 
 Namespace Hello
 {
@@ -16,23 +16,23 @@ Namespace Hello
 	{
 		Char_8 prefix[] = "Hello, "
 		Char_8 suffix[] = "!"
-		Console.Write(prefix, StrLen(prefix))
+		ehs::Console::Write(prefix, StrLen(prefix))
 		if (name != 0)
 		{
 			if (name[0] != 0)
-				Console.Write(name, StrLen(name))
+				ehs::Console::Write(name, StrLen(name))
 			else
 			{
 				Char_8 anon[] = "Arctyx"
-				Console.Write(anon, StrLen(anon))
+				ehs::Console::Write(anon, StrLen(anon))
 			}
 		}
 		else
 		{
 			Char_8 anon2[] = "Arctyx"
-			Console.Write(anon2, StrLen(anon2))
+			ehs::Console::Write(anon2, StrLen(anon2))
 		}
-		Console.WriteLn(suffix, StrLen(suffix))
+		ehs::Console::WriteLn(suffix, StrLen(suffix))
 		Return
 	}
 
@@ -51,11 +51,11 @@ Namespace Hello
 
 UInt_8 Main(const Char_8 *args)
 {
-	Hello.Greet("world")
+	Hello::Greet("world")
 
-	UInt_64 total = Hello.SumTo(10)
+	UInt_64 total = Hello::SumTo(10)
 	Char_8 tip[] = "1+...+10 = "
-	Console.Write(tip, Hello.StrLen(tip))
+	ehs::Console::Write(tip, Hello::StrLen(tip))
 
 	/* Print a small decimal without a full formatter. */
 	Char_8 digits[8]
@@ -84,9 +84,9 @@ UInt_8 Main(const Char_8 *args)
 		}
 	}
 	digits[p] = 0
-	Console.WriteLn(digits, p)
+	ehs::Console::WriteLn(digits, p)
 
 	Char_8 bye[] = "Edit this file, then Build and Run again."
-	Console.WriteLn(bye, Hello.StrLen(bye))
+	ehs::Console::WriteLn(bye, Hello::StrLen(bye))
 	Return 0
 }

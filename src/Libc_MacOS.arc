@@ -22,7 +22,7 @@ Extern "/usr/lib/libSystem.B.dylib" UInt_64 access(Char_8 *path, UInt_64 mode)
 Extern "/usr/lib/libSystem.B.dylib" UInt_64 unlink(Char_8 *path)
 Extern "/usr/lib/libSystem.B.dylib" UInt_64 getcwd(Char_8 *buf, UInt_64 size)
 Extern "/usr/lib/libSystem.B.dylib" UInt_64 chdir(Char_8 *path)
-Extern "libarctyx_mac.dylib" UInt_64 arctx_posix_open(Char_8 *path, UInt_64 flags, UInt_64 mode)
+Extern "/usr/lib/libSystem.B.dylib" UInt_64 open(Char_8 *path, UInt_64 flags, UInt_64 mode)
 Extern "/usr/lib/libSystem.B.dylib" UInt_64 close(UInt_64 fd)
 Extern "/usr/lib/libSystem.B.dylib" UInt_64 read(UInt_64 fd, UInt_64 buf, UInt_64 n)
 Extern "/usr/lib/libSystem.B.dylib" UInt_64 write(UInt_64 fd, UInt_64 buf, UInt_64 n)
@@ -42,11 +42,12 @@ Extern "/usr/lib/libSystem.B.dylib" Char_8 *dlerror()
 Extern "/usr/lib/libSystem.B.dylib" Void exit(UInt_64 code)
 Extern "/usr/lib/libSystem.B.dylib" UInt_64 system(Char_8 *cmd)
 Extern "/usr/lib/libSystem.B.dylib" UInt_64 chmod(Char_8 *path, UInt_64 mode)
-Extern "/usr/lib/libSystem.B.dylib" UInt_64 opendir(Char_8 *path)
-Extern "libarctyx_mac.dylib" UInt_64 arctx_posix_readdir(UInt_64 dir, UInt_64 linuxEnt)
-Extern "/usr/lib/libSystem.B.dylib" UInt_64 closedir(UInt_64 dir)
-Extern "libarctyx_mac.dylib" UInt_64 arctx_posix_clock(UInt_64 clk, UInt_64 tp)
+Extern "/usr/lib/libSystem.B.dylib" UInt_64 clock_gettime(UInt_64 clk, UInt_64 tp)
+Extern "/usr/lib/libobjc.A.dylib" UInt_64 objc_getClass(Char_8 *name)
+Extern "/usr/lib/libobjc.A.dylib" UInt_64 sel_registerName(Char_8 *name)
+Extern "/usr/lib/libobjc.A.dylib" UInt_64 objc_msgSend(UInt_64 a0, UInt_64 a1, UInt_64 a2, UInt_64 a3, UInt_64 a4, UInt_64 a5, UInt_64 a6, UInt_64 a7)
 Extern "/usr/lib/libSystem.B.dylib" UInt_64 readlink(Char_8 *path, Char_8 *buf, UInt_64 size)
+Extern "/usr/lib/libSystem.B.dylib" UInt_32 _NSGetExecutablePath(Char_8 *buf, UInt_32 *bufsize)
 
 Namespace ehs
 {
@@ -110,24 +111,227 @@ Namespace ehs
 		{
 			Return dlsym(handle, name)
 		}
+
+		UInt_64 OpenFile(Char_8 *path, UInt_64 flags, UInt_64 mode)
+		{
+			/* Studio uses Linux open(2) bits; Darwin uses different CREAT/TRUNC/NONBLOCK values. */
+			UInt_64 df = flags & 3
+			if ((flags & 64) != 0)
+				df = df | 512
+			if ((flags & 512) != 0)
+				df = df | 1024
+			if ((flags & 2048) != 0)
+				df = df | 4
+			if ((flags & 524288) != 0)
+				df = df | 16777216
+			Return open(path, df, mode)
+		}
+
+		UInt_64 ClockGettime(UInt_64 clk, UInt_64 tp)
+		{
+			/* Linux CLOCK_MONOTONIC is 1; Darwin CLOCK_MONOTONIC is 6. */
+			if (clk == 1)
+				clk = 6
+			Return clock_gettime(clk, tp)
+		}
+
+		UInt_64 g_dirent_linux = 0
+		UInt_64 g_dir_ready = 0
+
+		UInt_64 ObjSel(Char_8 *name)
+		{
+			Return sel_registerName(name)
+		}
+
+		UInt_64 ObjCls(Char_8 *name)
+		{
+			Return objc_getClass(name)
+		}
+
+		UInt_64 Obj0(UInt_64 obj, Char_8 *sel)
+		{
+			if (obj == 0)
+				Return 0
+			Return objc_msgSend(obj, ObjSel(sel), 0, 0, 0, 0, 0, 0)
+		}
+
+		UInt_64 Obj1(UInt_64 obj, Char_8 *sel, UInt_64 a)
+		{
+			if (obj == 0)
+				Return 0
+			Return objc_msgSend(obj, ObjSel(sel), a, 0, 0, 0, 0, 0)
+		}
+
+		UInt_64 Obj2(UInt_64 obj, Char_8 *sel, UInt_64 a, UInt_64 b)
+		{
+			if (obj == 0)
+				Return 0
+			Return objc_msgSend(obj, ObjSel(sel), a, b, 0, 0, 0, 0)
+		}
+
+		UInt_64 DirEnsure()
+		{
+			if (g_dir_ready != 0)
+				Return 1
+			Char_8 found[] = "/System/Library/Frameworks/Foundation.framework/Foundation"
+			if (dlopen(found, 2) == 0)
+				Return 0
+			g_dir_ready = 1
+			Return 1
+		}
+
+		UInt_64 NSStr(Char_8 *s)
+		{
+			if (s == 0)
+				Return 0
+			Char_8 cls[] = "NSString"
+			Char_8 sel[] = "stringWithUTF8String:"
+			Return Obj1(ObjCls(cls), sel, s)
+		}
+
+		UInt_64 OpenDir(Char_8 *path)
+		{
+			if (path == 0)
+				Return 0
+			if (DirEnsure() == 0)
+				Return 0
+			Char_8 pcls[] = "NSAutoreleasePool"
+			UInt_64 pool = Obj0(Obj0(ObjCls(pcls), "alloc"), "init")
+			Char_8 fcls[] = "NSFileManager"
+			UInt_64 fm = Obj0(ObjCls(fcls), "defaultManager")
+			UInt_64 names = Obj2(fm, "contentsOfDirectoryAtPath:error:", NSStr(path), 0)
+			if (names != 0)
+				Obj0(names, "retain")
+			if (pool != 0)
+				Obj0(pool, "drain")
+			if (names == 0)
+				Return 0
+			UInt_64 h = malloc(528)
+			if (h == 0)
+			{
+				Obj0(names, "release")
+				Return 0
+			}
+			memset(h, 0, 528)
+			UInt_64 *hp = (UInt_64 *)h
+			hp[0] = names
+			hp[1] = 0
+			Char_8 *dst = (Char_8 *)(h + 16)
+			UInt_64 i = 0
+			While (i + 1 < 512)
+			{
+				UInt_64 ch = path[i]
+				ch = ch & 255
+				dst[i] = ch
+				if (ch == 0)
+					Return h
+				++i
+			}
+			dst[511] = 0
+			Return h
+		}
+
+		Void CloseDir(UInt_64 dir)
+		{
+			if (dir == 0)
+				Return
+			UInt_64 *hp = (UInt_64 *)dir
+			if (hp[0] != 0)
+				Obj0(hp[0], "release")
+			free(dir)
+			Return
+		}
+
+		UInt_64 ReadDir(UInt_64 dir)
+		{
+			if (dir == 0)
+				Return 0
+			if (g_dirent_linux == 0)
+				g_dirent_linux = malloc(280)
+			if (g_dirent_linux == 0)
+				Return 0
+			UInt_64 *hp = (UInt_64 *)dir
+			UInt_64 names = hp[0]
+			UInt_64 idx = hp[1]
+			if (idx >= Obj0(names, "count"))
+				Return 0
+			UInt_64 item = Obj1(names, "objectAtIndex:", idx)
+			hp[1] = idx + 1
+			UInt_64 utf = Obj0(item, "UTF8String")
+			if (utf == 0)
+				Return 0
+			memset(g_dirent_linux, 0, 280)
+			Char_8 *src = (Char_8 *)utf
+			Char_8 *dst = (Char_8 *)g_dirent_linux
+			UInt_64 i = 0
+			While (i < 255)
+			{
+				UInt_64 ch = src[i]
+				ch = ch & 255
+				dst[19 + i] = ch
+				if (ch == 0)
+					Break
+				++i
+			}
+			dst[19 + 255] = 0
+			Char_8 full[1024]
+			Char_8 *base = (Char_8 *)(dir + 16)
+			UInt_64 n = 0
+			While (n + 1 < 1024)
+			{
+				UInt_64 ch = base[n]
+				ch = ch & 255
+				full[n] = ch
+				if (ch == 0)
+					Break
+				++n
+			}
+			if (n > 0)
+			{
+				UInt_64 last = full[n - 1]
+				last = last & 255
+				if (last != 47)
+				{
+					if (n + 1 < 1024)
+					{
+						full[n] = 47
+						++n
+					}
+				}
+			}
+			i = 0
+			While (n + 1 < 1024)
+			{
+				UInt_64 ch = src[i]
+				ch = ch & 255
+				full[n] = ch
+				if (ch == 0)
+					Break
+				++n
+				++i
+			}
+			full[n] = 0
+			Char_8 fcls[] = "NSFileManager"
+			UInt_64 fm = Obj0(ObjCls(fcls), "defaultManager")
+			UInt_64 flag = malloc(8)
+			UInt_64 isDir = 0
+			if (flag != 0)
+			{
+				UInt_64 *fp = (UInt_64 *)flag
+				fp[0] = 0
+				Obj2(fm, "fileExistsAtPath:isDirectory:", NSStr(full), flag)
+				Char_8 *bp = (Char_8 *)flag
+				isDir = bp[0]
+				isDir = isDir & 255
+				free(flag)
+			}
+			if (isDir != 0)
+				dst[18] = 4
+			else
+				dst[18] = 8
+			Return g_dirent_linux
+		}
 	}
-}
-
-UInt_64 g_dirent_linux = 0
-
-UInt_64 open(Char_8 *path, UInt_64 flags, UInt_64 mode)
-{
-	/* Studio uses Linux open(2) bits; Darwin uses different CREAT/TRUNC/NONBLOCK values. */
-	UInt_64 df = flags & 3
-	if ((flags & 64) != 0)
-		df = df | 512
-	if ((flags & 512) != 0)
-		df = df | 1024
-	if ((flags & 2048) != 0)
-		df = df | 4
-	if ((flags & 524288) != 0)
-		df = df | 16777216
-	Return arctx_posix_open(path, df, mode)
 }
 
 UInt_64 pipe2(UInt_64 fds, UInt_64 flags)
@@ -148,22 +352,48 @@ UInt_64 pipe2(UInt_64 fds, UInt_64 flags)
 	Return 0
 }
 
-UInt_64 clock_gettime(UInt_64 clk, UInt_64 tp)
+UInt_64 GetEnv(Char_8 *name, Char_8 *buf, UInt_64 cap)
 {
-	/* Linux CLOCK_MONOTONIC is 1; Darwin CLOCK_MONOTONIC is 6. */
-	if (clk == 1)
-		clk = 6
-	Return arctx_posix_clock(clk, tp)
+	if (buf == 0)
+		Return 0
+	if (cap == 0)
+		Return 0
+	buf[0] = 0
+	Char_8 *v = getenv(name)
+	if (v == 0)
+		Return 0
+	UInt_64 i = 0
+	While (i + 1 < cap)
+	{
+		UInt_64 ch = v[i]
+		ch = ch & 255
+		buf[i] = ch
+		if (ch == 0)
+			Return 1
+		++i
+	}
+	buf[cap - 1] = 0
+	Return 1
 }
 
-UInt_64 readdir(UInt_64 dir)
+UInt_64 ExePath(Char_8 *buf, UInt_64 cap)
 {
-	if (g_dirent_linux == 0)
-		g_dirent_linux = malloc(280)
-	if (g_dirent_linux == 0)
+	if (buf == 0)
 		Return 0
-	UInt_64 ok = arctx_posix_readdir(dir, g_dirent_linux)
-	if (ok == 0)
+	if (cap < 2)
 		Return 0
-	Return g_dirent_linux
+	buf[0] = 0
+	UInt_64 raw = malloc(4)
+	if (raw == 0)
+		Return 0
+	UInt_32 *sz = (UInt_32 *)raw
+	sz[0] = cap
+	UInt_32 rc = _NSGetExecutablePath(buf, sz)
+	free(raw)
+	if (rc != 0)
+	{
+		buf[0] = 0
+		Return 0
+	}
+	Return 1
 }

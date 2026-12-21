@@ -61,11 +61,11 @@ Namespace ehs
 		UInt_64 DupStr(Char_8 *s)
 		{
 			UInt_64 src = (UInt_64)s
-			UInt_64 n = Libc.StrLen(src)
-			UInt_64 d = Libc.Malloc(n + 1)
+			UInt_64 n = ehs::Libc::StrLen(src)
+			UInt_64 d = ehs::Libc::Malloc(n + 1)
 			if (d == 0)
 				Return 0
-			Libc.Memcpy(d, src, n + 1)
+			ehs::Libc::Memcpy(d, src, n + 1)
 			Return d
 		}
 
@@ -242,7 +242,7 @@ Namespace ehs
 			UInt_64 *tp = (UInt_64 *)types
 			tp[0] = 0
 			tp[5] = g_xdg_surf_iface
-			UInt_64 surfIface = Wayland.IfaceSurface()
+			UInt_64 surfIface = ehs::Wayland::IfaceSurface()
 			tp[6] = surfIface
 			tp[7] = g_xdg_top_iface
 			Return
@@ -250,9 +250,9 @@ Namespace ehs
 
 		UInt_64 AllocTables()
 		{
-			UInt_64 ifaces = Libc.Malloc(128)
-			UInt_64 msgs = Libc.Malloc(768)
-			UInt_64 types = Libc.Malloc(256)
+			UInt_64 ifaces = ehs::Libc::Malloc(128)
+			UInt_64 msgs = ehs::Libc::Malloc(768)
+			UInt_64 types = ehs::Libc::Malloc(256)
 			if (ifaces == 0)
 				Return 1
 			if (msgs == 0)
@@ -262,9 +262,9 @@ Namespace ehs
 			g_xdg_ifaces = ifaces
 			g_xdg_msgs = msgs
 			g_xdg_types = types
-			Libc.Memset(ifaces, 0, 128)
-			Libc.Memset(msgs, 0, 768)
-			Libc.Memset(types, 0, 256)
+			ehs::Libc::Memset(ifaces, 0, 128)
+			ehs::Libc::Memset(msgs, 0, 768)
+			ehs::Libc::Memset(types, 0, 256)
 			g_xdg_wm_iface = ifaces
 			g_xdg_surf_iface = ifaces + 40
 			g_xdg_top_iface = ifaces + 80
@@ -308,7 +308,7 @@ Namespace ehs
 		UInt_64 GetXdgSurface(UInt_64 wm, UInt_64 surface)
 		{
 			Init()
-			UInt_64 args = Libc.Malloc(16)
+			UInt_64 args = ehs::Libc::Malloc(16)
 			if (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
@@ -316,79 +316,79 @@ Namespace ehs
 			a[1] = surface
 			UInt_64 ver = wl_proxy_get_version(wm)
 			UInt_64 xdg = wl_proxy_marshal_array_flags(wm, XDG_WM_BASE_GET_XDG_SURFACE, g_xdg_surf_iface, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return xdg
 		}
 
 		UInt_64 GetToplevel(UInt_64 xdgSurface)
 		{
 			Init()
-			UInt_64 args = Libc.Malloc(8)
+			UInt_64 args = ehs::Libc::Malloc(8)
 			if (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = 0
 			UInt_64 ver = wl_proxy_get_version(xdgSurface)
 			UInt_64 top = wl_proxy_marshal_array_flags(xdgSurface, XDG_SURFACE_GET_TOPLEVEL, g_xdg_top_iface, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return top
 		}
 
 		Void Pong(UInt_64 wm, UInt_64 serial)
 		{
-			UInt_64 args = Libc.Malloc(8)
+			UInt_64 args = ehs::Libc::Malloc(8)
 			if (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = serial
 			UInt_64 ver = wl_proxy_get_version(wm)
 			wl_proxy_marshal_array_flags(wm, XDG_WM_BASE_PONG, 0, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return
 		}
 
 		Void AckConfigure(UInt_64 xdgSurface, UInt_64 serial)
 		{
-			UInt_64 args = Libc.Malloc(8)
+			UInt_64 args = ehs::Libc::Malloc(8)
 			if (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = serial
 			UInt_64 ver = wl_proxy_get_version(xdgSurface)
 			wl_proxy_marshal_array_flags(xdgSurface, XDG_SURFACE_ACK_CONFIGURE, 0, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return
 		}
 
 		Void SetTitle(UInt_64 toplevel, Char_8 *title)
 		{
-			UInt_64 args = Libc.Malloc(8)
+			UInt_64 args = ehs::Libc::Malloc(8)
 			if (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = (UInt_64)title
 			UInt_64 ver = wl_proxy_get_version(toplevel)
 			wl_proxy_marshal_array_flags(toplevel, XDG_TOPLEVEL_SET_TITLE, 0, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return
 		}
 
 		Void SetAppId(UInt_64 toplevel, Char_8 *appId)
 		{
-			UInt_64 args = Libc.Malloc(8)
+			UInt_64 args = ehs::Libc::Malloc(8)
 			if (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = (UInt_64)appId
 			UInt_64 ver = wl_proxy_get_version(toplevel)
 			wl_proxy_marshal_array_flags(toplevel, XDG_TOPLEVEL_SET_APP_ID, 0, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return
 		}
 
 		Void Move(UInt_64 toplevel, UInt_64 seat, UInt_64 serial)
 		{
-			UInt_64 args = Libc.Malloc(16)
+			UInt_64 args = ehs::Libc::Malloc(16)
 			if (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
@@ -396,13 +396,13 @@ Namespace ehs
 			a[1] = serial
 			UInt_64 ver = wl_proxy_get_version(toplevel)
 			wl_proxy_marshal_array_flags(toplevel, XDG_TOPLEVEL_MOVE, 0, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return
 		}
 
 		Void Resize(UInt_64 toplevel, UInt_64 seat, UInt_64 serial, UInt_64 edges)
 		{
-			UInt_64 args = Libc.Malloc(24)
+			UInt_64 args = ehs::Libc::Malloc(24)
 			if (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
@@ -411,13 +411,13 @@ Namespace ehs
 			a[2] = edges
 			UInt_64 ver = wl_proxy_get_version(toplevel)
 			wl_proxy_marshal_array_flags(toplevel, XDG_TOPLEVEL_RESIZE, 0, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return
 		}
 
 		Void SetMinSize(UInt_64 toplevel, UInt_64 w, UInt_64 h)
 		{
-			UInt_64 args = Libc.Malloc(16)
+			UInt_64 args = ehs::Libc::Malloc(16)
 			if (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
@@ -425,7 +425,7 @@ Namespace ehs
 			a[1] = h
 			UInt_64 ver = wl_proxy_get_version(toplevel)
 			wl_proxy_marshal_array_flags(toplevel, XDG_TOPLEVEL_SET_MIN_SIZE, 0, ver, 0, args)
-			Libc.Free(args)
+			ehs::Libc::Free(args)
 			Return
 		}
 

@@ -37,6 +37,7 @@ Extern "kernel32.dll" UInt_32 FindNextFileA(UInt_64 find, UInt_64 data)
 Extern "kernel32.dll" UInt_32 FindClose(UInt_64 find)
 Extern "kernel32.dll" UInt_32 SetHandleInformation(UInt_64 handle, UInt_32 mask, UInt_32 flags)
 Extern "kernel32.dll" UInt_32 GetEnvironmentVariableA(Char_8 *name, Char_8 *buf, UInt_32 cap)
+Extern "kernel32.dll" UInt_32 GetModuleFileNameA(UInt_64 module, Char_8 *buf, UInt_32 cap)
 
 Namespace ehs
 {
@@ -104,6 +105,32 @@ Namespace ehs
 		UInt_64 HandleOf(UInt_64 fd)
 		{
 			Return FdHandle(fd)
+		}
+
+		UInt_64 OpenFile(Char_8 *path, UInt_64 flags, UInt_64 mode)
+		{
+			Return open(path, flags, mode)
+		}
+
+		UInt_64 ClockGettime(UInt_64 clk, UInt_64 tp)
+		{
+			Return clock_gettime(clk, tp)
+		}
+
+		UInt_64 ReadDir(UInt_64 dir)
+		{
+			Return readdir(dir)
+		}
+
+		UInt_64 OpenDir(Char_8 *path)
+		{
+			Return opendir(path)
+		}
+
+		Void CloseDir(UInt_64 dir)
+		{
+			closedir(dir)
+			Return
 		}
 	}
 }
@@ -189,6 +216,57 @@ Char_8 *getenv(Char_8 *name)
 	if (n >= 512)
 		Return 0
 	Return buf
+}
+
+UInt_64 GetEnv(Char_8 *name, Char_8 *buf, UInt_64 cap)
+{
+	if (buf == 0)
+		Return 0
+	if (cap == 0)
+		Return 0
+	buf[0] = 0
+	UInt_32 ncap = cap
+	UInt_32 n = GetEnvironmentVariableA(name, buf, ncap)
+	if (n != 0)
+	{
+		if (n < ncap)
+			Return 1
+		buf[0] = 0
+		Return 0
+	}
+	Char_8 home[] = "HOME"
+	if (strcmp(name, home) != 0)
+		Return 0
+	Char_8 up[] = "USERPROFILE"
+	n = GetEnvironmentVariableA(up, buf, ncap)
+	if (n == 0)
+		Return 0
+	if (n >= ncap)
+	{
+		buf[0] = 0
+		Return 0
+	}
+	Return 1
+}
+
+UInt_64 ExePath(Char_8 *buf, UInt_64 cap)
+{
+	if (buf == 0)
+		Return 0
+	if (cap < 2)
+		Return 0
+	buf[0] = 0
+	UInt_32 ncap = cap
+	UInt_32 n = GetModuleFileNameA(0, buf, ncap)
+	if (n == 0)
+		Return 0
+	if (n >= ncap)
+	{
+		buf[ncap - 1] = 0
+		Return 0
+	}
+	buf[n] = 0
+	Return 1
 }
 
 UInt_64 open(Char_8 *path, UInt_64 flags, UInt_64 mode)
@@ -333,15 +411,42 @@ UInt_64 pipe(UInt_64 fds)
 	UInt_64 *p = (UInt_64 *)pair
 	p[0] = 0
 	p[1] = 0
-	UInt_32 ok = CreatePipe(p, p + 1, 0, 0)
+	/* Arctyx pointer + N is a byte offset, so the write handle sits 8 bytes in. */
+	UInt_64 wr = pair + 8
+	UInt_32 ok = CreatePipe(pair, wr, 0, 0)
 	if (ok == 0)
 	{
 		free(pair)
 		Return 18446744073709551615
 	}
-	UInt_64 rfd = FdAlloc(p[0], 2)
-	UInt_64 wfd = FdAlloc(p[1], 2)
+	if (p[0] == 0)
+	{
+		free(pair)
+		Return 18446744073709551615
+	}
+	if (p[1] == 0)
+	{
+		CloseHandle(p[0])
+		free(pair)
+		Return 18446744073709551615
+	}
+	UInt_64 rh = p[0]
+	UInt_64 wh = p[1]
 	free(pair)
+	UInt_64 rfd = FdAlloc(rh, 2)
+	UInt_64 wfd = FdAlloc(wh, 2)
+	if (rfd >= 64)
+	{
+		CloseHandle(rh)
+		CloseHandle(wh)
+		Return 18446744073709551615
+	}
+	if (wfd >= 64)
+	{
+		close(rfd)
+		CloseHandle(wh)
+		Return 18446744073709551615
+	}
 	UInt_32 *out = (UInt_32 *)fds
 	out[0] = rfd
 	out[1] = wfd

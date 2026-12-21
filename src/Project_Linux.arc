@@ -7,7 +7,7 @@ Namespace ehs
 	{
 		Const UInt_64 PATH_CAP = 256
 		Const UInt_64 NAME_CAP = 64
-		Const UInt_64 FILE_MAX = 64
+		Const UInt_64 FILE_MAX = 128
 		Const UInt_64 OPEN_MAX = 8
 		Const UInt_64 BP_MAX = 64
 		Const UInt_64 LINE_CAP = 256
@@ -19,8 +19,8 @@ Namespace ehs
 		Char_8 g_entry[256]
 		Char_8 g_output[256]
 		Char_8 g_folder[256]
-		/* FILE_MAX * PATH_CAP = 16384 */
-		Char_8 g_files[16384]
+		/* FILE_MAX * PATH_CAP = 32768 */
+		Char_8 g_files[32768]
 		UInt_64 g_file_n = 0
 		/* Editor session: open tabs + active path (relative when under root). */
 		Char_8 g_opens[2048]
@@ -32,11 +32,14 @@ Namespace ehs
 		UInt_64 g_bp_n = 0
 		UInt_64 g_console_h = 140
 		UInt_64 g_explorer_w = 220
+		UInt_64 g_saw_console = 0
+		UInt_64 g_saw_explorer = 0
 		/* Bottom panel session: which tabs are open + which is selected. */
 		UInt_64 g_bot_console = 1
 		UInt_64 g_bot_build = 1
 		UInt_64 g_bot_debug = 0
-		/* 0 Console, 1 Build, 2 Debugger */
+		UInt_64 g_bot_git = 1
+		/* 0 Console, 1 Build, 2 Debugger, 3 Git */
 		UInt_64 g_bot_tab = 0
 		/* Set while parsing so old projects (tab 1 = Debugger) can migrate. */
 		UInt_64 g_saw_bot_build = 0
@@ -53,6 +56,7 @@ Namespace ehs
 		Char_8 g_arch[64]
 		Char_8 g_tgt[64]
 		Char_8 g_mode[32]
+		UInt_64 g_gui = 0
 
 		Char_8 g_kw_name[] = "name"
 		Char_8 g_kw_entry[] = "entry"
@@ -60,6 +64,7 @@ Namespace ehs
 		Char_8 g_kw_arch[] = "arch"
 		Char_8 g_kw_target[] = "target"
 		Char_8 g_kw_mode[] = "mode"
+		Char_8 g_kw_gui[] = "gui"
 		Char_8 g_kw_folder[] = "folder"
 		Char_8 g_kw_file[] = "file"
 		Char_8 g_kw_console[] = "console_h"
@@ -67,6 +72,7 @@ Namespace ehs
 		Char_8 g_kw_bot_console[] = "bot_console"
 		Char_8 g_kw_bot_build[] = "bot_build"
 		Char_8 g_kw_bot_debug[] = "bot_debug"
+		Char_8 g_kw_bot_git[] = "bot_git"
 		Char_8 g_kw_bot_tab[] = "bot_tab"
 		Char_8 g_kw_run_mode[] = "run_mode"
 		Char_8 g_kw_open[] = "open"
@@ -85,10 +91,6 @@ Namespace ehs
 		Char_8 g_seed1[] = "{\n"
 		Char_8 g_seed2[] = "\tReturn 0\n"
 		Char_8 g_seed3[] = "}\n"
-		Char_8 g_env_home[] = "HOME"
-		Char_8 g_cfg_dir1[] = "/.config"
-		Char_8 g_cfg_dir2[] = "/.config/arctyxstudio"
-		Char_8 g_cfg_file[] = "/.config/arctyxstudio/last_project"
 
 		Void CopyZ(Char_8 *dst, Char_8 *src, UInt_64 cap)
 		{
@@ -164,7 +166,7 @@ Namespace ehs
 				Return 0
 			if (path[0] == 0)
 				Return 0
-			if (access(path, Libc.F_OK) == 0)
+			if (access(path, ehs::Libc::F_OK) == 0)
 				Return 1
 			Return 0
 		}
@@ -261,20 +263,6 @@ Namespace ehs
 				++i
 			}
 			dst[cap - 1] = 0
-			Return
-		}
-
-		/* ~/.config/arctyxstudio/last_project — same as native editor.c */
-		Void ConfigLastPath(Char_8 *out, UInt_64 cap)
-		{
-			out[0] = 0
-			Char_8 *home = getenv(g_env_home)
-			if (home == 0)
-				Return
-			if (home[0] == 0)
-				Return
-			CopyZ(out, home, cap)
-			AppendZ(out, cap, g_cfg_file)
 			Return
 		}
 
@@ -409,9 +397,12 @@ Namespace ehs
 			g_active[0] = 0
 			g_console_h = CONSOLE_H_DEFAULT
 			g_explorer_w = 220
+			g_saw_console = 0
+			g_saw_explorer = 0
 			g_bot_console = 1
 			g_bot_build = 1
 			g_bot_debug = 0
+			g_bot_git = 1
 			g_bot_tab = 0
 			g_saw_bot_build = 0
 			g_run_mode = 0
@@ -461,6 +452,14 @@ Namespace ehs
 			Return g_console_h
 		}
 
+		Void SetBotGit(UInt_64 gitOn)
+		{
+			g_bot_git = 0
+			if (gitOn != 0)
+				g_bot_git = 1
+			Return
+		}
+
 		Void SetBotPanel(UInt_64 consoleOn, UInt_64 buildOn, UInt_64 debugOn, UInt_64 tab)
 		{
 			g_bot_console = 0
@@ -477,6 +476,8 @@ Namespace ehs
 				g_bot_tab = 1
 			elif (tab == 2)
 				g_bot_tab = 2
+			elif (tab == 3)
+				g_bot_tab = 3
 			/* Active tab must refer to an open panel. */
 			if (g_bot_tab == 0)
 			{
@@ -486,6 +487,8 @@ Namespace ehs
 						g_bot_tab = 1
 					elif (g_bot_debug != 0)
 						g_bot_tab = 2
+					elif (g_bot_git != 0)
+						g_bot_tab = 3
 				}
 			}
 			elif (g_bot_tab == 1)
@@ -496,14 +499,30 @@ Namespace ehs
 						g_bot_tab = 0
 					elif (g_bot_debug != 0)
 						g_bot_tab = 2
+					elif (g_bot_git != 0)
+						g_bot_tab = 3
 				}
 			}
-			elif (g_bot_debug == 0)
+			elif (g_bot_tab == 2)
+			{
+				if (g_bot_debug == 0)
+				{
+					if (g_bot_console != 0)
+						g_bot_tab = 0
+					elif (g_bot_build != 0)
+						g_bot_tab = 1
+					elif (g_bot_git != 0)
+						g_bot_tab = 3
+				}
+			}
+			elif (g_bot_git == 0)
 			{
 				if (g_bot_console != 0)
 					g_bot_tab = 0
 				elif (g_bot_build != 0)
 					g_bot_tab = 1
+				elif (g_bot_debug != 0)
+					g_bot_tab = 2
 			}
 			Return
 		}
@@ -521,6 +540,11 @@ Namespace ehs
 		UInt_64 BotDebug()
 		{
 			Return g_bot_debug
+		}
+
+		UInt_64 BotGit()
+		{
+			Return g_bot_git
 		}
 
 		UInt_64 BotTab()
@@ -669,6 +693,7 @@ Namespace ehs
 			g_mode[3] = 117
 			g_mode[4] = 103
 			g_mode[5] = 0
+			g_gui = 0
 			g_file_n = 0
 			ClearSession()
 			g_loaded = 0
@@ -834,10 +859,10 @@ Namespace ehs
 				Return 1
 			if (abs[0] == 0)
 				Return 1
-			UInt_64 flags = Libc.O_CREAT
-			flags = flags + Libc.O_WRONLY
-			flags = flags + Libc.O_TRUNC
-			UInt_64 fd = open(abs, flags, 420)
+			UInt_64 flags = ehs::Libc::O_CREAT
+			flags = flags + ehs::Libc::O_WRONLY
+			flags = flags + ehs::Libc::O_TRUNC
+			UInt_64 fd = ehs::Libc::OpenFile(abs, flags, 420)
 			if (fd == 18446744073709551615)
 				Return 1
 			close(fd)
@@ -897,25 +922,26 @@ Namespace ehs
 
 		Void ApplyBuild(Char_8 *arch, Char_8 *target, Char_8 *mode)
 		{
-			Build.Ensure()
+			ehs::Build::Ensure()
 			Char_8 a64[] = "aarch64"
 			if (StrEq(arch, a64) != 0)
-				Build.SetArchAt(1)
+				ehs::Build::SetArchAt(1)
 			else
-				Build.SetArchAt(0)
+				ehs::Build::SetArchAt(0)
 			Char_8 win[] = "windows"
 			Char_8 mac[] = "macos"
 			if (StrEq(target, win) != 0)
-				Build.SetTargetAt(1)
+				ehs::Build::SetTargetAt(1)
 			elif (StrEq(target, mac) != 0)
-				Build.SetTargetAt(2)
+				ehs::Build::SetTargetAt(2)
 			else
-				Build.SetTargetAt(0)
+				ehs::Build::SetTargetAt(0)
 			if (StrEq(mode, g_mode_release) != 0)
-				Build.SetModeAt(1)
+				ehs::Build::SetModeAt(1)
 			else
-				Build.SetModeAt(0)
-			CopyZ(g_mode, Build.Mode(), 32)
+				ehs::Build::SetModeAt(0)
+			CopyZ(g_mode, ehs::Build::Mode(), 32)
+			ehs::Build::SetGui(g_gui)
 			Return
 		}
 
@@ -992,6 +1018,12 @@ Namespace ehs
 				CopyZ(g_tgt, val, 64)
 			elif (StrEq(key, g_kw_mode) != 0)
 				CopyZ(g_mode, val, 32)
+			elif (StrEq(key, g_kw_gui) != 0)
+			{
+				g_gui = 0
+				if (ParseUInt(val) != 0)
+					g_gui = 1
+			}
 			elif (StrEq(key, g_kw_folder) != 0)
 				CopyZ(g_folder, val, PATH_CAP)
 			elif (StrEq(key, g_kw_file) != 0)
@@ -1007,12 +1039,14 @@ Namespace ehs
 				UInt_64 h = ParseUInt(val)
 				if (h != 0)
 					g_console_h = h
+				g_saw_console = 1
 			}
 			elif (StrEq(key, g_kw_explorer) != 0)
 			{
 				UInt_64 w = ParseUInt(val)
 				if (w != 0)
 					g_explorer_w = w
+				g_saw_explorer = 1
 			}
 			elif (StrEq(key, g_kw_bot_console) != 0)
 			{
@@ -1033,6 +1067,12 @@ Namespace ehs
 				if (ParseUInt(val) != 0)
 					g_bot_debug = 1
 			}
+			elif (StrEq(key, g_kw_bot_git) != 0)
+			{
+				g_bot_git = 0
+				if (ParseUInt(val) != 0)
+					g_bot_git = 1
+			}
 			elif (StrEq(key, g_kw_bot_tab) != 0)
 			{
 				UInt_64 t = ParseUInt(val)
@@ -1041,6 +1081,8 @@ Namespace ehs
 					g_bot_tab = 1
 				elif (t == 2)
 					g_bot_tab = 2
+				elif (t == 3)
+					g_bot_tab = 3
 			}
 			elif (StrEq(key, g_kw_run_mode) != 0)
 			{
@@ -1119,6 +1161,7 @@ Namespace ehs
 			chdir(g_root)
 			g_loaded = 1
 			g_dirty = 0
+			ehs::Setup::AdoptPanelSizes(g_console_h, g_explorer_w, g_saw_console, g_saw_explorer)
 			Remember()
 			Return 0
 		}
@@ -1173,10 +1216,15 @@ Namespace ehs
 			WriteKV(fp, g_kw_name, g_name)
 			WriteKV(fp, g_kw_entry, g_entry)
 			WriteKV(fp, g_kw_output, g_output)
-			WriteKV(fp, g_kw_arch, Build.Arch())
-			WriteKV(fp, g_kw_target, Build.Target())
-			WriteKV(fp, g_kw_mode, Build.Mode())
-			CopyZ(g_mode, Build.Mode(), 32)
+			WriteKV(fp, g_kw_arch, ehs::Build::Arch())
+			WriteKV(fp, g_kw_target, ehs::Build::Target())
+			WriteKV(fp, g_kw_mode, ehs::Build::Mode())
+			CopyZ(g_mode, ehs::Build::Mode(), 32)
+			if (g_gui != 0)
+			{
+				Char_8 one[] = "1"
+				WriteKV(fp, g_kw_gui, one)
+			}
 			if (g_folder[0] == 0)
 				WriteKV(fp, g_kw_folder, g_folder_dot)
 			else
@@ -1190,16 +1238,14 @@ Namespace ehs
 					WriteKV(fp, g_kw_file, rel)
 				++i
 			}
-			FormatUInt(g_num, 32, ConsoleH())
-			WriteKV(fp, g_kw_console, g_num)
-			FormatUInt(g_num, 32, ExplorerW())
-			WriteKV(fp, g_kw_explorer, g_num)
 			FormatUInt(g_num, 32, g_bot_console)
 			WriteKV(fp, g_kw_bot_console, g_num)
 			FormatUInt(g_num, 32, g_bot_build)
 			WriteKV(fp, g_kw_bot_build, g_num)
 			FormatUInt(g_num, 32, g_bot_debug)
 			WriteKV(fp, g_kw_bot_debug, g_num)
+			FormatUInt(g_num, 32, g_bot_git)
+			WriteKV(fp, g_kw_bot_git, g_num)
 			FormatUInt(g_num, 32, g_bot_tab)
 			WriteKV(fp, g_kw_bot_tab, g_num)
 			FormatUInt(g_num, 32, g_run_mode)
@@ -1335,18 +1381,6 @@ Namespace ehs
 				Return
 			if (g_proj_path[0] == 0)
 				Return
-			Char_8 *home = getenv(g_env_home)
-			if (home == 0)
-				Return
-			if (home[0] == 0)
-				Return
-			CopyZ(g_tmp, home, PATH_CAP)
-			AppendZ(g_tmp, PATH_CAP, g_cfg_dir1)
-			mkdir(g_tmp, 493)
-			CopyZ(g_tmp, home, PATH_CAP)
-			AppendZ(g_tmp, PATH_CAP, g_cfg_dir2)
-			mkdir(g_tmp, 493)
-			ConfigLastPath(g_tmp, PATH_CAP)
 			UInt_64 c0 = g_proj_path[0]
 			c0 = c0 & 255
 			if (c0 == 47)
@@ -1356,31 +1390,14 @@ Namespace ehs
 				getcwd(g_line, LINE_CAP)
 				Join(g_abs, PATH_CAP, g_line, g_proj_path)
 			}
-			Char_8 modeW[] = "w"
-			UInt_64 fp = fopen(g_tmp, modeW)
-			if (fp == 0)
-				Return
-			WriteLine(fp, g_abs)
-			Char_8 nl[] = "\n"
-			WriteLine(fp, nl)
-			fclose(fp)
+			ehs::Setup::SetLastProject(g_abs)
 			Return
 		}
 
 		UInt_64 LoadLast()
 		{
-			ConfigLastPath(g_tmp, PATH_CAP)
-			if (g_tmp[0] == 0)
+			if (ehs::Setup::LastProject(g_abs, PATH_CAP) != 0)
 				Return 1
-			if (Exists(g_tmp) == 0)
-				Return 1
-			Char_8 modeR[] = "r"
-			UInt_64 fp = fopen(g_tmp, modeR)
-			if (fp == 0)
-				Return 1
-			g_abs[0] = 0
-			fgets(g_abs, PATH_CAP, fp)
-			fclose(fp)
 			TrimLine(g_abs)
 			if (g_abs[0] == 0)
 				Return 1

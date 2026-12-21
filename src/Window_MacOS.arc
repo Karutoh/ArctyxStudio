@@ -1,36 +1,15 @@
-/* Cocoa software-framebuffer window via libarctyx_mac.dylib. */
-#include "../../Arctyx/std/Console.arc"
+/* Cocoa software-framebuffer window. */
+#include "../../../CLionProjects/Arctyx/std/Console.arc"
 #include "Libc.arc"
+#include "Cocoa.arc"
 #include "Xkb.arc"
 #include "Buffer.arc"
 #include "FindBar.arc"
 #include "WatchBar.arc"
 #include "WatchSizeBar.arc"
+#include "Git.arc"
 #include "Decoration.arc"
-
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_open(Char_8 *title, UInt_64 w, UInt_64 h)
-Extern "libarctyx_mac.dylib" Void arctx_mac_close()
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_pump(UInt_64 timeoutMs)
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_pixels()
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_width()
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_height()
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_mouse_x()
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_mouse_y()
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_mouse_inside()
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_mouse_buttons()
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_take_click()
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_take_dbl()
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_take_wd()
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_take_wu()
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_take_wr()
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_take_wl()
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_take_key()
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_key_utf()
-Extern "libarctyx_mac.dylib" Void arctx_mac_present()
-Extern "libarctyx_mac.dylib" Void arctx_mac_minimize()
-Extern "libarctyx_mac.dylib" Void arctx_mac_toggle_max()
-Extern "libarctyx_mac.dylib" UInt_64 arctx_mac_maximized()
-Extern "libarctyx_mac.dylib" Void arctx_mac_set_cursor(UInt_64 kind)
+#include "Setup.arc"
 
 Namespace ehs
 {
@@ -66,8 +45,8 @@ Namespace ehs
 
 		Void SyncSize()
 		{
-			UInt_64 w = arctx_mac_width()
-			UInt_64 h = arctx_mac_height()
+			UInt_64 w = ehs::Cocoa::Width()
+			UInt_64 h = ehs::Cocoa::Height()
 			if (w != g_width)
 			{
 				g_width = w
@@ -78,7 +57,7 @@ Namespace ehs
 				g_height = h
 				g_dirty = 2
 			}
-			g_pixels = arctx_mac_pixels()
+			g_pixels = ehs::Cocoa::Pixels()
 			Return
 		}
 
@@ -87,101 +66,109 @@ Namespace ehs
 			g_kb_pending = 1
 			g_dirty = 2
 			/* Ctrl shortcuts (s/f/g/a/c/x/v). */
-			if (Xkb.CtrlDown() != 0)
+			if (ehs::Xkb::CtrlDown() != 0)
 			{
 				if (sym == 115 || sym == 83)
 				{
-					Buffer.Save()
+					ehs::Buffer::Save()
 					Return
 				}
 				if (sym == 102 || sym == 70)
 				{
-					WatchBar.Blur()
-					FindBar.Focus()
+					ehs::WatchBar::Blur()
+					ehs::FindBar::Focus()
 					Return
 				}
 				/* Ctrl+G — Find Next (same as F3). */
 				if (sym == 103 || sym == 71)
 				{
-					Buffer.FindNext(FindBar.Text(), FindBar.CaseSensitive())
+					ehs::Buffer::FindNext(ehs::FindBar::Text(), ehs::FindBar::CaseSensitive())
 					Return
 				}
-				/* Ctrl+A / C / X / V — focused field, else editor. */
+				/* Ctrl+A / C / X / V — focused field, console/build selection, else editor. */
 				if (sym == 97 || sym == 65)
 				{
-					if (FindBar.Focused() != 0)
-						FindBar.SelectAll()
-					elif (WatchBar.Focused() != 0)
-						WatchBar.SelectAll()
+					if (ehs::FindBar::Focused() != 0)
+						ehs::FindBar::SelectAll()
+					elif (ehs::WatchBar::Focused() != 0)
+						ehs::WatchBar::SelectAll()
+					elif (ehs::Ui::ConFocused() != 0)
+						ehs::Ui::ConSelectAll()
 					else
 					{
-						Char_8 *p = Buffer.Path()
+						Char_8 *p = ehs::Buffer::Path()
 						if (p[0] != 0)
-							Buffer.SelectAll()
+							ehs::Buffer::SelectAll()
 					}
 					Return
 				}
 				if (sym == 99 || sym == 67)
 				{
-					if (FindBar.Focused() != 0)
-						FindBar.Copy()
-					elif (WatchBar.Focused() != 0)
-						WatchBar.Copy()
+					if (ehs::FindBar::Focused() != 0)
+						ehs::FindBar::Copy()
+					elif (ehs::WatchBar::Focused() != 0)
+						ehs::WatchBar::Copy()
+					elif (ehs::Ui::ConHasSel() != 0)
+						ehs::Ui::ConCopy()
 					else
-						Buffer.Copy()
+						ehs::Buffer::Copy()
 					Return
 				}
 				if (sym == 120 || sym == 88)
 				{
-					if (FindBar.Focused() != 0)
-						FindBar.Cut()
-					elif (WatchBar.Focused() != 0)
-						WatchBar.Cut()
+					if (ehs::FindBar::Focused() != 0)
+						ehs::FindBar::Cut()
+					elif (ehs::WatchBar::Focused() != 0)
+						ehs::WatchBar::Cut()
+					elif (ehs::Ui::ConFocused() != 0)
+						Return
 					else
-						Buffer.Cut()
+						ehs::Buffer::Cut()
 					Return
 				}
 				if (sym == 118 || sym == 86)
 				{
-					if (FindBar.Focused() != 0)
-						FindBar.Paste()
-					elif (WatchBar.Focused() != 0)
-						WatchBar.Paste()
+					if (ehs::FindBar::Focused() != 0)
+						ehs::FindBar::Paste()
+					elif (ehs::WatchBar::Focused() != 0)
+						ehs::WatchBar::Paste()
+					elif (ehs::Ui::ConFocused() != 0)
+						Return
 					else
-						Buffer.Paste()
+						ehs::Buffer::Paste()
 					Return
 				}
 				/* Ctrl+Z undo; Ctrl+Y or Ctrl+Shift+Z redo. */
 				if (sym == 122 || sym == 90)
 				{
-					if (Xkb.ShiftDown() != 0)
+					if (ehs::Xkb::ShiftDown() != 0)
 					{
-						if (FindBar.Focused() != 0)
-							FindBar.Redo()
-						elif (WatchBar.Focused() != 0)
-							WatchBar.Redo()
+						if (ehs::FindBar::Focused() != 0)
+							ehs::FindBar::Redo()
+						elif (ehs::WatchBar::Focused() != 0)
+							ehs::WatchBar::Redo()
 						else
-							Buffer.Redo()
+							ehs::Buffer::Redo()
 					}
 					else
 					{
-						if (FindBar.Focused() != 0)
-							FindBar.Undo()
-						elif (WatchBar.Focused() != 0)
-							WatchBar.Undo()
+						if (ehs::FindBar::Focused() != 0)
+							ehs::FindBar::Undo()
+						elif (ehs::WatchBar::Focused() != 0)
+							ehs::WatchBar::Undo()
 						else
-							Buffer.Undo()
+							ehs::Buffer::Undo()
 					}
 					Return
 				}
 				if (sym == 121 || sym == 89)
 				{
-					if (FindBar.Focused() != 0)
-						FindBar.Redo()
-					elif (WatchBar.Focused() != 0)
-						WatchBar.Redo()
+					if (ehs::FindBar::Focused() != 0)
+						ehs::FindBar::Redo()
+					elif (ehs::WatchBar::Focused() != 0)
+						ehs::WatchBar::Redo()
 					else
-						Buffer.Redo()
+						ehs::Buffer::Redo()
 					Return
 				}
 				Return
@@ -189,168 +176,202 @@ Namespace ehs
 			/* F3 — Find Next. */
 			if (sym == 65472)
 			{
-				Buffer.FindNext(FindBar.Text(), FindBar.CaseSensitive())
+				ehs::Buffer::FindNext(ehs::FindBar::Text(), ehs::FindBar::CaseSensitive())
 				Return
 			}
-			if (WatchSizeBar.Focused() != 0)
+			if (ehs::Git::MsgFocused() != 0)
 			{
 				if (sym == 65307)
 				{
-					WatchSizeBar.Blur()
+					ehs::Git::BlurMsg()
 					Return
 				}
 				if (sym == 65288)
 				{
-					WatchSizeBar.Backspace()
+					ehs::Git::Backspace()
 					Return
 				}
 				if (sym == 65361)
 				{
-					WatchSizeBar.MoveLeft(Xkb.ShiftDown())
+					ehs::Git::MoveLeft()
 					Return
 				}
 				if (sym == 65363)
 				{
-					WatchSizeBar.MoveRight(Xkb.ShiftDown())
+					ehs::Git::MoveRight()
 					Return
 				}
 				if (sym == 65293 || sym == 65290)
 				{
-					WatchSizeBar.RequestCommit()
+					ehs::Git::RequestCommit()
 					Return
 				}
 				if (utf >= 32)
 				{
 					if (utf < 127)
-						WatchSizeBar.InsertChar(utf)
+						ehs::Git::InsertChar(utf)
 				}
 				Return
 			}
-			if (WatchBar.Focused() != 0)
+			if (ehs::WatchSizeBar::Focused() != 0)
 			{
 				if (sym == 65307)
 				{
-					WatchBar.Blur()
+					ehs::WatchSizeBar::Blur()
 					Return
 				}
 				if (sym == 65288)
 				{
-					WatchBar.Backspace()
+					ehs::WatchSizeBar::Backspace()
 					Return
 				}
 				if (sym == 65361)
 				{
-					WatchBar.MoveLeft(Xkb.ShiftDown())
+					ehs::WatchSizeBar::MoveLeft(ehs::Xkb::ShiftDown())
 					Return
 				}
 				if (sym == 65363)
 				{
-					WatchBar.MoveRight(Xkb.ShiftDown())
+					ehs::WatchSizeBar::MoveRight(ehs::Xkb::ShiftDown())
 					Return
 				}
 				if (sym == 65293 || sym == 65290)
 				{
-					WatchBar.RequestCommit()
+					ehs::WatchSizeBar::RequestCommit()
 					Return
 				}
 				if (utf >= 32)
 				{
 					if (utf < 127)
-						WatchBar.InsertChar(utf)
+						ehs::WatchSizeBar::InsertChar(utf)
 				}
 				Return
 			}
-			if (FindBar.Focused() != 0)
+			if (ehs::WatchBar::Focused() != 0)
 			{
 				if (sym == 65307)
 				{
-					FindBar.Close()
+					ehs::WatchBar::Blur()
 					Return
 				}
 				if (sym == 65288)
 				{
-					FindBar.Backspace()
+					ehs::WatchBar::Backspace()
 					Return
 				}
 				if (sym == 65361)
 				{
-					FindBar.MoveLeft(Xkb.ShiftDown())
+					ehs::WatchBar::MoveLeft(ehs::Xkb::ShiftDown())
 					Return
 				}
 				if (sym == 65363)
 				{
-					FindBar.MoveRight(Xkb.ShiftDown())
+					ehs::WatchBar::MoveRight(ehs::Xkb::ShiftDown())
 					Return
 				}
 				if (sym == 65293 || sym == 65290)
 				{
-					if (FindBar.ReplaceFocused() != 0)
-						Buffer.ReplaceNext(FindBar.Text(), FindBar.ReplaceText(), FindBar.CaseSensitive())
+					ehs::WatchBar::RequestCommit()
+					Return
+				}
+				if (utf >= 32)
+				{
+					if (utf < 127)
+						ehs::WatchBar::InsertChar(utf)
+				}
+				Return
+			}
+			if (ehs::FindBar::Focused() != 0)
+			{
+				if (sym == 65307)
+				{
+					ehs::FindBar::Close()
+					Return
+				}
+				if (sym == 65288)
+				{
+					ehs::FindBar::Backspace()
+					Return
+				}
+				if (sym == 65361)
+				{
+					ehs::FindBar::MoveLeft(ehs::Xkb::ShiftDown())
+					Return
+				}
+				if (sym == 65363)
+				{
+					ehs::FindBar::MoveRight(ehs::Xkb::ShiftDown())
+					Return
+				}
+				if (sym == 65293 || sym == 65290)
+				{
+					if (ehs::FindBar::ReplaceFocused() != 0)
+						ehs::Buffer::ReplaceNext(ehs::FindBar::Text(), ehs::FindBar::ReplaceText(), ehs::FindBar::CaseSensitive())
 					else
-						Buffer.FindNext(FindBar.Text(), FindBar.CaseSensitive())
+						ehs::Buffer::FindNext(ehs::FindBar::Text(), ehs::FindBar::CaseSensitive())
 					Return
 				}
 				if (utf >= 32)
 				{
 					if (utf < 127)
-						FindBar.InsertChar(utf)
+						ehs::FindBar::InsertChar(utf)
 				}
 				Return
 			}
 			/* No open document (all tabs closed) — ignore editor keys. */
-			Char_8 *edPath = Buffer.Path()
+			Char_8 *edPath = ehs::Buffer::Path()
 			if (edPath[0] == 0)
 				Return
 			if (sym == 65288)
 			{
-				Buffer.Backspace()
+				ehs::Buffer::Backspace()
 				Return
 			}
 			if (sym == 65535)
 			{
-				Buffer.DeleteForward()
+				ehs::Buffer::DeleteForward()
 				Return
 			}
 			if (sym == 65293 || sym == 65290)
 			{
-				Buffer.InsertChar(10)
+				ehs::Buffer::InsertNewline()
 				Return
 			}
 			/* XKB_KEY_Tab — InsertChar already accepts '\t' (display expands to TAB_STOP). */
 			if (sym == 65289)
 			{
-				Buffer.InsertChar(9)
+				ehs::Buffer::InsertChar(9)
 				Return
 			}
-			UInt_64 shift = Xkb.ShiftDown()
+			UInt_64 shift = ehs::Xkb::ShiftDown()
 			if (sym == 65361)
 			{
-				Buffer.MoveLeft(shift)
+				ehs::Buffer::MoveLeft(shift)
 				Return
 			}
 			if (sym == 65363)
 			{
-				Buffer.MoveRight(shift)
+				ehs::Buffer::MoveRight(shift)
 				Return
 			}
 			if (sym == 65362)
 			{
-				Buffer.MoveUp(shift)
+				ehs::Buffer::MoveUp(shift)
 				Return
 			}
 			if (sym == 65364)
 			{
-				Buffer.MoveDown(shift)
+				ehs::Buffer::MoveDown(shift)
 				Return
 			}
 			/* Page_Up / Page_Down — move caret by a view page. */
 			if (sym == 65365)
 			{
 				UInt_64 n = 0
-				UInt_64 page = Buffer.ViewLines()
+				UInt_64 page = ehs::Buffer::ViewLines()
 				While (n < page)
 				{
-					Buffer.MoveUp(shift)
+					ehs::Buffer::MoveUp(shift)
 					++n
 				}
 				Return
@@ -358,28 +379,28 @@ Namespace ehs
 			if (sym == 65366)
 			{
 				UInt_64 n = 0
-				UInt_64 page = Buffer.ViewLines()
+				UInt_64 page = ehs::Buffer::ViewLines()
 				While (n < page)
 				{
-					Buffer.MoveDown(shift)
+					ehs::Buffer::MoveDown(shift)
 					++n
 				}
 				Return
 			}
 			if (sym == 65360)
 			{
-				Buffer.MoveHome(shift)
+				ehs::Buffer::MoveHome(shift)
 				Return
 			}
 			if (sym == 65367)
 			{
-				Buffer.MoveEnd(shift)
+				ehs::Buffer::MoveEnd(shift)
 				Return
 			}
 			if (utf >= 32)
 			{
 				if (utf < 127)
-					Buffer.InsertChar(utf)
+					ehs::Buffer::InsertChar(utf)
 			}
 			Return
 
@@ -389,11 +410,43 @@ Namespace ehs
 
 		UInt_64 Open(Char_8 *title, UInt_32 w, UInt_32 h)
 		{
-			UInt_64 rc = arctx_mac_open(title, w, h)
+			UInt_64 ow = w
+			UInt_64 oh = h
+			if (ehs::Setup::HasWindow() != 0)
+			{
+				ow = ehs::Setup::WindowWidth()
+				oh = ehs::Setup::WindowHeight()
+				if (ow < 640)
+					ow = 640
+				if (oh < 400)
+					oh = 400
+			}
+			else
+			{
+				UInt_64 dw = ehs::Cocoa::ScreenW()
+				UInt_64 dh = ehs::Cocoa::ScreenH()
+				if (dw != 0)
+				{
+					if (dh != 0)
+					{
+						ow = dw * 3 / 4
+						oh = dh * 3 / 4
+						if (ow < 640)
+							ow = 640
+						if (oh < 400)
+							oh = 400
+						if (ow > dw)
+							ow = dw
+						if (oh > dh)
+							oh = dh
+					}
+				}
+			}
+			UInt_64 rc = ehs::Cocoa::Open(title, ow, oh)
 			if (rc != 0)
 			{
 				Char_8 fail[] = "Cocoa window failed"
-				Console.WriteLn(fail, 19)
+				ehs::Console::WriteLn(fail, 19)
 				Return 1
 			}
 			SyncSize()
@@ -406,11 +459,11 @@ Namespace ehs
 		{
 			While (1)
 			{
-				UInt_64 sym = arctx_mac_take_key()
+				UInt_64 sym = ehs::Cocoa::TakeKey()
 				if (sym == 0)
 					Return
-				UInt_64 utf = arctx_mac_key_utf()
-				Xkb.Note(sym, utf)
+				UInt_64 utf = ehs::Cocoa::KeyUtf()
+				ehs::Xkb::Note(sym, utf)
 				HandleKey(sym, utf)
 			}
 			Return
@@ -420,7 +473,7 @@ Namespace ehs
 		{
 			if (g_running == 0)
 				Return 0
-			UInt_64 alive = arctx_mac_pump(0)
+			UInt_64 alive = ehs::Cocoa::Pump(0)
 			if (alive == 0)
 			{
 				g_running = 0
@@ -435,7 +488,7 @@ Namespace ehs
 		{
 			if (g_running == 0)
 				Return 0
-			UInt_64 alive = arctx_mac_pump(timeoutMs)
+			UInt_64 alive = ehs::Cocoa::Pump(timeoutMs)
 			if (alive == 0)
 			{
 				g_running = 0
@@ -453,13 +506,13 @@ Namespace ehs
 
 		Void Present()
 		{
-			arctx_mac_present()
+			ehs::Cocoa::Present()
 			Return
 		}
 
 		Void PresentRegion(UInt_64 x, UInt_64 y, UInt_64 w, UInt_64 h)
 		{
-			arctx_mac_present()
+			ehs::Cocoa::Present()
 			Return
 		}
 
@@ -475,20 +528,20 @@ Namespace ehs
 
 		Void Minimize()
 		{
-			arctx_mac_minimize()
+			ehs::Cocoa::Minimize()
 			Return
 		}
 
 		Void ToggleMaximize()
 		{
-			arctx_mac_toggle_max()
+			ehs::Cocoa::ToggleMax()
 			g_dirty = 2
 			Return
 		}
 
 		UInt_64 Maximized()
 		{
-			Return arctx_mac_maximized()
+			Return ehs::Cocoa::Maximized()
 		}
 
 		Void RequestClose()
@@ -500,7 +553,9 @@ Namespace ehs
 		Void Close()
 		{
 			g_running = 0
-			arctx_mac_close()
+			UInt_64 maxed = ehs::Cocoa::Maximized()
+			ehs::Setup::SetWindow(maxed, g_width, g_height, g_width, g_height, 0, 0)
+			ehs::Cocoa::Close()
 			g_pixels = 0
 			Return
 		}
@@ -527,52 +582,52 @@ Namespace ehs
 
 		UInt_64 MouseX()
 		{
-			Return arctx_mac_mouse_x()
+			Return ehs::Cocoa::MouseX()
 		}
 
 		UInt_64 MouseY()
 		{
-			Return arctx_mac_mouse_y()
+			Return ehs::Cocoa::MouseY()
 		}
 
 		UInt_64 MouseInside()
 		{
-			Return arctx_mac_mouse_inside()
+			Return ehs::Cocoa::MouseInside()
 		}
 
 		UInt_64 MouseButtons()
 		{
-			Return arctx_mac_mouse_buttons()
+			Return ehs::Cocoa::MouseButtons()
 		}
 
 		UInt_64 TakeClick()
 		{
-			Return arctx_mac_take_click()
+			Return ehs::Cocoa::TakeClick()
 		}
 
 		UInt_64 TakeDoubleClick()
 		{
-			Return arctx_mac_take_dbl()
+			Return ehs::Cocoa::TakeDbl()
 		}
 
 		UInt_64 TakeWheelDown()
 		{
-			Return arctx_mac_take_wd()
+			Return ehs::Cocoa::TakeWd()
 		}
 
 		UInt_64 TakeWheelUp()
 		{
-			Return arctx_mac_take_wu()
+			Return ehs::Cocoa::TakeWu()
 		}
 
 		UInt_64 TakeWheelRight()
 		{
-			Return arctx_mac_take_wr()
+			Return ehs::Cocoa::TakeWr()
 		}
 
 		UInt_64 TakeWheelLeft()
 		{
-			Return arctx_mac_take_wl()
+			Return ehs::Cocoa::TakeWl()
 		}
 
 		Void InjectClick(UInt_64 x, UInt_64 y)
@@ -609,7 +664,7 @@ Namespace ehs
 
 		Void SetCursorKind(UInt_64 kind)
 		{
-			arctx_mac_set_cursor(kind)
+			ehs::Cocoa::SetCursor(kind)
 			Return
 		}
 	}

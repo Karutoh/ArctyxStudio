@@ -84,10 +84,10 @@ Namespace ehs
 			UInt_64 inst = GetModuleHandleA(0)
 			if (g_prompt_class == 0)
 			{
-				UInt_64 wc = Libc.Malloc(72)
+				UInt_64 wc = ehs::Libc::Malloc(72)
 				if (wc == 0)
 					Return 1
-				Libc.Memset(wc, 0, 72)
+				ehs::Libc::Memset(wc, 0, 72)
 				UInt_64 *q = (UInt_64 *)wc
 				UInt_64 proc = 0
 				proc = FnAddr(PromptProc)
@@ -96,7 +96,7 @@ Namespace ehs
 				Char_8 cls[] = "ArctyxPrompt"
 				q[8] = cls
 				RegisterClassA(wc)
-				Libc.Free(wc)
+				ehs::Libc::Free(wc)
 				g_prompt_class = 1
 			}
 			g_prompt_done = 0
@@ -117,7 +117,7 @@ Namespace ehs
 			if (g_prompt_edit != 0)
 				SetFocus(g_prompt_edit)
 			ShowWindow(hwnd, 5)
-			UInt_64 msg = Libc.Malloc(48)
+			UInt_64 msg = ehs::Libc::Malloc(48)
 			if (msg == 0)
 				Return 1
 			While (g_prompt_done == 0)
@@ -128,7 +128,7 @@ Namespace ehs
 				TranslateMessage(msg)
 				DispatchMessageA(msg)
 			}
-			Libc.Free(msg)
+			ehs::Libc::Free(msg)
 			if (g_prompt_ok == 0)
 				Return 1
 			g_prompt_edit = 0
@@ -141,10 +141,10 @@ Namespace ehs
 		UInt_64 PickFile(Char_8 *filter, Char_8 *title, Char_8 *dst, UInt_64 cap)
 		{
 			g_out[0] = 0
-			UInt_64 ofn = Libc.Malloc(160)
+			UInt_64 ofn = ehs::Libc::Malloc(160)
 			if (ofn == 0)
 				Return 2
-			Libc.Memset(ofn, 0, 160)
+			ehs::Libc::Memset(ofn, 0, 160)
 			UInt_32 *words = (UInt_32 *)ofn
 			UInt_64 *ptrs = (UInt_64 *)ofn
 			words[0] = 152
@@ -154,7 +154,7 @@ Namespace ehs
 			ptrs[11] = title
 			words[24] = 530436
 			UInt_32 ok = GetOpenFileNameA(ofn)
-			Libc.Free(ofn)
+			ehs::Libc::Free(ofn)
 			if (ok == 0)
 				Return 1
 			if (g_out[0] == 0)
@@ -210,10 +210,10 @@ Namespace ehs
 		UInt_64 PickFolder(Char_8 *dst, UInt_64 cap)
 		{
 			CoInitialize(0)
-			UInt_64 bi = Libc.Malloc(64)
+			UInt_64 bi = ehs::Libc::Malloc(64)
 			if (bi == 0)
 				Return 2
-			Libc.Memset(bi, 0, 64)
+			ehs::Libc::Memset(bi, 0, 64)
 			Char_8 title[] = "Project Folder"
 			UInt_64 *p = (UInt_64 *)bi
 			p[3] = title
@@ -221,7 +221,7 @@ Namespace ehs
 			UInt_32 *w = (UInt_32 *)bi
 			w[8] = 65
 			UInt_64 pidl = SHBrowseForFolderA(bi)
-			Libc.Free(bi)
+			ehs::Libc::Free(bi)
 			if (pidl == 0)
 				Return 1
 			UInt_32 ok = SHGetPathFromIDListA(pidl, g_out)
@@ -258,10 +258,10 @@ Namespace ehs
 			UInt_64 inst = GetModuleHandleA(0)
 			if (g_prompt_class == 0)
 			{
-				UInt_64 wc = Libc.Malloc(72)
+				UInt_64 wc = ehs::Libc::Malloc(72)
 				if (wc == 0)
 					Return 1
-				Libc.Memset(wc, 0, 72)
+				ehs::Libc::Memset(wc, 0, 72)
 				UInt_64 *q = (UInt_64 *)wc
 				UInt_64 proc = 0
 				proc = FnAddr(PromptProc)
@@ -270,7 +270,7 @@ Namespace ehs
 				Char_8 cls[] = "ArctyxPrompt"
 				q[8] = cls
 				RegisterClassA(wc)
-				Libc.Free(wc)
+				ehs::Libc::Free(wc)
 				g_prompt_class = 1
 			}
 			g_prompt_done = 0
@@ -293,7 +293,7 @@ Namespace ehs
 			if (g_prompt_edit != 0)
 				SetFocus(g_prompt_edit)
 			ShowWindow(hwnd, 5)
-			UInt_64 msg = Libc.Malloc(48)
+			UInt_64 msg = ehs::Libc::Malloc(48)
 			if (msg == 0)
 				Return 1
 			While (g_prompt_done == 0)
@@ -304,7 +304,7 @@ Namespace ehs
 				TranslateMessage(msg)
 				DispatchMessageA(msg)
 			}
-			Libc.Free(msg)
+			ehs::Libc::Free(msg)
 			if (g_prompt_ok == 0)
 				Return 1
 			g_prompt_edit = 0
@@ -335,7 +335,7 @@ Namespace ehs
 
 		Void TellBadArctyxPath()
 		{
-			Char_8 text[] = "Could not find ArctyxTools and std/Heap at that path."
+			Char_8 text[] = "Could not find ArctyxTools and Heap at that path."
 			Char_8 title[] = "Arctyx Path"
 			MessageBoxA(0, text, title, 16)
 			Return

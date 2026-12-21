@@ -42,38 +42,38 @@ Namespace ehs
 		{
 			if (g_h_pos_heap == 0)
 			{
-				g_h_pos_heap = Libc.Malloc(HIST_BYTES)
+				g_h_pos_heap = ehs::Libc::Malloc(HIST_BYTES)
 				if (g_h_pos_heap == 0)
 					Return 1
-				Libc.Memset(g_h_pos_heap, 0, HIST_BYTES)
+				ehs::Libc::Memset(g_h_pos_heap, 0, HIST_BYTES)
 			}
 			if (g_h_old_heap == 0)
 			{
-				g_h_old_heap = Libc.Malloc(HIST_BYTES)
+				g_h_old_heap = ehs::Libc::Malloc(HIST_BYTES)
 				if (g_h_old_heap == 0)
 					Return 1
-				Libc.Memset(g_h_old_heap, 0, HIST_BYTES)
+				ehs::Libc::Memset(g_h_old_heap, 0, HIST_BYTES)
 			}
 			if (g_h_new_heap == 0)
 			{
-				g_h_new_heap = Libc.Malloc(HIST_BYTES)
+				g_h_new_heap = ehs::Libc::Malloc(HIST_BYTES)
 				if (g_h_new_heap == 0)
 					Return 1
-				Libc.Memset(g_h_new_heap, 0, HIST_BYTES)
+				ehs::Libc::Memset(g_h_new_heap, 0, HIST_BYTES)
 			}
 			if (g_h_blob_heap == 0)
 			{
-				g_h_blob_heap = Libc.Malloc(HIST_BYTES)
+				g_h_blob_heap = ehs::Libc::Malloc(HIST_BYTES)
 				if (g_h_blob_heap == 0)
 					Return 1
-				Libc.Memset(g_h_blob_heap, 0, HIST_BYTES)
+				ehs::Libc::Memset(g_h_blob_heap, 0, HIST_BYTES)
 			}
 			if (g_h_cur_heap == 0)
 			{
-				g_h_cur_heap = Libc.Malloc(HIST_BYTES)
+				g_h_cur_heap = ehs::Libc::Malloc(HIST_BYTES)
 				if (g_h_cur_heap == 0)
 					Return 1
-				Libc.Memset(g_h_cur_heap, 0, HIST_BYTES)
+				ehs::Libc::Memset(g_h_cur_heap, 0, HIST_BYTES)
 			}
 			Return 0
 		}
@@ -303,10 +303,10 @@ Namespace ehs
 		{
 			if (g_ready != 0)
 				Return 0
-			g_data = Libc.Malloc(CAP)
+			g_data = ehs::Libc::Malloc(CAP)
 			if (g_data == 0)
 				Return 1
-			Libc.Memset(g_data, 0, CAP)
+			ehs::Libc::Memset(g_data, 0, CAP)
 			g_len = 0
 			g_cursor = 0
 			g_anchor = 0
@@ -377,6 +377,299 @@ Namespace ehs
 			Return
 		}
 
+		UInt_64 BlobSep(UInt_64 ch)
+		{
+			ch = ch & 255
+			if (ch == 32)
+				Return 1
+			if (ch == 9)
+				Return 1
+			if (ch == 10)
+				Return 1
+			if (ch == 13)
+				Return 1
+			if (ch == 46)
+				Return 1
+			if (ch == 44)
+				Return 1
+			/* Encapsulators: () [] {} <> "" '' */
+			if (ch == 40)
+				Return 1
+			if (ch == 41)
+				Return 1
+			if (ch == 91)
+				Return 1
+			if (ch == 93)
+				Return 1
+			if (ch == 123)
+				Return 1
+			if (ch == 125)
+				Return 1
+			if (ch == 60)
+				Return 1
+			if (ch == 62)
+				Return 1
+			if (ch == 34)
+				Return 1
+			if (ch == 39)
+				Return 1
+			/* Operators: = + - * / % ! & | ^ ~ : */
+			if (ch == 61)
+				Return 1
+			if (ch == 43)
+				Return 1
+			if (ch == 45)
+				Return 1
+			if (ch == 42)
+				Return 1
+			if (ch == 47)
+				Return 1
+			if (ch == 37)
+				Return 1
+			if (ch == 33)
+				Return 1
+			if (ch == 38)
+				Return 1
+			if (ch == 124)
+				Return 1
+			if (ch == 94)
+				Return 1
+			if (ch == 126)
+				Return 1
+			if (ch == 58)
+				Return 1
+			Return 0
+		}
+
+		/* 1 when index sits on either byte of a two-character separator. */
+		UInt_64 PairSepAt(Char_8 *p, UInt_64 i, UInt_64 a, UInt_64 b)
+		{
+			if (p == 0)
+				Return 0
+			if (i >= g_len)
+				Return 0
+			UInt_64 ch = p[i]
+			ch = ch & 255
+			if (ch == a)
+			{
+				UInt_64 n = i + 1
+				if (n < g_len)
+				{
+					UInt_64 nx = p[n]
+					nx = nx & 255
+					if (nx == b)
+						Return 1
+				}
+			}
+			if (ch == b)
+			{
+				if (i > 0)
+				{
+					UInt_64 prev = p[i - 1]
+					prev = prev & 255
+					if (prev == a)
+						Return 1
+				}
+			}
+			Return 0
+		}
+
+		UInt_64 TwoCharOpAt(Char_8 *p, UInt_64 i)
+		{
+			if (PairSepAt(p, i, 43, 43) != 0)
+				Return 1
+			if (PairSepAt(p, i, 45, 45) != 0)
+				Return 1
+			if (PairSepAt(p, i, 45, 62) != 0)
+				Return 1
+			if (PairSepAt(p, i, 60, 61) != 0)
+				Return 1
+			if (PairSepAt(p, i, 62, 61) != 0)
+				Return 1
+			if (PairSepAt(p, i, 61, 61) != 0)
+				Return 1
+			if (PairSepAt(p, i, 33, 61) != 0)
+				Return 1
+			if (PairSepAt(p, i, 38, 38) != 0)
+				Return 1
+			if (PairSepAt(p, i, 124, 124) != 0)
+				Return 1
+			if (PairSepAt(p, i, 60, 60) != 0)
+				Return 1
+			if (PairSepAt(p, i, 62, 62) != 0)
+				Return 1
+			if (PairSepAt(p, i, 58, 58) != 0)
+				Return 1
+			Return 0
+		}
+
+		/* Start index of the two-character operator covering i, or i when none. */
+		UInt_64 TwoCharOpStart(Char_8 *p, UInt_64 i)
+		{
+			if (i > 0)
+			{
+				if (TwoCharOpAt(p, i - 1) != 0)
+				{
+					if (TwoCharOpAt(p, i) != 0)
+						Return i - 1
+				}
+			}
+			Return i
+		}
+
+		/* 1 when index sits on either byte of a `->` separator. */
+		UInt_64 ArrowSepAt(Char_8 *p, UInt_64 i)
+		{
+			Return PairSepAt(p, i, 45, 62)
+		}
+
+		/* 1 when index sits on either byte of a `::` separator. */
+		UInt_64 ColonSepAt(Char_8 *p, UInt_64 i)
+		{
+			Return PairSepAt(p, i, 58, 58)
+		}
+
+		UInt_64 BlobBoundAt(Char_8 *p, UInt_64 i)
+		{
+			if (i >= g_len)
+				Return 1
+			UInt_64 ch = p[i]
+			if (BlobSep(ch) != 0)
+				Return 1
+			if (ArrowSepAt(p, i) != 0)
+				Return 1
+			if (ColonSepAt(p, i) != 0)
+				Return 1
+			Return 0
+		}
+
+		/* Select the blob around pos. Spaces, tabs, newlines, encapsulators, and operators split blobs. */
+		Void SelectBlob(UInt_64 pos)
+		{
+			if (g_data == 0)
+				Return
+			if (g_len == 0)
+			{
+				g_cursor = 0
+				g_anchor = 0
+				Return
+			}
+			if (pos > g_len)
+				pos = g_len
+			Char_8 *p = (Char_8 *)g_data
+			UInt_64 at = pos
+			if (at >= g_len)
+				at = g_len - 1
+			UInt_64 seed = p[at]
+			seed = seed & 255
+			UInt_64 lo = at
+			UInt_64 hi = at + 1
+			if (BlobBoundAt(p, at) != 0)
+			{
+				if (seed != 10)
+				{
+					if (seed != 13)
+					{
+						if (TwoCharOpAt(p, at) != 0)
+						{
+							lo = TwoCharOpStart(p, at)
+							hi = lo + 2
+							if (hi > g_len)
+								hi = g_len
+						}
+						elif (seed == 32)
+						{
+							While (lo > 0)
+							{
+								UInt_64 left = p[lo - 1]
+								left = left & 255
+								if (left != 32)
+								{
+									if (left != 9)
+										Break
+								}
+								lo = lo - 1
+							}
+							While (hi < g_len)
+							{
+								UInt_64 right = p[hi]
+								right = right & 255
+								if (right != 32)
+								{
+									if (right != 9)
+										Break
+								}
+								hi = hi + 1
+							}
+						}
+						elif (seed == 9)
+						{
+							While (lo > 0)
+							{
+								UInt_64 left = p[lo - 1]
+								left = left & 255
+								if (left != 32)
+								{
+									if (left != 9)
+										Break
+								}
+								lo = lo - 1
+							}
+							While (hi < g_len)
+							{
+								UInt_64 right = p[hi]
+								right = right & 255
+								if (right != 32)
+								{
+									if (right != 9)
+										Break
+								}
+								hi = hi + 1
+							}
+						}
+						else
+						{
+							While (lo > 0)
+							{
+								UInt_64 left = p[lo - 1]
+								left = left & 255
+								if (left != seed)
+									Break
+								lo = lo - 1
+							}
+							While (hi < g_len)
+							{
+								UInt_64 right = p[hi]
+								right = right & 255
+								if (right != seed)
+									Break
+								hi = hi + 1
+							}
+						}
+					}
+				}
+			}
+			else
+			{
+				While (lo > 0)
+				{
+					if (BlobBoundAt(p, lo - 1) != 0)
+						Break
+					lo = lo - 1
+				}
+				While (hi < g_len)
+				{
+					if (BlobBoundAt(p, hi) != 0)
+						Break
+					hi = hi + 1
+				}
+			}
+			g_anchor = lo
+			g_cursor = hi
+			EnsureCursorVisible()
+			Return
+		}
+
 		/* Delete the selection if any; returns 1 if something was removed. */
 		UInt_64 DeleteSelection()
 		{
@@ -400,7 +693,7 @@ Namespace ehs
 			UInt_64 a = SelStart()
 			UInt_64 n = SelEnd() - a
 			Char_8 *p = (Char_8 *)g_data
-			Clipboard.Set(p + a, n)
+			ehs::Clipboard::Set(p + a, n)
 			Return
 		}
 
@@ -415,11 +708,11 @@ Namespace ehs
 
 		Void Paste()
 		{
-			Clipboard.Pull()
-			UInt_64 n = Clipboard.Len()
+			ehs::Clipboard::Pull()
+			UInt_64 n = ehs::Clipboard::Len()
 			if (n == 0)
 				Return
-			Char_8 *src = Clipboard.Text()
+			Char_8 *src = ehs::Clipboard::Text()
 			if (HasSel() != 0)
 			{
 				UInt_64 a = SelStart()
@@ -475,7 +768,7 @@ Namespace ehs
 			UInt_64 b = HistBlob(i)
 			if (b != 0)
 			{
-				Libc.Free(b)
+				ehs::Libc::Free(b)
 				SetHistBlob(i, 0)
 			}
 			Return
@@ -498,7 +791,7 @@ Namespace ehs
 		{
 			if (g_data == 0)
 				Return
-			Libc.Memset(g_data, 0, CAP)
+			ehs::Libc::Memset(g_data, 0, CAP)
 			g_len = 0
 			g_cursor = 0
 			g_anchor = 0
@@ -554,15 +847,15 @@ Namespace ehs
 			UInt_64 blob = 0
 			if (blobLen != 0)
 			{
-				blob = Libc.Malloc(blobLen)
+				blob = ehs::Libc::Malloc(blobLen)
 				if (blob == 0)
 					Return 1
 				if (oldLen != 0)
-					Libc.Memcpy(blob, g_data + pos, oldLen)
+					ehs::Libc::Memcpy(blob, g_data + pos, oldLen)
 				if (tlen != 0)
 				{
 					if (textAddr != 0)
-						Libc.Memcpy(blob + oldLen, textAddr, tlen)
+						ehs::Libc::Memcpy(blob + oldLen, textAddr, tlen)
 				}
 			}
 			SetHistPos(idx, pos)
@@ -647,6 +940,24 @@ Namespace ehs
 			Return
 		}
 
+		UInt_64 Save()
+		{
+			if (g_path[0] == 0)
+				Return 1
+			UInt_64 flags = ehs::Libc::O_WRONLY
+			flags = flags + ehs::Libc::O_CREAT
+			flags = flags + ehs::Libc::O_TRUNC
+			UInt_64 fd = ehs::Libc::OpenFile(g_path, flags, 420)
+			if (fd > 9223372036854775807)
+				Return 1
+			UInt_64 n = write(fd, g_data, g_len)
+			close(fd)
+			if (n != g_len)
+				Return 1
+			g_modified = 0
+			Return 0
+		}
+
 		UInt_64 Replace(UInt_64 pos, UInt_64 oldLen, Char_8 *text, UInt_64 tlen)
 		{
 			if (g_data == 0)
@@ -676,6 +987,8 @@ Namespace ehs
 			Char_8 *p = (Char_8 *)g_data
 			p[g_len] = 0
 			g_modified = 1
+			if (g_path[0] != 0)
+				Save()
 			Return 0
 		}
 
@@ -708,6 +1021,114 @@ Namespace ehs
 			if (Replace(g_cursor, 0, tmp, 1) == 0)
 			{
 				g_cursor = g_cursor + 1
+				g_anchor = g_cursor
+				EnsureCursorVisible()
+			}
+			Return
+		}
+
+		/* Newline plus the current line indent; extra tab after '{'. */
+		Void InsertNewline()
+		{
+			if (g_data == 0)
+				Return
+			if (HasSel() != 0)
+				DeleteSelection()
+			if (g_data == 0)
+				Return
+			Char_8 *p = (Char_8 *)g_data
+			UInt_64 start = LineStart(g_cursor)
+			UInt_64 baseLen = 0
+			UInt_64 i = start
+			While (i < g_len)
+			{
+				UInt_64 ch = p[i]
+				ch = ch & 255
+				if (ch == 10)
+					Break
+				if (ch != 32)
+				{
+					if (ch != 9)
+						Break
+				}
+				++baseLen
+				++i
+			}
+			UInt_64 extra = 0
+			UInt_64 j = g_cursor
+			While (j > start)
+			{
+				j = j - 1
+				UInt_64 prev = p[j]
+				prev = prev & 255
+				if (prev != 32)
+				{
+					if (prev != 9)
+					{
+						if (prev == 123)
+							extra = 1
+						Break
+					}
+				}
+			}
+			UInt_64 closeBrace = 0
+			UInt_64 k = g_cursor
+			While (k < g_len)
+			{
+				UInt_64 nxt = p[k]
+				nxt = nxt & 255
+				if (nxt == 10)
+					Break
+				if (nxt != 32)
+				{
+					if (nxt != 9)
+					{
+						if (nxt == 125)
+							closeBrace = 1
+						Break
+					}
+				}
+				++k
+			}
+			if (baseLen > 200)
+				baseLen = 200
+			Char_8 tmp[256]
+			UInt_64 tlen = 0
+			tmp[tlen] = 10
+			++tlen
+			i = 0
+			While (i < baseLen)
+			{
+				tmp[tlen] = p[start + i]
+				++tlen
+				++i
+			}
+			if (extra != 0)
+			{
+				tmp[tlen] = 9
+				++tlen
+			}
+			UInt_64 caretOff = tlen
+			if (extra != 0)
+			{
+				if (closeBrace != 0)
+				{
+					tmp[tlen] = 10
+					++tlen
+					i = 0
+					While (i < baseLen)
+					{
+						tmp[tlen] = p[start + i]
+						++tlen
+						++i
+					}
+				}
+			}
+			tmp[tlen] = 0
+			UInt_64 at = g_cursor
+			if (Replace(at, 0, tmp, tlen) == 0)
+			{
+				g_cursor = at + caretOff
 				g_anchor = g_cursor
 				EnsureCursorVisible()
 			}
@@ -1055,7 +1476,7 @@ Namespace ehs
 		{
 			if (Init() != 0)
 				Return 1
-			UInt_64 fd = open(path, Libc.O_RDONLY, 0)
+			UInt_64 fd = ehs::Libc::OpenFile(path, ehs::Libc::O_RDONLY, 0)
 			if (fd > 9223372036854775807)
 				Return 1
 			UInt_64 n = read(fd, g_data, CAP - 1)
@@ -1072,24 +1493,6 @@ Namespace ehs
 			g_modified = 0
 			ClearHistory()
 			SetPath(path)
-			Return 0
-		}
-
-		UInt_64 Save()
-		{
-			if (g_path[0] == 0)
-				Return 1
-			UInt_64 flags = Libc.O_WRONLY
-			flags = flags + Libc.O_CREAT
-			flags = flags + Libc.O_TRUNC
-			UInt_64 fd = open(g_path, flags, 420)
-			if (fd > 9223372036854775807)
-				Return 1
-			UInt_64 n = write(fd, g_data, g_len)
-			close(fd)
-			if (n != g_len)
-				Return 1
-			g_modified = 0
 			Return 0
 		}
 
@@ -1136,7 +1539,7 @@ Namespace ehs
 		{
 			if (needle == 0)
 				Return 18446744073709551615
-			UInt_64 nlen = Libc.StrLen(needle)
+			UInt_64 nlen = ehs::Libc::StrLen(needle)
 			if (nlen == 0)
 				Return 18446744073709551615
 			if (nlen > g_len)
@@ -1184,12 +1587,12 @@ Namespace ehs
 		{
 			if (needle == 0)
 				Return 18446744073709551615
-			UInt_64 nlen = Libc.StrLen(needle)
+			UInt_64 nlen = ehs::Libc::StrLen(needle)
 			if (nlen == 0)
 				Return 18446744073709551615
 			UInt_64 rlen = 0
 			if (repl != 0)
-				rlen = Libc.StrLen(repl)
+				rlen = ehs::Libc::StrLen(repl)
 			if (MatchAt(g_cursor, needle, nlen, caseSens) == 0)
 			{
 				UInt_64 found = FindNext(needle, caseSens)
@@ -1209,12 +1612,12 @@ Namespace ehs
 		{
 			if (needle == 0)
 				Return 0
-			UInt_64 nlen = Libc.StrLen(needle)
+			UInt_64 nlen = ehs::Libc::StrLen(needle)
 			if (nlen == 0)
 				Return 0
 			UInt_64 rlen = 0
 			if (repl != 0)
-				rlen = Libc.StrLen(repl)
+				rlen = ehs::Libc::StrLen(repl)
 			UInt_64 count = 0
 			UInt_64 pos = 0
 			While (pos + nlen <= g_len)
