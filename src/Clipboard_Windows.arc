@@ -38,14 +38,14 @@ Namespace ehs
 		Void PushSystem()
 		{
 			UInt_32 opened = OpenClipboard(0)
-			if (opened == 0)
+			If (opened == 0)
 				Return
 			EmptyClipboard()
 			UInt_64 mem = GlobalAlloc(2, g_len + 1)
-			if (mem != 0)
+			If (mem != 0)
 			{
 				UInt_64 ptr = GlobalLock(mem)
-				if (ptr != 0)
+				If (ptr != 0)
 				{
 					memcpy(ptr, g_data, g_len + 1)
 					GlobalUnlock(mem)
@@ -58,12 +58,12 @@ Namespace ehs
 
 		Void Set(Char_8 *src, UInt_64 n)
 		{
-			if (src == 0)
+			If (src == 0)
 			{
 				Clear()
 				Return
 			}
-			if (n >= CAP)
+			If (n >= CAP)
 				n = CAP - 1
 			UInt_64 i = 0
 			While (i < n)
@@ -82,16 +82,16 @@ Namespace ehs
 		UInt_64 Pull()
 		{
 			UInt_32 opened = OpenClipboard(0)
-			if (opened == 0)
+			If (opened == 0)
 				Return g_len
 			UInt_64 mem = GetClipboardData(1)
-			if (mem == 0)
+			If (mem == 0)
 			{
 				CloseClipboard()
 				Return g_len
 			}
 			UInt_64 ptr = GlobalLock(mem)
-			if (ptr == 0)
+			If (ptr == 0)
 			{
 				CloseClipboard()
 				Return g_len
@@ -103,7 +103,7 @@ Namespace ehs
 				UInt_64 ch = src[i]
 				ch = ch & 255
 				g_data[i] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Break
 				++i
 			}

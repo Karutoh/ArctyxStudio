@@ -29,7 +29,7 @@ Namespace ehs
 				UInt_64 ch = s[i]
 				ch = ch & 255
 				g_msg[i] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Return
 				++i
 			}
@@ -45,7 +45,7 @@ Namespace ehs
 				UInt_64 ch = src[i]
 				ch = ch & 255
 				dst[i] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Return
 				++i
 			}
@@ -70,23 +70,23 @@ Namespace ehs
 
 		Char_8 *Label()
 		{
-			if (g_state == ST_RUNNING)
+			If (g_state == ST_RUNNING)
 				Return g_lab_running
-			if (g_state == ST_STOPPED)
+			If (g_state == ST_STOPPED)
 				Return g_lab_stopped
 			Return g_lab_idle
 		}
 
 		UInt_64 IsRunning()
 		{
-			if (g_state == ST_RUNNING)
+			If (g_state == ST_RUNNING)
 				Return 1
 			Return 0
 		}
 
 		UInt_64 IsStopped()
 		{
-			if (g_state == ST_STOPPED)
+			If (g_state == ST_STOPPED)
 				Return 1
 			Return 0
 		}
@@ -351,20 +351,20 @@ Namespace ehs
 
 		UInt_64 Poll()
 		{
-			if (g_state != ST_RUNNING)
+			If (g_state != ST_RUNNING)
 				Return 0
-			if (g_pid == 0)
+			If (g_pid == 0)
 				Return 0
 			UInt_64 stbuf = ehs::Libc::Malloc(8)
-			if (stbuf == 0)
+			If (stbuf == 0)
 				Return 0
 			UInt_64 *st = (UInt_64 *)stbuf
 			st[0] = 0
 			UInt_64 r = waitpid(g_pid, stbuf, 1)
 			ehs::Libc::Free(stbuf)
-			if (r == 0)
+			If (r == 0)
 				Return 0
-			if (r > 9223372036854775807)
+			If (r > 9223372036854775807)
 				Return 0
 			g_pid = 0
 			g_state = ST_IDLE
@@ -376,23 +376,23 @@ Namespace ehs
 
 		UInt_64 Start(Char_8 *exe)
 		{
-			if (exe == 0)
+			If (exe == 0)
 			{
 				Char_8 e0[] = "No executable — Build first"
 				SetMsg(e0)
 				Return 1
 			}
-			if (exe[0] == 0)
+			If (exe[0] == 0)
 			{
 				Char_8 e1[] = "No executable — Build first"
 				SetMsg(e1)
 				Return 1
 			}
-			if (g_pid != 0)
+			If (g_pid != 0)
 				Stop()
 			CopyZ(g_exe, exe, 512)
 			ehs::Dwarf::Load(g_exe)
-			if (ehs::Build::BeginIoCapture(g_exe) != 0)
+			If (ehs::Build::BeginIoCapture(g_exe) != 0)
 			{
 				Char_8 epipe[] = "console pipe failed"
 				SetMsg(epipe)
@@ -400,15 +400,15 @@ Namespace ehs
 			}
 			UInt_64 wfd = ehs::Build::CaptureWriteFd()
 			UInt_64 argv = ehs::Libc::Malloc(16)
-			if (argv == 0)
+			If (argv == 0)
 				Return 1
 			UInt_64 *a = (UInt_64 *)argv
 			a[0] = g_exe
 			a[1] = 0
 			UInt_64 pid = fork()
-			if (pid == 0)
+			If (pid == 0)
 			{
-				if (wfd != 0)
+				If (wfd != 0)
 				{
 					dup2(wfd, 1)
 					dup2(wfd, 2)
@@ -418,7 +418,7 @@ Namespace ehs
 			}
 			ehs::Libc::Free(argv)
 			ehs::Build::CaptureParentDone()
-			if (pid > 9223372036854775807)
+			If (pid > 9223372036854775807)
 			{
 				ehs::Build::AbortIoCapture()
 				Char_8 fail[] = "Could not start debuggee"
@@ -434,7 +434,7 @@ Namespace ehs
 
 		UInt_64 Cont()
 		{
-			if (g_pid == 0)
+			If (g_pid == 0)
 				Return 1
 			g_state = ST_RUNNING
 			Return 0
@@ -442,11 +442,11 @@ Namespace ehs
 
 		UInt_64 Stop()
 		{
-			if (g_pid != 0)
+			If (g_pid != 0)
 			{
 				kill(g_pid, 9)
 				UInt_64 stbuf = ehs::Libc::Malloc(8)
-				if (stbuf != 0)
+				If (stbuf != 0)
 				{
 					waitpid(g_pid, stbuf, 0)
 					ehs::Libc::Free(stbuf)

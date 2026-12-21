@@ -22,13 +22,13 @@ Namespace ehs
 		Void SetText(Char_8 *s)
 		{
 			Clear()
-			if (s == 0)
+			If (s == 0)
 				Return
 			UInt_64 i = 0
 			While (i + 1 < CAP)
 			{
 				UInt_64 ch = s[i] & 255
-				if (ch == 0)
+				If (ch == 0)
 					Break
 				g_text[i] = ch
 				++i
@@ -93,7 +93,7 @@ Namespace ehs
 
 		Void SetCursor(UInt_64 pos)
 		{
-			if (pos > g_len)
+			If (pos > g_len)
 				pos = g_len
 			g_cur = pos
 			Return
@@ -102,11 +102,11 @@ Namespace ehs
 		Void InsertChar(UInt_64 ch)
 		{
 			ch = ch & 255
-			if (ch < 32)
+			If (ch < 32)
 				Return
-			if (ch >= 127)
+			If (ch >= 127)
 				Return
-			if (g_len + 1 >= CAP)
+			If (g_len + 1 >= CAP)
 				Return
 			UInt_64 i = g_len
 			While (i > g_cur)
@@ -123,7 +123,7 @@ Namespace ehs
 
 		Void Backspace()
 		{
-			if (g_cur == 0)
+			If (g_cur == 0)
 				Return
 			UInt_64 i = g_cur - 1
 			While (i + 1 < g_len)
@@ -139,14 +139,14 @@ Namespace ehs
 
 		Void MoveLeft(UInt_64 extend)
 		{
-			if (g_cur > 0)
+			If (g_cur > 0)
 				g_cur = g_cur - 1
 			Return
 		}
 
 		Void MoveRight(UInt_64 extend)
 		{
-			if (g_cur < g_len)
+			If (g_cur < g_len)
 				g_cur = g_cur + 1
 			Return
 		}

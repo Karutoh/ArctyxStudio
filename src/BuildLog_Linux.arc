@@ -12,10 +12,10 @@ Namespace ehs
 
 		UInt_64 Init()
 		{
-			if (g_ready != 0)
+			If (g_ready != 0)
 				Return 0
 			g_buf = ehs::Libc::Malloc(CAP)
-			if (g_buf == 0)
+			If (g_buf == 0)
 				Return 1
 			ehs::Libc::Memset(g_buf, 0, CAP)
 			g_len = 0
@@ -25,7 +25,7 @@ Namespace ehs
 
 		Void Clear()
 		{
-			if (g_buf == 0)
+			If (g_buf == 0)
 				Return
 			ehs::Libc::Memset(g_buf, 0, CAP)
 			g_len = 0
@@ -34,15 +34,15 @@ Namespace ehs
 
 		Void Append(Char_8 *s, UInt_64 n)
 		{
-			if (Init() != 0)
+			If (Init() != 0)
 				Return
-			if (s == 0)
+			If (s == 0)
 				Return
-			if (n == 0)
+			If (n == 0)
 				n = ehs::Libc::StrLen(s)
-			if (n == 0)
+			If (n == 0)
 				Return
-			if (g_len + n >= CAP)
+			If (g_len + n >= CAP)
 			{
 				/* drop oldest half */
 				UInt_64 keep = CAP / 2
@@ -77,9 +77,9 @@ Namespace ehs
 		/* Number of display lines (final partial line counts). */
 		UInt_64 LineCount()
 		{
-			if (g_buf == 0)
+			If (g_buf == 0)
 				Return 0
-			if (g_len == 0)
+			If (g_len == 0)
 				Return 0
 			Char_8 *p = (Char_8 *)g_buf
 			UInt_64 n = 1
@@ -88,9 +88,9 @@ Namespace ehs
 			{
 				UInt_64 ch = p[i]
 				ch = ch & 255
-				if (ch == 10)
+				If (ch == 10)
 				{
-					if (i + 1 < g_len)
+					If (i + 1 < g_len)
 						n = n + 1
 				}
 				++i
@@ -101,7 +101,7 @@ Namespace ehs
 		/* Longest line length in characters (tabs count as 1). */
 		UInt_64 MaxCols()
 		{
-			if (g_buf == 0)
+			If (g_buf == 0)
 				Return 1
 			Char_8 *p = (Char_8 *)g_buf
 			UInt_64 maxc = 1
@@ -111,19 +111,19 @@ Namespace ehs
 			{
 				UInt_64 ch = p[i]
 				ch = ch & 255
-				if (ch == 10)
+				If (ch == 10)
 				{
-					if (col > maxc)
+					If (col > maxc)
 						maxc = col
 					col = 0
 				}
-				else
+				Else
 					col = col + 1
 				++i
 			}
-			if (col > maxc)
+			If (col > maxc)
 				maxc = col
-			if (maxc == 0)
+			If (maxc == 0)
 				maxc = 1
 			Return maxc
 		}
@@ -131,36 +131,36 @@ Namespace ehs
 		/* Copy 0-based line into dst (NUL-terminated). Returns length. */
 		UInt_64 CopyLine(UInt_64 idx, Char_8 *dst, UInt_64 cap)
 		{
-			if (dst == 0)
+			If (dst == 0)
 				Return 0
-			if (cap == 0)
+			If (cap == 0)
 				Return 0
 			dst[0] = 0
-			if (g_buf == 0)
+			If (g_buf == 0)
 				Return 0
 			Char_8 *p = (Char_8 *)g_buf
 			UInt_64 line = 0
 			UInt_64 i = 0
 			While (i < g_len)
 			{
-				if (line == idx)
+				If (line == idx)
 					Break
 				UInt_64 ch = p[i]
 				ch = ch & 255
 				++i
-				if (ch == 10)
+				If (ch == 10)
 					line = line + 1
 			}
-			if (line != idx)
+			If (line != idx)
 				Return 0
 			UInt_64 n = 0
 			While (i < g_len)
 			{
 				UInt_64 ch2 = p[i]
 				ch2 = ch2 & 255
-				if (ch2 == 10)
+				If (ch2 == 10)
 					Break
-				if (n + 1 >= cap)
+				If (n + 1 >= cap)
 					Break
 				dst[n] = ch2
 				++n

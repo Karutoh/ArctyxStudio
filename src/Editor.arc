@@ -10,7 +10,7 @@ Namespace ehs
 			/* Only init the empty buffer — ehs::Ui::Load / ApplyProject opens the
 			   project entry. Loading src/Main.arc here stole the editor from
 			   the restored project (relative path from Studio's cwd). */
-			if (ehs::Buffer::Init() != 0)
+			If (ehs::Buffer::Init() != 0)
 				Return 1
 			ehs::Buffer::Clear()
 			Char_8 empty[] = ""

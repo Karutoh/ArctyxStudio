@@ -60,7 +60,7 @@ Namespace ehs
 				UInt_64 ch = src[i]
 				ch = ch & 255
 				dst[i] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Return
 				++i
 			}
@@ -91,7 +91,7 @@ Namespace ehs
 
 		Void Ensure()
 		{
-			if (g_ready == 0)
+			If (g_ready == 0)
 				SetDefaults()
 			Return
 		}
@@ -115,9 +115,9 @@ Namespace ehs
 		UInt_64 BeginIoCapture(Char_8 *exe)
 		{
 			Ensure()
-			if (g_run_on != 0)
+			If (g_run_on != 0)
 				KillRun()
-			if (g_cap_wfd != 0)
+			If (g_cap_wfd != 0)
 			{
 				close(g_cap_wfd)
 				g_cap_wfd = 0
@@ -128,20 +128,20 @@ Namespace ehs
 			ehs::OutLog::Init()
 			ehs::OutLog::Clear()
 			ehs::OutLog::AppendZ(g_msg_dbg)
-			if (exe != 0)
+			If (exe != 0)
 			{
-				if (exe[0] != 0)
+				If (exe[0] != 0)
 					ehs::OutLog::AppendZ(exe)
 			}
 			ehs::OutLog::AppendZ(g_msg_nl)
 			UInt_64 pfds = ehs::Libc::Malloc(8)
-			if (pfds == 0)
+			If (pfds == 0)
 				Return 1
 			UInt_32 *fds = (UInt_32 *)pfds
 			fds[0] = 0
 			fds[1] = 0
 			UInt_64 pr = pipe2(pfds, ehs::Libc::O_NONBLOCK)
-			if (pr != 0)
+			If (pr != 0)
 			{
 				ehs::Libc::Free(pfds)
 				Return 1
@@ -155,7 +155,7 @@ Namespace ehs
 
 		Void CaptureParentDone()
 		{
-			if (g_cap_wfd != 0)
+			If (g_cap_wfd != 0)
 			{
 				close(g_cap_wfd)
 				g_cap_wfd = 0
@@ -167,7 +167,7 @@ Namespace ehs
 		{
 			DrainRunPipe()
 			CloseRunPipe()
-			if (g_cap_wfd != 0)
+			If (g_cap_wfd != 0)
 			{
 				close(g_cap_wfd)
 				g_cap_wfd = 0
@@ -180,17 +180,17 @@ Namespace ehs
 
 		Void AbortIoCapture()
 		{
-			if (g_run_on == 0)
+			If (g_run_on == 0)
 			{
-				if (g_run_rfd == 0)
+				If (g_run_rfd == 0)
 				{
-					if (g_cap_wfd == 0)
+					If (g_cap_wfd == 0)
 						Return
 				}
 			}
 			DrainRunPipe()
 			CloseRunPipe()
-			if (g_cap_wfd != 0)
+			If (g_cap_wfd != 0)
 			{
 				close(g_cap_wfd)
 				g_cap_wfd = 0
@@ -208,7 +208,7 @@ Namespace ehs
 		{
 			Ensure()
 			g_prefer_out[0] = 0
-			if (path == 0)
+			If (path == 0)
 				Return
 			UInt_64 i = 0
 			While (i + 1 < 512)
@@ -216,7 +216,7 @@ Namespace ehs
 				UInt_64 ch = path[i]
 				ch = ch & 255
 				g_prefer_out[i] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Return
 				++i
 			}
@@ -293,12 +293,12 @@ Namespace ehs
 			line[25] = 32
 			UInt_64 p = 26
 			UInt_64 v = code & 255
-			if (v >= 100)
+			If (v >= 100)
 			{
 				line[p] = 48 + (v / 100)
 				++p
 			}
-			if (v >= 10)
+			If (v >= 10)
 			{
 				line[p] = 48 + ((v / 10) % 10)
 				++p
@@ -333,7 +333,7 @@ Namespace ehs
 
 		Char_8 *ArchAt(UInt_64 i)
 		{
-			if (i == 0)
+			If (i == 0)
 				Return g_arch_x64
 			Return g_arch_a64
 		}
@@ -345,9 +345,9 @@ Namespace ehs
 
 		Char_8 *TargetAt(UInt_64 i)
 		{
-			if (i == 0)
+			If (i == 0)
 				Return g_tgt_linux
-			if (i == 1)
+			If (i == 1)
 				Return g_tgt_win
 			Return g_tgt_mac
 		}
@@ -379,7 +379,7 @@ Namespace ehs
 
 		Char_8 *ModeAt(UInt_64 i)
 		{
-			if (i == 0)
+			If (i == 0)
 				Return g_mode_debug
 			Return g_mode_release
 		}
@@ -387,7 +387,7 @@ Namespace ehs
 		Char_8 *Mode()
 		{
 			Ensure()
-			if (g_debug != 0)
+			If (g_debug != 0)
 				Return g_mode_debug
 			Return g_mode_release
 		}
@@ -395,9 +395,9 @@ Namespace ehs
 		Void SetModeAt(UInt_64 i)
 		{
 			Ensure()
-			if (i == 0)
+			If (i == 0)
 				g_debug = 1
-			else
+			Else
 				g_debug = 0
 			Return
 		}
@@ -406,7 +406,7 @@ Namespace ehs
 		{
 			Ensure()
 			g_gui = 0
-			if (on != 0)
+			If (on != 0)
 				g_gui = 1
 			Return
 		}
@@ -423,11 +423,11 @@ Namespace ehs
 		Void ResolveTools()
 		{
 			Ensure()
-			if (g_locked != 0)
+			If (g_locked != 0)
 				Return
 			Char_8 env[] = "ARCTYX_TOOLS"
 			Char_8 *e = getenv(env)
-			if (e != 0)
+			If (e != 0)
 			{
 				UInt_64 i = 0
 				While (i + 1 < 512)
@@ -435,7 +435,7 @@ Namespace ehs
 					UInt_64 ch = e[i]
 					ch = ch & 255
 					g_tools[i] = ch
-					if (ch == 0)
+					If (ch == 0)
 						Return
 					++i
 				}
@@ -449,7 +449,7 @@ Namespace ehs
 				UInt_64 ch2 = def[j]
 				ch2 = ch2 & 255
 				g_tools[j] = ch2
-				if (ch2 == 0)
+				If (ch2 == 0)
 					Return
 				++j
 			}
@@ -460,11 +460,11 @@ Namespace ehs
 		Void ResolveHeap()
 		{
 			Ensure()
-			if (g_locked != 0)
+			If (g_locked != 0)
 				Return
 			Char_8 env[] = "ARCTYX_HEAP"
 			Char_8 *e = getenv(env)
-			if (e != 0)
+			If (e != 0)
 			{
 				UInt_64 i = 0
 				While (i + 1 < 512)
@@ -472,7 +472,7 @@ Namespace ehs
 					UInt_64 ch = e[i]
 					ch = ch & 255
 					g_heap[i] = ch
-					if (ch == 0)
+					If (ch == 0)
 						Return
 					++i
 				}
@@ -486,7 +486,7 @@ Namespace ehs
 				UInt_64 ch2 = def[j]
 				ch2 = ch2 & 255
 				g_heap[j] = ch2
-				if (ch2 == 0)
+				If (ch2 == 0)
 					Return
 				++j
 			}
@@ -503,19 +503,19 @@ Namespace ehs
 				UInt_64 ch = src[i]
 				ch = ch & 255
 				g_out[i] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Break
-				if (ch == 46)
+				If (ch == 46)
 					lastDot = i
 				++i
 			}
-			if (lastDot != 18446744073709551615)
+			If (lastDot != 18446744073709551615)
 				g_out[lastDot] = 0
-			else
+			Else
 			{
 				/* append .out */
 				UInt_64 n = ehs::Libc::StrLen(g_out)
-				if (n + 5 < 512)
+				If (n + 5 < 512)
 				{
 					g_out[n] = 46
 					g_out[n + 1] = 111
@@ -529,7 +529,7 @@ Namespace ehs
 
 		Void ResolveOut(Char_8 *src)
 		{
-			if (g_prefer_out[0] != 0)
+			If (g_prefer_out[0] != 0)
 			{
 				CopyZ(g_out, g_prefer_out, 512)
 				g_prefer_out[0] = 0
@@ -543,13 +543,13 @@ Namespace ehs
 		{
 			/* pipe(2) writes two 32-bit fds */
 			UInt_64 pfds = ehs::Libc::Malloc(8)
-			if (pfds == 0)
+			If (pfds == 0)
 				Return 1
 			UInt_32 *fds = (UInt_32 *)pfds
 			fds[0] = 0
 			fds[1] = 0
 			UInt_64 pr = pipe(pfds)
-			if (pr != 0)
+			If (pr != 0)
 			{
 				ehs::Libc::Free(pfds)
 				Return 1
@@ -557,7 +557,7 @@ Namespace ehs
 			UInt_64 rfd = fds[0]
 			UInt_64 wfd = fds[1]
 			UInt_64 pid = fork()
-			if (pid == 0)
+			If (pid == 0)
 			{
 				close(rfd)
 				dup2(wfd, 1)
@@ -566,7 +566,7 @@ Namespace ehs
 				execv(argv0, argv)
 				exit(127)
 			}
-			if (pid > 9223372036854775807)
+			If (pid > 9223372036854775807)
 			{
 				close(rfd)
 				close(wfd)
@@ -578,9 +578,9 @@ Namespace ehs
 			While (1)
 			{
 				UInt_64 n = read(rfd, chunk, 255)
-				if (n == 0)
+				If (n == 0)
 					Break
-				if (n > 9223372036854775807)
+				If (n > 9223372036854775807)
 					Break
 				chunk[n] = 0
 				ehs::BuildLog::Append(chunk, n)
@@ -588,7 +588,7 @@ Namespace ehs
 			close(rfd)
 			ehs::Libc::Free(pfds)
 			UInt_64 stbuf = ehs::Libc::Malloc(8)
-			if (stbuf == 0)
+			If (stbuf == 0)
 				Return 1
 			UInt_64 *st = (UInt_64 *)stbuf
 			st[0] = 0
@@ -617,18 +617,18 @@ Namespace ehs
 
 			/* argv: tools, [-g], [--gui], --arch, arch, --target, target, --heap, heap, src, out, NULL */
 			UInt_64 argv = ehs::Libc::Malloc(96)
-			if (argv == 0)
+			If (argv == 0)
 				Return 1
 			UInt_64 *a = (UInt_64 *)argv
 			UInt_64 i = 0
 			a[i] = g_tools
 			++i
-			if (g_debug != 0)
+			If (g_debug != 0)
 			{
 				a[i] = g_flag_g
 				++i
 			}
-			if (g_gui != 0)
+			If (g_gui != 0)
 			{
 				a[i] = g_flag_gui
 				++i
@@ -653,23 +653,23 @@ Namespace ehs
 
 			UInt_64 rc = RunCapture(g_tools, argv)
 			ehs::Libc::Free(argv)
-			if (rc == 0)
+			If (rc == 0)
 			{
 				chmod(g_out, 493)
 				ehs::BuildLog::AppendZ(g_msg_ok)
 			}
-			else
+			Else
 			{
 				ehs::BuildLog::AppendZ(g_msg_bad)
 				Char_8 digits[8]
 				UInt_64 p = 0
 				UInt_64 v = rc & 255
-				if (v >= 100)
+				If (v >= 100)
 				{
 					digits[p] = 48 + (v / 100)
 					++p
 				}
-				if (v >= 10)
+				If (v >= 10)
 				{
 					digits[p] = 48 + ((v / 10) % 10)
 					++p
@@ -691,14 +691,14 @@ Namespace ehs
 		UInt_64 CompileBuffer()
 		{
 			Char_8 *path = ehs::Buffer::Path()
-			if (path[0] == 0)
+			If (path[0] == 0)
 			{
 				Char_8 err[] = "No file path — save or open a .arc first\n"
 				ehs::BuildLog::Init()
 				ehs::BuildLog::AppendZ(err)
 				Return 1
 			}
-			if (ehs::Buffer::Modified() != 0)
+			If (ehs::Buffer::Modified() != 0)
 				ehs::Buffer::Save()
 			Return CompilePath(path)
 		}
@@ -706,18 +706,18 @@ Namespace ehs
 		/* Compile an explicit path (project entry). */
 		UInt_64 CompileEntry(Char_8 *path)
 		{
-			if (path == 0)
+			If (path == 0)
 				Return CompileBuffer()
-			if (path[0] == 0)
+			If (path[0] == 0)
 				Return CompileBuffer()
-			if (ehs::Buffer::Modified() != 0)
+			If (ehs::Buffer::Modified() != 0)
 				ehs::Buffer::Save()
 			Return CompilePath(path)
 		}
 
 		Void CloseRunPipe()
 		{
-			if (g_run_rfd != 0)
+			If (g_run_rfd != 0)
 			{
 				close(g_run_rfd)
 				g_run_rfd = 0
@@ -727,15 +727,15 @@ Namespace ehs
 
 		Void DrainRunPipe()
 		{
-			if (g_run_rfd == 0)
+			If (g_run_rfd == 0)
 				Return
 			Char_8 chunk[256]
 			While (1)
 			{
 				UInt_64 n = read(g_run_rfd, chunk, 255)
-				if (n == 0)
+				If (n == 0)
 					Break
-				if (n > 9223372036854775807)
+				If (n > 9223372036854775807)
 					Break
 				chunk[n] = 0
 				ehs::OutLog::Append(chunk, n)
@@ -755,13 +755,13 @@ Namespace ehs
 
 		Void KillRun()
 		{
-			if (g_run_on == 0)
+			If (g_run_on == 0)
 				Return
-			if (g_run_pid != 0)
+			If (g_run_pid != 0)
 			{
 				kill(g_run_pid, 9)
 				UInt_64 stbuf = ehs::Libc::Malloc(8)
-				if (stbuf != 0)
+				If (stbuf != 0)
 				{
 					UInt_64 *st = (UInt_64 *)stbuf
 					st[0] = 0
@@ -782,37 +782,37 @@ Namespace ehs
 		/* Non-blocking poll — returns 1 if console/UI should refresh. */
 		UInt_64 PollRun()
 		{
-			if (g_run_on == 0)
+			If (g_run_on == 0)
 				Return 0
 			UInt_64 dirty = 0
-			if (g_run_rfd != 0)
+			If (g_run_rfd != 0)
 			{
 				Char_8 chunk[256]
 				While (1)
 				{
 					UInt_64 n = read(g_run_rfd, chunk, 255)
-					if (n == 0)
+					If (n == 0)
 						Break
-					if (n > 9223372036854775807)
+					If (n > 9223372036854775807)
 						Break
 					chunk[n] = 0
 					ehs::OutLog::Append(chunk, n)
 					dirty = 1
 				}
 			}
-			if (g_run_pid == 0)
+			If (g_run_pid == 0)
 				Return dirty
 			UInt_64 stbuf = ehs::Libc::Malloc(8)
-			if (stbuf == 0)
+			If (stbuf == 0)
 				Return dirty
 			UInt_64 *st = (UInt_64 *)stbuf
 			st[0] = 0
 			UInt_64 r = waitpid(g_run_pid, stbuf, 1)
 			UInt_64 status = st[0]
 			ehs::Libc::Free(stbuf)
-			if (r == 0)
+			If (r == 0)
 				Return dirty
-			if (r > 9223372036854775807)
+			If (r > 9223372036854775807)
 				Return dirty
 			UInt_64 code = status >> 8
 			code = code & 255
@@ -822,14 +822,14 @@ Namespace ehs
 
 		UInt_64 RunOut()
 		{
-			if (g_run_on != 0)
+			If (g_run_on != 0)
 				KillRun()
-			if (g_prefer_out[0] != 0)
+			If (g_prefer_out[0] != 0)
 			{
 				CopyZ(g_out, g_prefer_out, 512)
 				g_prefer_out[0] = 0
 			}
-			if (g_out[0] == 0)
+			If (g_out[0] == 0)
 			{
 				ehs::OutLog::AppendZ(g_msg_no_out)
 				Return 1
@@ -842,14 +842,14 @@ Namespace ehs
 			ehs::OutLog::AppendZ(g_msg_nl)
 
 			UInt_64 pfds = ehs::Libc::Malloc(8)
-			if (pfds == 0)
+			If (pfds == 0)
 				Return 1
 			UInt_32 *fds = (UInt_32 *)pfds
 			fds[0] = 0
 			fds[1] = 0
 			/* O_NONBLOCK so PollRun never blocks the UI. */
 			UInt_64 pr = pipe2(pfds, ehs::Libc::O_NONBLOCK)
-			if (pr != 0)
+			If (pr != 0)
 			{
 				ehs::Libc::Free(pfds)
 				Return 1
@@ -857,7 +857,7 @@ Namespace ehs
 			UInt_64 rfd = fds[0]
 			UInt_64 wfd = fds[1]
 			UInt_64 argv = ehs::Libc::Malloc(16)
-			if (argv == 0)
+			If (argv == 0)
 			{
 				close(rfd)
 				close(wfd)
@@ -868,7 +868,7 @@ Namespace ehs
 			a[0] = g_out
 			a[1] = 0
 			UInt_64 pid = fork()
-			if (pid == 0)
+			If (pid == 0)
 			{
 				close(rfd)
 				dup2(wfd, 1)
@@ -880,12 +880,12 @@ Namespace ehs
 			ehs::Libc::Free(argv)
 			close(wfd)
 			ehs::Libc::Free(pfds)
-			if (pid > 9223372036854775807)
+			If (pid > 9223372036854775807)
 			{
 				close(rfd)
 				Return 1
 			}
-			if (pid == 0)
+			If (pid == 0)
 			{
 				close(rfd)
 				Return 1

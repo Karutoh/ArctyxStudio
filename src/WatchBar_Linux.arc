@@ -48,13 +48,13 @@ Namespace ehs
 		Void SetText(Char_8 *s)
 		{
 			Clear()
-			if (s == 0)
+			If (s == 0)
 				Return
 			UInt_64 i = 0
 			While (i + 1 < CAP)
 			{
 				UInt_64 ch = s[i] & 255
-				if (ch == 0)
+				If (ch == 0)
 					Break
 				g_text[i] = ch
 				++i
@@ -79,10 +79,10 @@ Namespace ehs
 
 		Void PushHist()
 		{
-			if (g_h_lock != 0)
+			If (g_h_lock != 0)
 				Return
 			g_h_n = g_h_i
-			if (g_h_n >= HIST_MAX)
+			If (g_h_n >= HIST_MAX)
 			{
 				UInt_64 j = 0
 				While (j + 1 < HIST_MAX)
@@ -117,12 +117,12 @@ Namespace ehs
 
 		Void Undo()
 		{
-			if (g_h_i == 0)
+			If (g_h_i == 0)
 				Return
 			/* Snapshot current tip once so redo can restore it. */
-			if (g_h_i == g_h_n)
+			If (g_h_i == g_h_n)
 			{
-				if (g_h_n < HIST_MAX)
+				If (g_h_n < HIST_MAX)
 				{
 					UInt_64 idx = g_h_n
 					CopySlot(HistSlot(idx), g_text)
@@ -141,7 +141,7 @@ Namespace ehs
 
 		Void Redo()
 		{
-			if (g_h_i + 1 >= g_h_n)
+			If (g_h_i + 1 >= g_h_n)
 				Return
 			g_h_i = g_h_i + 1
 			g_h_lock = 1
@@ -200,21 +200,21 @@ Namespace ehs
 
 		UInt_64 HasSel()
 		{
-			if (g_anc != g_cur)
+			If (g_anc != g_cur)
 				Return 1
 			Return 0
 		}
 
 		UInt_64 SelStart()
 		{
-			if (g_anc < g_cur)
+			If (g_anc < g_cur)
 				Return g_anc
 			Return g_cur
 		}
 
 		UInt_64 SelEnd()
 		{
-			if (g_anc > g_cur)
+			If (g_anc > g_cur)
 				Return g_anc
 			Return g_cur
 		}
@@ -234,7 +234,7 @@ Namespace ehs
 
 		Void SetCursor(UInt_64 pos)
 		{
-			if (pos > g_len)
+			If (pos > g_len)
 				pos = g_len
 			g_cur = pos
 			g_anc = pos
@@ -243,7 +243,7 @@ Namespace ehs
 
 		Void ExtendTo(UInt_64 pos)
 		{
-			if (pos > g_len)
+			If (pos > g_len)
 				pos = g_len
 			g_cur = pos
 			Return
@@ -251,7 +251,7 @@ Namespace ehs
 
 		UInt_64 DeleteSelection()
 		{
-			if (HasSel() == 0)
+			If (HasSel() == 0)
 				Return 0
 			PushHist()
 			UInt_64 a = SelStart()
@@ -273,36 +273,36 @@ Namespace ehs
 
 		Void MoveLeft(UInt_64 extend)
 		{
-			if (extend == 0)
+			If (extend == 0)
 			{
-				if (HasSel() != 0)
+				If (HasSel() != 0)
 				{
 					g_cur = SelStart()
 					g_anc = g_cur
 					Return
 				}
 			}
-			if (g_cur > 0)
+			If (g_cur > 0)
 				g_cur = g_cur - 1
-			if (extend == 0)
+			If (extend == 0)
 				g_anc = g_cur
 			Return
 		}
 
 		Void MoveRight(UInt_64 extend)
 		{
-			if (extend == 0)
+			If (extend == 0)
 			{
-				if (HasSel() != 0)
+				If (HasSel() != 0)
 				{
 					g_cur = SelEnd()
 					g_anc = g_cur
 					Return
 				}
 			}
-			if (g_cur < g_len)
+			If (g_cur < g_len)
 				g_cur = g_cur + 1
-			if (extend == 0)
+			If (extend == 0)
 				g_anc = g_cur
 			Return
 		}
@@ -310,15 +310,15 @@ Namespace ehs
 		Void InsertChar(UInt_64 ch)
 		{
 			ch = ch & 255
-			if (ch < 32)
+			If (ch < 32)
 				Return
-			if (ch >= 127)
+			If (ch >= 127)
 				Return
-			if (HasSel() != 0)
+			If (HasSel() != 0)
 				DeleteSelection()
-			else
+			Else
 				PushHist()
-			if (g_len + 1 >= CAP)
+			If (g_len + 1 >= CAP)
 				Return
 			UInt_64 i = g_len
 			While (i > g_cur)
@@ -336,12 +336,12 @@ Namespace ehs
 
 		Void Backspace()
 		{
-			if (HasSel() != 0)
+			If (HasSel() != 0)
 			{
 				DeleteSelection()
 				Return
 			}
-			if (g_cur == 0)
+			If (g_cur == 0)
 				Return
 			PushHist()
 			UInt_64 i = g_cur - 1
@@ -359,7 +359,7 @@ Namespace ehs
 
 		Void Copy()
 		{
-			if (HasSel() == 0)
+			If (HasSel() == 0)
 				Return
 			UInt_64 a = SelStart()
 			UInt_64 n = SelEnd() - a
@@ -369,7 +369,7 @@ Namespace ehs
 
 		Void Cut()
 		{
-			if (HasSel() == 0)
+			If (HasSel() == 0)
 				Return
 			Copy()
 			DeleteSelection()
@@ -380,11 +380,11 @@ Namespace ehs
 		{
 			ehs::Clipboard::Pull()
 			UInt_64 n = ehs::Clipboard::Len()
-			if (n == 0)
+			If (n == 0)
 				Return
-			if (HasSel() != 0)
+			If (HasSel() != 0)
 				DeleteSelection()
-			else
+			Else
 				PushHist()
 			g_h_lock = 1
 			Char_8 *src = ehs::Clipboard::Text()
@@ -393,11 +393,11 @@ Namespace ehs
 			{
 				UInt_64 ch = src[i]
 				ch = ch & 255
-				if (ch < 32)
+				If (ch < 32)
 					Break
-				if (ch >= 127)
+				If (ch >= 127)
 					Break
-				if (g_len + 1 >= CAP)
+				If (g_len + 1 >= CAP)
 					Break
 				InsertChar(ch)
 				++i

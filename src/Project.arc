@@ -87,7 +87,7 @@ Namespace ehs
 		Char_8 g_folder_dot[] = "."
 		Char_8 g_hdr[] = "# Arctyx Studio project\n"
 		Char_8 g_ver[] = "version=1\n"
-		Char_8 g_seed0[] = "UInt_8 Main(const Char_8 *args)\n"
+		Char_8 g_seed0[] = "UInt_8 Main(Const Char_8 *args)\n"
 		Char_8 g_seed1[] = "{\n"
 		Char_8 g_seed2[] = "\tReturn 0\n"
 		Char_8 g_seed3[] = "}\n"
@@ -100,7 +100,7 @@ Namespace ehs
 				UInt_64 ch = src[i]
 				ch = ch & 255
 				dst[i] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Return
 				++i
 			}
@@ -115,7 +115,7 @@ Namespace ehs
 			{
 				UInt_64 ch = s[n]
 				ch = ch & 255
-				if (ch == 0)
+				If (ch == 0)
 					Return n
 				++n
 			}
@@ -131,9 +131,9 @@ Namespace ehs
 				ca = ca & 255
 				UInt_64 cb = b[i]
 				cb = cb & 255
-				if (ca != cb)
+				If (ca != cb)
 					Return 0
-				if (ca == 0)
+				If (ca == 0)
 					Return 1
 				++i
 			}
@@ -144,7 +144,7 @@ Namespace ehs
 		{
 			UInt_64 n = StrLen(s)
 			UInt_64 m = StrLen(suf)
-			if (m > n)
+			If (m > n)
 				Return 0
 			UInt_64 i = 0
 			While (i < m)
@@ -153,7 +153,7 @@ Namespace ehs
 				a = a & 255
 				UInt_64 b = suf[i]
 				b = b & 255
-				if (a != b)
+				If (a != b)
 					Return 0
 				++i
 			}
@@ -163,37 +163,37 @@ Namespace ehs
 		UInt_64 IsSep(UInt_64 ch)
 		{
 			ch = ch & 255
-			if (ch == 47)
+			If (ch == 47)
 				Return 1
-			if (ch == 92)
+			If (ch == 92)
 				Return 1
 			Return 0
 		}
 
 		UInt_64 IsAbs(Char_8 *path)
 		{
-			if (path == 0)
+			If (path == 0)
 				Return 0
 			UInt_64 c0 = path[0]
 			c0 = c0 & 255
-			if (c0 == 0)
+			If (c0 == 0)
 				Return 0
-			if (IsSep(c0) != 0)
+			If (IsSep(c0) != 0)
 				Return 1
 			UInt_64 c1 = path[1]
 			c1 = c1 & 255
-			if (c1 == 58)
+			If (c1 == 58)
 				Return 1
 			Return 0
 		}
 
 		UInt_64 Exists(Char_8 *path)
 		{
-			if (path == 0)
+			If (path == 0)
 				Return 0
-			if (path[0] == 0)
+			If (path[0] == 0)
 				Return 0
-			if (access(path, ehs::Libc::F_OK) == 0)
+			If (access(path, ehs::Libc::F_OK) == 0)
 				Return 1
 			Return 0
 		}
@@ -208,19 +208,19 @@ Namespace ehs
 				--i
 				UInt_64 ch = out[i]
 				ch = ch & 255
-				if (IsSep(ch) != 0)
+				If (IsSep(ch) != 0)
 				{
-					if (i == 0)
+					If (i == 0)
 					{
 						out[1] = 0
 						Return
 					}
 					/* Keep the slash on a drive root such as C:\ */
-					if (i == 2)
+					If (i == 2)
 					{
 						UInt_64 c1 = out[1]
 						c1 = c1 & 255
-						if (c1 == 58)
+						If (c1 == 58)
 						{
 							out[3] = 0
 							Return
@@ -237,19 +237,19 @@ Namespace ehs
 
 		Void Join(Char_8 *out, UInt_64 cap, Char_8 *root, Char_8 *rel)
 		{
-			if (rel == 0)
+			If (rel == 0)
 			{
 				out[0] = 0
 				Return
 			}
-			if (rel[0] == 0)
+			If (rel[0] == 0)
 			{
 				out[0] = 0
 				Return
 			}
 			UInt_64 r0 = rel[0]
 			r0 = r0 & 255
-			if (IsAbs(rel) != 0)
+			If (IsAbs(rel) != 0)
 			{
 				CopyZ(out, rel, cap)
 				Return
@@ -260,11 +260,11 @@ Namespace ehs
 				UInt_64 ch = root[n]
 				ch = ch & 255
 				out[n] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Break
 				++n
 			}
-			if (n + 2 >= cap)
+			If (n + 2 >= cap)
 			{
 				out[cap - 1] = 0
 				Return
@@ -277,7 +277,7 @@ Namespace ehs
 				UInt_64 ch = rel[i]
 				ch = ch & 255
 				out[n] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Return
 				++n
 				++i
@@ -295,7 +295,7 @@ Namespace ehs
 				UInt_64 ch = suf[i]
 				ch = ch & 255
 				dst[n] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Return
 				++n
 				++i
@@ -330,9 +330,9 @@ Namespace ehs
 			{
 				UInt_64 ch = s[i]
 				ch = ch & 255
-				if (ch < 48)
+				If (ch < 48)
 					Break
-				if (ch > 57)
+				If (ch > 57)
 					Break
 				v = v * 10
 				v = v + (ch - 48)
@@ -343,14 +343,14 @@ Namespace ehs
 
 		Void FormatUInt(Char_8 *out, UInt_64 cap, UInt_64 v)
 		{
-			if (cap == 0)
+			If (cap == 0)
 				Return
-			if (cap == 1)
+			If (cap == 1)
 			{
 				out[0] = 0
 				Return
 			}
-			if (v == 0)
+			If (v == 0)
 			{
 				out[0] = 48
 				out[1] = 0
@@ -360,7 +360,7 @@ Namespace ehs
 			UInt_64 n = 0
 			While (v != 0)
 			{
-				if (n >= 24)
+				If (n >= 24)
 					Break
 				tmp[n] = (v % 10) + 48
 				v = v / 10
@@ -369,7 +369,7 @@ Namespace ehs
 			UInt_64 i = 0
 			While (i < n)
 			{
-				if (i + 1 >= cap)
+				If (i + 1 >= cap)
 					Break
 				out[i] = tmp[n - 1 - i]
 				++i
@@ -381,18 +381,18 @@ Namespace ehs
 		/* Prefer path relative to project root when abs is under g_root. */
 		Void RelFromAbs(Char_8 *abs, Char_8 *out, UInt_64 cap)
 		{
-			if (abs == 0)
+			If (abs == 0)
 			{
 				out[0] = 0
 				Return
 			}
-			if (abs[0] == 0)
+			If (abs[0] == 0)
 			{
 				out[0] = 0
 				Return
 			}
 			UInt_64 rn = StrLen(g_root)
-			if (rn == 0)
+			If (rn == 0)
 			{
 				CopyZ(out, abs, cap)
 				Return
@@ -404,7 +404,7 @@ Namespace ehs
 				a = a & 255
 				UInt_64 b = g_root[i]
 				b = b & 255
-				if (a != b)
+				If (a != b)
 				{
 					CopyZ(out, abs, cap)
 					Return
@@ -413,13 +413,13 @@ Namespace ehs
 			}
 			UInt_64 ch = abs[rn]
 			ch = ch & 255
-			if (ch == 0)
+			If (ch == 0)
 			{
 				out[0] = 46
 				out[1] = 0
 				Return
 			}
-			if (IsSep(ch) != 0)
+			If (IsSep(ch) != 0)
 			{
 				CopyZ(out, abs + rn + 1, cap)
 				Return
@@ -449,7 +449,7 @@ Namespace ehs
 
 		Void SetExplorerW(UInt_64 w)
 		{
-			if (w == 0)
+			If (w == 0)
 				w = 220
 			g_explorer_w = w
 			Return
@@ -457,7 +457,7 @@ Namespace ehs
 
 		UInt_64 ExplorerW()
 		{
-			if (g_explorer_w == 0)
+			If (g_explorer_w == 0)
 				Return 220
 			Return g_explorer_w
 		}
@@ -465,7 +465,7 @@ Namespace ehs
 		Void SetRunMode(UInt_64 mode)
 		{
 			g_run_mode = 0
-			if (mode != 0)
+			If (mode != 0)
 				g_run_mode = 1
 			Return
 		}
@@ -477,7 +477,7 @@ Namespace ehs
 
 		Void SetConsoleH(UInt_64 h)
 		{
-			if (h == 0)
+			If (h == 0)
 				h = CONSOLE_H_DEFAULT
 			g_console_h = h
 			Return
@@ -485,7 +485,7 @@ Namespace ehs
 
 		UInt_64 ConsoleH()
 		{
-			if (g_console_h == 0)
+			If (g_console_h == 0)
 				Return CONSOLE_H_DEFAULT
 			Return g_console_h
 		}
@@ -493,7 +493,7 @@ Namespace ehs
 		Void SetBotGit(UInt_64 gitOn)
 		{
 			g_bot_git = 0
-			if (gitOn != 0)
+			If (gitOn != 0)
 				g_bot_git = 1
 			Return
 		}
@@ -501,65 +501,65 @@ Namespace ehs
 		Void SetBotPanel(UInt_64 consoleOn, UInt_64 buildOn, UInt_64 debugOn, UInt_64 tab)
 		{
 			g_bot_console = 0
-			if (consoleOn != 0)
+			If (consoleOn != 0)
 				g_bot_console = 1
 			g_bot_build = 0
-			if (buildOn != 0)
+			If (buildOn != 0)
 				g_bot_build = 1
 			g_bot_debug = 0
-			if (debugOn != 0)
+			If (debugOn != 0)
 				g_bot_debug = 1
 			g_bot_tab = 0
-			if (tab == 1)
+			If (tab == 1)
 				g_bot_tab = 1
-			elif (tab == 2)
+			Elif (tab == 2)
 				g_bot_tab = 2
-			elif (tab == 3)
+			Elif (tab == 3)
 				g_bot_tab = 3
 			/* Active tab must refer to an open panel. */
-			if (g_bot_tab == 0)
+			If (g_bot_tab == 0)
 			{
-				if (g_bot_console == 0)
+				If (g_bot_console == 0)
 				{
-					if (g_bot_build != 0)
+					If (g_bot_build != 0)
 						g_bot_tab = 1
-					elif (g_bot_debug != 0)
+					Elif (g_bot_debug != 0)
 						g_bot_tab = 2
-					elif (g_bot_git != 0)
+					Elif (g_bot_git != 0)
 						g_bot_tab = 3
 				}
 			}
-			elif (g_bot_tab == 1)
+			Elif (g_bot_tab == 1)
 			{
-				if (g_bot_build == 0)
+				If (g_bot_build == 0)
 				{
-					if (g_bot_console != 0)
+					If (g_bot_console != 0)
 						g_bot_tab = 0
-					elif (g_bot_debug != 0)
+					Elif (g_bot_debug != 0)
 						g_bot_tab = 2
-					elif (g_bot_git != 0)
+					Elif (g_bot_git != 0)
 						g_bot_tab = 3
 				}
 			}
-			elif (g_bot_tab == 2)
+			Elif (g_bot_tab == 2)
 			{
-				if (g_bot_debug == 0)
+				If (g_bot_debug == 0)
 				{
-					if (g_bot_console != 0)
+					If (g_bot_console != 0)
 						g_bot_tab = 0
-					elif (g_bot_build != 0)
+					Elif (g_bot_build != 0)
 						g_bot_tab = 1
-					elif (g_bot_git != 0)
+					Elif (g_bot_git != 0)
 						g_bot_tab = 3
 				}
 			}
-			elif (g_bot_git == 0)
+			Elif (g_bot_git == 0)
 			{
-				if (g_bot_console != 0)
+				If (g_bot_console != 0)
 					g_bot_tab = 0
-				elif (g_bot_build != 0)
+				Elif (g_bot_build != 0)
 					g_bot_tab = 1
-				elif (g_bot_debug != 0)
+				Elif (g_bot_debug != 0)
 					g_bot_tab = 2
 			}
 			Return
@@ -592,11 +592,11 @@ Namespace ehs
 
 		Void AddOpen(Char_8 *rel)
 		{
-			if (rel == 0)
+			If (rel == 0)
 				Return
-			if (rel[0] == 0)
+			If (rel[0] == 0)
 				Return
-			if (g_open_n >= OPEN_MAX)
+			If (g_open_n >= OPEN_MAX)
 				Return
 			CopyZ(OpenSlot(g_open_n), rel, PATH_CAP)
 			g_open_n = g_open_n + 1
@@ -605,7 +605,7 @@ Namespace ehs
 
 		Void SetActiveRel(Char_8 *rel)
 		{
-			if (rel == 0)
+			If (rel == 0)
 			{
 				g_active[0] = 0
 				Return
@@ -616,13 +616,13 @@ Namespace ehs
 
 		Void AddBreakpoint(Char_8 *rel, UInt_64 line)
 		{
-			if (rel == 0)
+			If (rel == 0)
 				Return
-			if (rel[0] == 0)
+			If (rel[0] == 0)
 				Return
-			if (line == 0)
+			If (line == 0)
 				Return
-			if (g_bp_n >= BP_MAX)
+			If (g_bp_n >= BP_MAX)
 				Return
 			CopyZ(BpSlot(g_bp_n), rel, PATH_CAP)
 			g_bp_lines[g_bp_n] = line
@@ -637,7 +637,7 @@ Namespace ehs
 
 		Char_8 *OpenRel(UInt_64 i)
 		{
-			if (i >= g_open_n)
+			If (i >= g_open_n)
 			{
 				g_abs[0] = 0
 				Return g_abs
@@ -648,7 +648,7 @@ Namespace ehs
 		Char_8 *OpenAbs(UInt_64 i)
 		{
 			Char_8 *rel = OpenRel(i)
-			if (rel[0] == 0)
+			If (rel[0] == 0)
 			{
 				g_abs[0] = 0
 				Return g_abs
@@ -664,7 +664,7 @@ Namespace ehs
 
 		Char_8 *ActiveAbs()
 		{
-			if (g_active[0] == 0)
+			If (g_active[0] == 0)
 			{
 				g_abs[0] = 0
 				Return g_abs
@@ -680,7 +680,7 @@ Namespace ehs
 
 		Char_8 *BpRel(UInt_64 i)
 		{
-			if (i >= g_bp_n)
+			If (i >= g_bp_n)
 			{
 				g_abs[0] = 0
 				Return g_abs
@@ -691,7 +691,7 @@ Namespace ehs
 		Char_8 *BpAbs(UInt_64 i)
 		{
 			Char_8 *rel = BpRel(i)
-			if (rel[0] == 0)
+			If (rel[0] == 0)
 			{
 				g_abs[0] = 0
 				Return g_abs
@@ -702,7 +702,7 @@ Namespace ehs
 
 		UInt_64 BpLine(UInt_64 i)
 		{
-			if (i >= g_bp_n)
+			If (i >= g_bp_n)
 				Return 0
 			Return g_bp_lines[i]
 		}
@@ -756,7 +756,7 @@ Namespace ehs
 
 		Char_8 *Name()
 		{
-			if (g_name[0] != 0)
+			If (g_name[0] != 0)
 				Return g_name
 			Return g_folder_dot
 		}
@@ -768,12 +768,12 @@ Namespace ehs
 
 		Char_8 *EntryAbs()
 		{
-			if (g_loaded == 0)
+			If (g_loaded == 0)
 			{
 				g_abs[0] = 0
 				Return g_abs
 			}
-			if (g_entry[0] == 0)
+			If (g_entry[0] == 0)
 			{
 				g_abs[0] = 0
 				Return g_abs
@@ -789,12 +789,12 @@ Namespace ehs
 
 		Char_8 *OutputAbs()
 		{
-			if (g_loaded == 0)
+			If (g_loaded == 0)
 			{
 				g_out_abs[0] = 0
 				Return g_out_abs
 			}
-			if (g_output[0] == 0)
+			If (g_output[0] == 0)
 			{
 				g_out_abs[0] = 0
 				Return g_out_abs
@@ -805,14 +805,14 @@ Namespace ehs
 
 		UInt_64 FileCount()
 		{
-			if (g_loaded == 0)
+			If (g_loaded == 0)
 				Return 0
 			Return g_file_n
 		}
 
 		Char_8 *FileRel(UInt_64 i)
 		{
-			if (i >= g_file_n)
+			If (i >= g_file_n)
 			{
 				g_abs[0] = 0
 				Return g_abs
@@ -823,7 +823,7 @@ Namespace ehs
 		Char_8 *FileAbs(UInt_64 i)
 		{
 			Char_8 *rel = FileRel(i)
-			if (rel[0] == 0)
+			If (rel[0] == 0)
 				Return rel
 			Join(g_abs, PATH_CAP, g_root, rel)
 			Return g_abs
@@ -839,7 +839,7 @@ Namespace ehs
 			{
 				UInt_64 ch = rel[j]
 				ch = ch & 255
-				if (IsSep(ch) != 0)
+				If (IsSep(ch) != 0)
 					cut = j + 1
 				++j
 			}
@@ -848,16 +848,16 @@ Namespace ehs
 
 		Void EnsureEntryListed()
 		{
-			if (g_entry[0] == 0)
+			If (g_entry[0] == 0)
 				Return
 			UInt_64 i = 0
 			While (i < g_file_n)
 			{
-				if (StrEq(FileSlot(i), g_entry) != 0)
+				If (StrEq(FileSlot(i), g_entry) != 0)
 					Return
 				++i
 			}
-			if (g_file_n >= FILE_MAX)
+			If (g_file_n >= FILE_MAX)
 				Return
 			CopyZ(FileSlot(g_file_n), g_entry, PATH_CAP)
 			g_file_n = g_file_n + 1
@@ -867,22 +867,22 @@ Namespace ehs
 		/* Add a project-relative source path to file= (no-op if already listed). */
 		UInt_64 AddFile(Char_8 *rel)
 		{
-			if (rel == 0)
+			If (rel == 0)
 				Return 1
-			if (rel[0] == 0)
+			If (rel[0] == 0)
 				Return 1
-			if (g_loaded == 0)
+			If (g_loaded == 0)
 				Return 1
-			if (EndsWith(rel, g_dot_arctyx) != 0)
+			If (EndsWith(rel, g_dot_arctyx) != 0)
 				Return 1
 			UInt_64 i = 0
 			While (i < g_file_n)
 			{
-				if (StrEq(FileSlot(i), rel) != 0)
+				If (StrEq(FileSlot(i), rel) != 0)
 					Return 0
 				++i
 			}
-			if (g_file_n >= FILE_MAX)
+			If (g_file_n >= FILE_MAX)
 				Return 1
 			CopyZ(FileSlot(g_file_n), rel, PATH_CAP)
 			g_file_n = g_file_n + 1
@@ -893,15 +893,15 @@ Namespace ehs
 		/* Create an empty file at abs path (0644). Returns 0 on success. */
 		UInt_64 CreateEmptyFile(Char_8 *abs)
 		{
-			if (abs == 0)
+			If (abs == 0)
 				Return 1
-			if (abs[0] == 0)
+			If (abs[0] == 0)
 				Return 1
 			UInt_64 flags = ehs::Libc::O_CREAT
 			flags = flags + ehs::Libc::O_WRONLY
 			flags = flags + ehs::Libc::O_TRUNC
 			UInt_64 fd = ehs::Libc::OpenFile(abs, flags, 420)
-			if (fd == 18446744073709551615)
+			If (fd == 18446744073709551615)
 				Return 1
 			close(fd)
 			Return 0
@@ -910,13 +910,13 @@ Namespace ehs
 		/* Create a directory at abs path (0755). Returns 0 on success. */
 		UInt_64 CreateDir(Char_8 *abs)
 		{
-			if (abs == 0)
+			If (abs == 0)
 				Return 1
-			if (abs[0] == 0)
+			If (abs[0] == 0)
 				Return 1
-			if (Exists(abs) != 0)
+			If (Exists(abs) != 0)
 				Return 0
-			if (mkdir(abs, 493) != 0)
+			If (mkdir(abs, 493) != 0)
 				Return 1
 			Return 0
 		}
@@ -927,10 +927,10 @@ Namespace ehs
 			UInt_64 i = 0
 			While (i < g_file_n)
 			{
-				if (EndsWith(FileSlot(i), g_dot_arctyx) != 0)
+				If (EndsWith(FileSlot(i), g_dot_arctyx) != 0)
 				{
 					UInt_64 last = g_file_n - 1
-					if (i != last)
+					If (i != last)
 						CopyZ(FileSlot(i), FileSlot(last), PATH_CAP)
 					FileSlot(last)[0] = 0
 					g_file_n = last
@@ -951,7 +951,7 @@ Namespace ehs
 			{
 				UInt_64 ch = g_proj_path[j]
 				ch = ch & 255
-				if (IsSep(ch) != 0)
+				If (IsSep(ch) != 0)
 					cut = j + 1
 				++j
 			}
@@ -962,21 +962,21 @@ Namespace ehs
 		{
 			ehs::Build::Ensure()
 			Char_8 a64[] = "aarch64"
-			if (StrEq(arch, a64) != 0)
+			If (StrEq(arch, a64) != 0)
 				ehs::Build::SetArchAt(1)
-			else
+			Else
 				ehs::Build::SetArchAt(0)
 			Char_8 win[] = "windows"
 			Char_8 mac[] = "macos"
-			if (StrEq(target, win) != 0)
+			If (StrEq(target, win) != 0)
 				ehs::Build::SetTargetAt(1)
-			elif (StrEq(target, mac) != 0)
+			Elif (StrEq(target, mac) != 0)
 				ehs::Build::SetTargetAt(2)
-			else
+			Else
 				ehs::Build::SetTargetAt(0)
-			if (StrEq(mode, g_mode_release) != 0)
+			If (StrEq(mode, g_mode_release) != 0)
 				ehs::Build::SetModeAt(1)
-			else
+			Else
 				ehs::Build::SetModeAt(0)
 			CopyZ(g_mode, ehs::Build::Mode(), 32)
 			ehs::Build::SetGui(g_gui)
@@ -990,27 +990,27 @@ Namespace ehs
 			{
 				UInt_64 ch = s[n - 1]
 				ch = ch & 255
-				if (ch == 10)
+				If (ch == 10)
 				{
 					--n
 					s[n] = 0
 				}
-				elif (ch == 13)
+				Elif (ch == 13)
 				{
 					--n
 					s[n] = 0
 				}
-				elif (ch == 32)
+				Elif (ch == 32)
 				{
 					--n
 					s[n] = 0
 				}
-				elif (ch == 9)
+				Elif (ch == 9)
 				{
 					--n
 					s[n] = 0
 				}
-				else
+				Else
 					Break
 			}
 			Return
@@ -1018,11 +1018,11 @@ Namespace ehs
 
 		Void ApplyLine()
 		{
-			if (g_line[0] == 0)
+			If (g_line[0] == 0)
 				Return
 			UInt_64 c0 = g_line[0]
 			c0 = c0 & 255
-			if (c0 == 35)
+			If (c0 == 35)
 				Return
 			UInt_64 eq = 0
 			UInt_64 i = 0
@@ -1030,109 +1030,109 @@ Namespace ehs
 			{
 				UInt_64 ch = g_line[i]
 				ch = ch & 255
-				if (ch == 0)
+				If (ch == 0)
 					Break
-				if (ch == 61)
+				If (ch == 61)
 				{
 					eq = i
 					Break
 				}
 				++i
 			}
-			if (eq == 0)
+			If (eq == 0)
 				Return
 			g_line[eq] = 0
 			Char_8 *key = g_line
 			Char_8 *val = g_line + eq + 1
-			if (StrEq(key, g_kw_name) != 0)
+			If (StrEq(key, g_kw_name) != 0)
 				CopyZ(g_name, val, NAME_CAP)
-			elif (StrEq(key, g_kw_entry) != 0)
+			Elif (StrEq(key, g_kw_entry) != 0)
 				CopyZ(g_entry, val, PATH_CAP)
-			elif (StrEq(key, g_kw_output) != 0)
+			Elif (StrEq(key, g_kw_output) != 0)
 				CopyZ(g_output, val, PATH_CAP)
-			elif (StrEq(key, g_kw_arch) != 0)
+			Elif (StrEq(key, g_kw_arch) != 0)
 				CopyZ(g_arch, val, 64)
-			elif (StrEq(key, g_kw_target) != 0)
+			Elif (StrEq(key, g_kw_target) != 0)
 				CopyZ(g_tgt, val, 64)
-			elif (StrEq(key, g_kw_mode) != 0)
+			Elif (StrEq(key, g_kw_mode) != 0)
 				CopyZ(g_mode, val, 32)
-			elif (StrEq(key, g_kw_gui) != 0)
+			Elif (StrEq(key, g_kw_gui) != 0)
 			{
 				g_gui = 0
-				if (ParseUInt(val) != 0)
+				If (ParseUInt(val) != 0)
 					g_gui = 1
 			}
-			elif (StrEq(key, g_kw_folder) != 0)
+			Elif (StrEq(key, g_kw_folder) != 0)
 				CopyZ(g_folder, val, PATH_CAP)
-			elif (StrEq(key, g_kw_file) != 0)
+			Elif (StrEq(key, g_kw_file) != 0)
 			{
-				if (g_file_n < FILE_MAX)
+				If (g_file_n < FILE_MAX)
 				{
 					CopyZ(FileSlot(g_file_n), val, PATH_CAP)
 					g_file_n = g_file_n + 1
 				}
 			}
-			elif (StrEq(key, g_kw_console) != 0)
+			Elif (StrEq(key, g_kw_console) != 0)
 			{
 				UInt_64 h = ParseUInt(val)
-				if (h != 0)
+				If (h != 0)
 					g_console_h = h
 				g_saw_console = 1
 			}
-			elif (StrEq(key, g_kw_explorer) != 0)
+			Elif (StrEq(key, g_kw_explorer) != 0)
 			{
 				UInt_64 w = ParseUInt(val)
-				if (w != 0)
+				If (w != 0)
 					g_explorer_w = w
 				g_saw_explorer = 1
 			}
-			elif (StrEq(key, g_kw_bot_console) != 0)
+			Elif (StrEq(key, g_kw_bot_console) != 0)
 			{
 				g_bot_console = 0
-				if (ParseUInt(val) != 0)
+				If (ParseUInt(val) != 0)
 					g_bot_console = 1
 			}
-			elif (StrEq(key, g_kw_bot_build) != 0)
+			Elif (StrEq(key, g_kw_bot_build) != 0)
 			{
 				g_saw_bot_build = 1
 				g_bot_build = 0
-				if (ParseUInt(val) != 0)
+				If (ParseUInt(val) != 0)
 					g_bot_build = 1
 			}
-			elif (StrEq(key, g_kw_bot_debug) != 0)
+			Elif (StrEq(key, g_kw_bot_debug) != 0)
 			{
 				g_bot_debug = 0
-				if (ParseUInt(val) != 0)
+				If (ParseUInt(val) != 0)
 					g_bot_debug = 1
 			}
-			elif (StrEq(key, g_kw_bot_git) != 0)
+			Elif (StrEq(key, g_kw_bot_git) != 0)
 			{
 				g_bot_git = 0
-				if (ParseUInt(val) != 0)
+				If (ParseUInt(val) != 0)
 					g_bot_git = 1
 			}
-			elif (StrEq(key, g_kw_bot_tab) != 0)
+			Elif (StrEq(key, g_kw_bot_tab) != 0)
 			{
 				UInt_64 t = ParseUInt(val)
 				g_bot_tab = 0
-				if (t == 1)
+				If (t == 1)
 					g_bot_tab = 1
-				elif (t == 2)
+				Elif (t == 2)
 					g_bot_tab = 2
-				elif (t == 3)
+				Elif (t == 3)
 					g_bot_tab = 3
 			}
-			elif (StrEq(key, g_kw_run_mode) != 0)
+			Elif (StrEq(key, g_kw_run_mode) != 0)
 			{
 				g_run_mode = 0
-				if (ParseUInt(val) != 0)
+				If (ParseUInt(val) != 0)
 					g_run_mode = 1
 			}
-			elif (StrEq(key, g_kw_open) != 0)
+			Elif (StrEq(key, g_kw_open) != 0)
 				AddOpen(val)
-			elif (StrEq(key, g_kw_active) != 0)
+			Elif (StrEq(key, g_kw_active) != 0)
 				SetActiveRel(val)
-			elif (StrEq(key, g_kw_bp) != 0)
+			Elif (StrEq(key, g_kw_bp) != 0)
 			{
 				/* breakpoint=path:line — line is after the last colon. */
 				UInt_64 n = StrLen(val)
@@ -1143,19 +1143,19 @@ Namespace ehs
 					--j
 					UInt_64 ch = val[j]
 					ch = ch & 255
-					if (ch == 58)
+					If (ch == 58)
 					{
 						cut = j
 						Break
 					}
 				}
-				if (cut < n)
+				If (cut < n)
 				{
 					UInt_64 line = ParseUInt(val + cut + 1)
-					if (line != 0)
+					If (line != 0)
 					{
 						CopyZ(g_tmp, val, PATH_CAP)
-						if (cut < PATH_CAP)
+						If (cut < PATH_CAP)
 							g_tmp[cut] = 0
 						AddBreakpoint(g_tmp, line)
 					}
@@ -1166,11 +1166,11 @@ Namespace ehs
 
 		UInt_64 Load(Char_8 *path)
 		{
-			if (Exists(path) == 0)
+			If (Exists(path) == 0)
 				Return 1
 			Char_8 modeR[] = "r"
 			UInt_64 fp = fopen(path, modeR)
-			if (fp == 0)
+			If (fp == 0)
 				Return 1
 			Clear()
 			CopyZ(g_proj_path, path, PATH_CAP)
@@ -1178,23 +1178,23 @@ Namespace ehs
 			While (1)
 			{
 				UInt_64 got = fgets(g_line, LINE_CAP, fp)
-				if (got == 0)
+				If (got == 0)
 					Break
 				TrimLine(g_line)
 				ApplyLine()
 			}
 			fclose(fp)
 			/* Pre-Build-tab projects used bot_tab=1 for Debugger. */
-			if (g_saw_bot_build == 0)
+			If (g_saw_bot_build == 0)
 			{
-				if (g_bot_tab == 1)
+				If (g_bot_tab == 1)
 					g_bot_tab = 2
 				g_bot_build = 1
 			}
 			ApplyBuild(g_arch, g_tgt, g_mode)
 			StripManifestFromFiles()
 			EnsureEntryListed()
-			if (g_folder[0] == 0)
+			If (g_folder[0] == 0)
 				CopyZ(g_folder, g_folder_dot, PATH_CAP)
 			chdir(g_root)
 			g_loaded = 1
@@ -1225,15 +1225,15 @@ Namespace ehs
 		UInt_64 Save(Char_8 *path)
 		{
 			Char_8 *dest = path
-			if (dest == 0)
+			If (dest == 0)
 				dest = g_proj_path
-			if (dest[0] == 0)
+			If (dest[0] == 0)
 				Return 1
 			CopyZ(g_tmp, dest, PATH_CAP)
-			if (EndsWith(g_tmp, g_dot_arctyx) == 0)
+			If (EndsWith(g_tmp, g_dot_arctyx) == 0)
 			{
 				UInt_64 n = StrLen(g_tmp)
-				if (n + 8 < PATH_CAP)
+				If (n + 8 < PATH_CAP)
 				{
 					g_tmp[n] = 46
 					g_tmp[n + 1] = 97
@@ -1247,7 +1247,7 @@ Namespace ehs
 			}
 			Char_8 modeW[] = "w"
 			UInt_64 fp = fopen(g_tmp, modeW)
-			if (fp == 0)
+			If (fp == 0)
 				Return 1
 			WriteLine(fp, g_hdr)
 			WriteLine(fp, g_ver)
@@ -1258,21 +1258,21 @@ Namespace ehs
 			WriteKV(fp, g_kw_target, ehs::Build::Target())
 			WriteKV(fp, g_kw_mode, ehs::Build::Mode())
 			CopyZ(g_mode, ehs::Build::Mode(), 32)
-			if (g_gui != 0)
+			If (g_gui != 0)
 			{
 				Char_8 one[] = "1"
 				WriteKV(fp, g_kw_gui, one)
 			}
-			if (g_folder[0] == 0)
+			If (g_folder[0] == 0)
 				WriteKV(fp, g_kw_folder, g_folder_dot)
-			else
+			Else
 				WriteKV(fp, g_kw_folder, g_folder)
 			UInt_64 i = 0
 			While (i < g_file_n)
 			{
 				Char_8 *rel = FileSlot(i)
 				/* Never persist the manifest itself as a source file= entry. */
-				if (EndsWith(rel, g_dot_arctyx) == 0)
+				If (EndsWith(rel, g_dot_arctyx) == 0)
 					WriteKV(fp, g_kw_file, rel)
 				++i
 			}
@@ -1294,7 +1294,7 @@ Namespace ehs
 				WriteKV(fp, g_kw_open, OpenSlot(i))
 				++i
 			}
-			if (g_active[0] != 0)
+			If (g_active[0] != 0)
 				WriteKV(fp, g_kw_active, g_active)
 			i = 0
 			While (i < g_bp_n)
@@ -1320,7 +1320,7 @@ Namespace ehs
 		{
 			Char_8 modeW[] = "w"
 			UInt_64 fp = fopen(path, modeW)
-			if (fp == 0)
+			If (fp == 0)
 				Return 1
 			WriteLine(fp, g_seed0)
 			WriteLine(fp, g_seed1)
@@ -1332,30 +1332,30 @@ Namespace ehs
 
 		UInt_64 ValidName(Char_8 *name)
 		{
-			if (name == 0)
+			If (name == 0)
 				Return 0
-			if (name[0] == 0)
+			If (name[0] == 0)
 				Return 0
 			UInt_64 i = 0
 			While (1)
 			{
 				UInt_64 ch = name[i]
 				ch = ch & 255
-				if (ch == 0)
+				If (ch == 0)
 					Break
-				if (ch == 47)
+				If (ch == 47)
 					Return 0
-				if (ch == 92)
+				If (ch == 92)
 					Return 0
-				if (ch == 58)
+				If (ch == 58)
 					Return 0
 				++i
 			}
 			Char_8 dot[] = "."
 			Char_8 dotdot[] = ".."
-			if (StrEq(name, dot) != 0)
+			If (StrEq(name, dot) != 0)
 				Return 0
-			if (StrEq(name, dotdot) != 0)
+			If (StrEq(name, dotdot) != 0)
 				Return 0
 			Return 1
 		}
@@ -1363,14 +1363,14 @@ Namespace ehs
 		/* Create parent/name/, Main.arc, name.arctyx; loads project. */
 		UInt_64 Create(Char_8 *parent, Char_8 *name)
 		{
-			if (ValidName(name) == 0)
+			If (ValidName(name) == 0)
 				Return 1
-			if (Exists(parent) == 0)
+			If (Exists(parent) == 0)
 				Return 1
 			Join(g_tmp, PATH_CAP, parent, name)
-			if (Exists(g_tmp) == 0)
+			If (Exists(g_tmp) == 0)
 			{
-				if (mkdir(g_tmp, 493) != 0)
+				If (mkdir(g_tmp, 493) != 0)
 					Return 1
 			}
 			Clear()
@@ -1378,7 +1378,7 @@ Namespace ehs
 			CopyZ(g_name, name, NAME_CAP)
 			Join(g_proj_path, PATH_CAP, g_root, name)
 			UInt_64 n = StrLen(g_proj_path)
-			if (n + 8 < PATH_CAP)
+			If (n + 8 < PATH_CAP)
 			{
 				g_proj_path[n] = 46
 				g_proj_path[n + 1] = 97
@@ -1400,28 +1400,28 @@ Namespace ehs
 			AddOpen(g_main_arc)
 			SetActiveRel(g_main_arc)
 			Join(g_abs, PATH_CAP, g_root, g_main_arc)
-			if (Exists(g_abs) == 0)
+			If (Exists(g_abs) == 0)
 			{
-				if (WriteSeedMain(g_abs) != 0)
+				If (WriteSeedMain(g_abs) != 0)
 					Return 1
 			}
 			chdir(g_root)
 			g_loaded = 1
 			g_dirty = 1
-			if (Save(0) != 0)
+			If (Save(0) != 0)
 				Return 1
 			Return 0
 		}
 
 		Void Remember()
 		{
-			if (g_loaded == 0)
+			If (g_loaded == 0)
 				Return
-			if (g_proj_path[0] == 0)
+			If (g_proj_path[0] == 0)
 				Return
-			if (IsAbs(g_proj_path) != 0)
+			If (IsAbs(g_proj_path) != 0)
 				CopyZ(g_abs, g_proj_path, PATH_CAP)
-			else
+			Else
 			{
 				getcwd(g_line, LINE_CAP)
 				Join(g_abs, PATH_CAP, g_line, g_proj_path)
@@ -1432,12 +1432,12 @@ Namespace ehs
 
 		UInt_64 LoadLast()
 		{
-			if (ehs::Setup::LastProject(g_abs, PATH_CAP) != 0)
+			If (ehs::Setup::LastProject(g_abs, PATH_CAP) != 0)
 				Return 1
 			TrimLine(g_abs)
-			if (g_abs[0] == 0)
+			If (g_abs[0] == 0)
 				Return 1
-			if (Exists(g_abs) == 0)
+			If (Exists(g_abs) == 0)
 				Return 1
 			/* Copy off g_abs — Load/Remember reuse scratch buffers. */
 			CopyZ(g_line, g_abs, LINE_CAP)

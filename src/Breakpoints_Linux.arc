@@ -28,9 +28,9 @@ Namespace ehs
 				ca = ca & 255
 				UInt_64 cb = b[i]
 				cb = cb & 255
-				if (ca != cb)
+				If (ca != cb)
 					Return 0
-				if (ca == 0)
+				If (ca == 0)
 					Return 1
 				++i
 			}
@@ -45,7 +45,7 @@ Namespace ehs
 				UInt_64 ch = src[i]
 				ch = ch & 255
 				dst[i] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Return
 				++i
 			}
@@ -55,18 +55,18 @@ Namespace ehs
 
 		UInt_64 Find(Char_8 *path, UInt_64 line)
 		{
-			if (path == 0)
+			If (path == 0)
 				Return MAX
-			if (path[0] == 0)
+			If (path[0] == 0)
 				Return MAX
-			if (line == 0)
+			If (line == 0)
 				Return MAX
 			UInt_64 i = 0
 			While (i < g_n)
 			{
-				if (g_lines[i] == line)
+				If (g_lines[i] == line)
 				{
-					if (PathEq(PathSlot(i), path) != 0)
+					If (PathEq(PathSlot(i), path) != 0)
 						Return i
 				}
 				++i
@@ -76,7 +76,7 @@ Namespace ehs
 
 		UInt_64 Has(Char_8 *path, UInt_64 line)
 		{
-			if (Find(path, line) < MAX)
+			If (Find(path, line) < MAX)
 				Return 1
 			Return 0
 		}
@@ -84,15 +84,15 @@ Namespace ehs
 		/* Add without toggle. Returns 1 if added, 0 if already present, MAX on failure. */
 		UInt_64 Add(Char_8 *path, UInt_64 line)
 		{
-			if (path == 0)
+			If (path == 0)
 				Return MAX
-			if (path[0] == 0)
+			If (path[0] == 0)
 				Return MAX
-			if (line == 0)
+			If (line == 0)
 				Return MAX
-			if (Find(path, line) < MAX)
+			If (Find(path, line) < MAX)
 				Return 0
-			if (g_n >= MAX)
+			If (g_n >= MAX)
 				Return MAX
 			UInt_64 i = g_n
 			g_lines[i] = line
@@ -104,18 +104,18 @@ Namespace ehs
 		/* Returns 1 if set, 0 if cleared, MAX on failure. */
 		UInt_64 Toggle(Char_8 *path, UInt_64 line)
 		{
-			if (path == 0)
+			If (path == 0)
 				Return MAX
-			if (path[0] == 0)
+			If (path[0] == 0)
 				Return MAX
-			if (line == 0)
+			If (line == 0)
 				Return MAX
 			UInt_64 i = Find(path, line)
-			if (i < MAX)
+			If (i < MAX)
 			{
 				/* Remove by swapping with last. */
 				UInt_64 last = g_n - 1
-				if (i != last)
+				If (i != last)
 				{
 					g_lines[i] = g_lines[last]
 					CopyPath(PathSlot(i), PathSlot(last))
@@ -141,14 +141,14 @@ Namespace ehs
 
 		Char_8 *PathAt(UInt_64 i)
 		{
-			if (i >= g_n)
+			If (i >= g_n)
 				Return 0
 			Return PathSlot(i)
 		}
 
 		UInt_64 LineAt(UInt_64 i)
 		{
-			if (i >= g_n)
+			If (i >= g_n)
 				Return 0
 			Return g_lines[i]
 		}

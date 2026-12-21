@@ -63,7 +63,7 @@ Namespace ehs
 			UInt_64 src = (UInt_64)s
 			UInt_64 n = ehs::Libc::StrLen(src)
 			UInt_64 d = ehs::Libc::Malloc(n + 1)
-			if (d == 0)
+			If (d == 0)
 				Return 0
 			ehs::Libc::Memcpy(d, src, n + 1)
 			Return d
@@ -253,11 +253,11 @@ Namespace ehs
 			UInt_64 ifaces = ehs::Libc::Malloc(128)
 			UInt_64 msgs = ehs::Libc::Malloc(768)
 			UInt_64 types = ehs::Libc::Malloc(256)
-			if (ifaces == 0)
+			If (ifaces == 0)
 				Return 1
-			if (msgs == 0)
+			If (msgs == 0)
 				Return 1
-			if (types == 0)
+			If (types == 0)
 				Return 1
 			g_xdg_ifaces = ifaces
 			g_xdg_msgs = msgs
@@ -273,10 +273,10 @@ Namespace ehs
 
 		UInt_64 Init()
 		{
-			if (g_xdg_ready != 0)
+			If (g_xdg_ready != 0)
 				Return 0
 			UInt_64 rc = AllocTables()
-			if (rc != 0)
+			If (rc != 0)
 				Return 1
 			InitTypesTable()
 			InitSigs()
@@ -309,7 +309,7 @@ Namespace ehs
 		{
 			Init()
 			UInt_64 args = ehs::Libc::Malloc(16)
-			if (args == 0)
+			If (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = 0
@@ -324,7 +324,7 @@ Namespace ehs
 		{
 			Init()
 			UInt_64 args = ehs::Libc::Malloc(8)
-			if (args == 0)
+			If (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = 0
@@ -337,7 +337,7 @@ Namespace ehs
 		Void Pong(UInt_64 wm, UInt_64 serial)
 		{
 			UInt_64 args = ehs::Libc::Malloc(8)
-			if (args == 0)
+			If (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = serial
@@ -350,7 +350,7 @@ Namespace ehs
 		Void AckConfigure(UInt_64 xdgSurface, UInt_64 serial)
 		{
 			UInt_64 args = ehs::Libc::Malloc(8)
-			if (args == 0)
+			If (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = serial
@@ -363,7 +363,7 @@ Namespace ehs
 		Void SetTitle(UInt_64 toplevel, Char_8 *title)
 		{
 			UInt_64 args = ehs::Libc::Malloc(8)
-			if (args == 0)
+			If (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = (UInt_64)title
@@ -376,7 +376,7 @@ Namespace ehs
 		Void SetAppId(UInt_64 toplevel, Char_8 *appId)
 		{
 			UInt_64 args = ehs::Libc::Malloc(8)
-			if (args == 0)
+			If (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = (UInt_64)appId
@@ -389,7 +389,7 @@ Namespace ehs
 		Void Move(UInt_64 toplevel, UInt_64 seat, UInt_64 serial)
 		{
 			UInt_64 args = ehs::Libc::Malloc(16)
-			if (args == 0)
+			If (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = seat
@@ -403,7 +403,7 @@ Namespace ehs
 		Void Resize(UInt_64 toplevel, UInt_64 seat, UInt_64 serial, UInt_64 edges)
 		{
 			UInt_64 args = ehs::Libc::Malloc(24)
-			if (args == 0)
+			If (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = seat
@@ -418,7 +418,7 @@ Namespace ehs
 		Void SetMinSize(UInt_64 toplevel, UInt_64 w, UInt_64 h)
 		{
 			UInt_64 args = ehs::Libc::Malloc(16)
-			if (args == 0)
+			If (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = w

@@ -29,22 +29,22 @@ Namespace ehs
 
 		UInt_64 EnsureCtx()
 		{
-			if (g_ctx != 0)
+			If (g_ctx != 0)
 				Return 0
 			g_ctx = xkb_context_new(0)
-			if (g_ctx == 0)
+			If (g_ctx == 0)
 				Return 1
 			Return 0
 		}
 
 		Void LoadKeymapFd(UInt_64 format, UInt_64 fd, UInt_64 size)
 		{
-			if (format != XKB_KEYMAP_FORMAT_TEXT_V1)
+			If (format != XKB_KEYMAP_FORMAT_TEXT_V1)
 			{
 				close(fd)
 				Return
 			}
-			if (EnsureCtx() != 0)
+			If (EnsureCtx() != 0)
 			{
 				close(fd)
 				Return
@@ -53,21 +53,21 @@ Namespace ehs
 			UInt_64 map = mmap(0, size, ehs::Libc::PROT_READ, 2, fd, 0)
 			close(fd)
 			UInt_64 fail = ehs::Libc::MAP_FAILED
-			if (map == fail)
+			If (map == fail)
 				Return
-			if (g_state != 0)
+			If (g_state != 0)
 			{
 				xkb_state_unref(g_state)
 				g_state = 0
 			}
-			if (g_keymap != 0)
+			If (g_keymap != 0)
 			{
 				xkb_keymap_unref(g_keymap)
 				g_keymap = 0
 			}
 			g_keymap = xkb_keymap_new_from_string(g_ctx, map, XKB_KEYMAP_FORMAT_TEXT_V1, 0)
 			munmap(map, size)
-			if (g_keymap == 0)
+			If (g_keymap == 0)
 				Return
 			g_state = xkb_state_new(g_keymap)
 			Return
@@ -78,10 +78,10 @@ Namespace ehs
 		{
 			g_last_sym = 0
 			g_last_utf = 0
-			if (g_state == 0)
+			If (g_state == 0)
 				Return 0
 			UInt_64 code = evdevKey + 8
-			if (pressed != 0)
+			If (pressed != 0)
 			{
 				xkb_state_update_key(g_state, code, XKB_KEY_DOWN)
 				g_last_sym = xkb_state_key_get_one_sym(g_state, code)
@@ -104,7 +104,7 @@ Namespace ehs
 
 		UInt_64 CtrlDown()
 		{
-			if (g_state == 0)
+			If (g_state == 0)
 				Return 0
 			Char_8 n[] = "Control"
 			Return xkb_state_mod_name_is_active(g_state, n, XKB_STATE_MODS_EFFECTIVE)
@@ -112,7 +112,7 @@ Namespace ehs
 
 		UInt_64 ShiftDown()
 		{
-			if (g_state == 0)
+			If (g_state == 0)
 				Return 0
 			Char_8 n[] = "Shift"
 			Return xkb_state_mod_name_is_active(g_state, n, XKB_STATE_MODS_EFFECTIVE)
@@ -120,7 +120,7 @@ Namespace ehs
 
 		UInt_64 Ready()
 		{
-			if (g_state == 0)
+			If (g_state == 0)
 				Return 0
 			Return 1
 		}

@@ -104,17 +104,17 @@ Namespace ehs
 			g_rcur = g_h_rcur[idx]
 			g_ranc = g_h_ranc[idx]
 			UInt_64 foc = g_h_focus[idx]
-			if (foc != 0)
+			If (foc != 0)
 				g_focus = foc
 			Return
 		}
 
 		Void PushHist()
 		{
-			if (g_h_lock != 0)
+			If (g_h_lock != 0)
 				Return
 			g_h_n = g_h_i
-			if (g_h_n >= HIST_MAX)
+			If (g_h_n >= HIST_MAX)
 			{
 				UInt_64 j = 0
 				While (j + 1 < HIST_MAX)
@@ -141,11 +141,11 @@ Namespace ehs
 
 		Void Undo()
 		{
-			if (g_h_i == 0)
+			If (g_h_i == 0)
 				Return
-			if (g_h_i == g_h_n)
+			If (g_h_i == g_h_n)
 			{
-				if (g_h_n < HIST_MAX)
+				If (g_h_n < HIST_MAX)
 				{
 					SaveSlot(g_h_n)
 					g_h_n = g_h_n + 1
@@ -160,7 +160,7 @@ Namespace ehs
 
 		Void Redo()
 		{
-			if (g_h_i + 1 >= g_h_n)
+			If (g_h_i + 1 >= g_h_n)
 				Return
 			g_h_i = g_h_i + 1
 			g_h_lock = 1
@@ -206,13 +206,13 @@ Namespace ehs
 
 		Void ToggleExpand()
 		{
-			if (g_expand != 0)
+			If (g_expand != 0)
 			{
 				g_expand = 0
-				if (g_focus == 2)
+				If (g_focus == 2)
 					g_focus = 1
 			}
-			else
+			Else
 				g_expand = 1
 			Return
 		}
@@ -229,21 +229,21 @@ Namespace ehs
 
 		UInt_64 Focused()
 		{
-			if (g_focus != 0)
+			If (g_focus != 0)
 				Return 1
 			Return 0
 		}
 
 		UInt_64 FindFocused()
 		{
-			if (g_focus == 1)
+			If (g_focus == 1)
 				Return 1
 			Return 0
 		}
 
 		UInt_64 ReplaceFocused()
 		{
-			if (g_focus == 2)
+			If (g_focus == 2)
 				Return 1
 			Return 0
 		}
@@ -275,62 +275,62 @@ Namespace ehs
 
 		Void ToggleCase()
 		{
-			if (g_case != 0)
+			If (g_case != 0)
 				g_case = 0
-			else
+			Else
 				g_case = 1
 			Return
 		}
 
 		UInt_64 Cursor()
 		{
-			if (g_focus == 2)
+			If (g_focus == 2)
 				Return g_rcur
 			Return g_cur
 		}
 
 		UInt_64 HasSel()
 		{
-			if (g_focus == 2)
+			If (g_focus == 2)
 			{
-				if (g_ranc != g_rcur)
+				If (g_ranc != g_rcur)
 					Return 1
 				Return 0
 			}
-			if (g_anc != g_cur)
+			If (g_anc != g_cur)
 				Return 1
 			Return 0
 		}
 
 		UInt_64 SelStart()
 		{
-			if (g_focus == 2)
+			If (g_focus == 2)
 			{
-				if (g_ranc < g_rcur)
+				If (g_ranc < g_rcur)
 					Return g_ranc
 				Return g_rcur
 			}
-			if (g_anc < g_cur)
+			If (g_anc < g_cur)
 				Return g_anc
 			Return g_cur
 		}
 
 		UInt_64 SelEnd()
 		{
-			if (g_focus == 2)
+			If (g_focus == 2)
 			{
-				if (g_ranc > g_rcur)
+				If (g_ranc > g_rcur)
 					Return g_ranc
 				Return g_rcur
 			}
-			if (g_anc > g_cur)
+			If (g_anc > g_cur)
 				Return g_anc
 			Return g_cur
 		}
 
 		Void SelectAll()
 		{
-			if (g_focus == 2)
+			If (g_focus == 2)
 			{
 				g_ranc = 0
 				g_rcur = g_rlen
@@ -343,15 +343,15 @@ Namespace ehs
 
 		Void SetCursor(UInt_64 pos)
 		{
-			if (g_focus == 2)
+			If (g_focus == 2)
 			{
-				if (pos > g_rlen)
+				If (pos > g_rlen)
 					pos = g_rlen
 				g_rcur = pos
 				g_ranc = pos
 				Return
 			}
-			if (pos > g_len)
+			If (pos > g_len)
 				pos = g_len
 			g_cur = pos
 			g_anc = pos
@@ -360,14 +360,14 @@ Namespace ehs
 
 		Void ExtendTo(UInt_64 pos)
 		{
-			if (g_focus == 2)
+			If (g_focus == 2)
 			{
-				if (pos > g_rlen)
+				If (pos > g_rlen)
 					pos = g_rlen
 				g_rcur = pos
 				Return
 			}
-			if (pos > g_len)
+			If (pos > g_len)
 				pos = g_len
 			g_cur = pos
 			Return
@@ -375,10 +375,10 @@ Namespace ehs
 
 		UInt_64 DeleteSelection()
 		{
-			if (HasSel() == 0)
+			If (HasSel() == 0)
 				Return 0
 			PushHist()
-			if (g_focus == 2)
+			If (g_focus == 2)
 			{
 				UInt_64 a = SelStart()
 				UInt_64 b = SelEnd()
@@ -415,70 +415,70 @@ Namespace ehs
 
 		Void MoveLeft(UInt_64 extend)
 		{
-			if (g_focus == 2)
+			If (g_focus == 2)
 			{
-				if (extend == 0)
+				If (extend == 0)
 				{
-					if (HasSel() != 0)
+					If (HasSel() != 0)
 					{
 						g_rcur = SelStart()
 						g_ranc = g_rcur
 						Return
 					}
 				}
-				if (g_rcur > 0)
+				If (g_rcur > 0)
 					g_rcur = g_rcur - 1
-				if (extend == 0)
+				If (extend == 0)
 					g_ranc = g_rcur
 				Return
 			}
-			if (extend == 0)
+			If (extend == 0)
 			{
-				if (HasSel() != 0)
+				If (HasSel() != 0)
 				{
 					g_cur = SelStart()
 					g_anc = g_cur
 					Return
 				}
 			}
-			if (g_cur > 0)
+			If (g_cur > 0)
 				g_cur = g_cur - 1
-			if (extend == 0)
+			If (extend == 0)
 				g_anc = g_cur
 			Return
 		}
 
 		Void MoveRight(UInt_64 extend)
 		{
-			if (g_focus == 2)
+			If (g_focus == 2)
 			{
-				if (extend == 0)
+				If (extend == 0)
 				{
-					if (HasSel() != 0)
+					If (HasSel() != 0)
 					{
 						g_rcur = SelEnd()
 						g_ranc = g_rcur
 						Return
 					}
 				}
-				if (g_rcur < g_rlen)
+				If (g_rcur < g_rlen)
 					g_rcur = g_rcur + 1
-				if (extend == 0)
+				If (extend == 0)
 					g_ranc = g_rcur
 				Return
 			}
-			if (extend == 0)
+			If (extend == 0)
 			{
-				if (HasSel() != 0)
+				If (HasSel() != 0)
 				{
 					g_cur = SelEnd()
 					g_anc = g_cur
 					Return
 				}
 			}
-			if (g_cur < g_len)
+			If (g_cur < g_len)
 				g_cur = g_cur + 1
-			if (extend == 0)
+			If (extend == 0)
 				g_anc = g_cur
 			Return
 		}
@@ -486,17 +486,17 @@ Namespace ehs
 		Void InsertChar(UInt_64 ch)
 		{
 			ch = ch & 255
-			if (ch < 32)
+			If (ch < 32)
 				Return
-			if (ch >= 127)
+			If (ch >= 127)
 				Return
-			if (HasSel() != 0)
+			If (HasSel() != 0)
 				DeleteSelection()
-			else
+			Else
 				PushHist()
-			if (g_focus == 2)
+			If (g_focus == 2)
 			{
-				if (g_rlen + 1 >= CAP)
+				If (g_rlen + 1 >= CAP)
 					Return
 				UInt_64 i = g_rlen
 				While (i > g_rcur)
@@ -511,7 +511,7 @@ Namespace ehs
 				g_repl[g_rlen] = 0
 				Return
 			}
-			if (g_len + 1 >= CAP)
+			If (g_len + 1 >= CAP)
 				Return
 			UInt_64 j = g_len
 			While (j > g_cur)
@@ -529,14 +529,14 @@ Namespace ehs
 
 		Void Backspace()
 		{
-			if (HasSel() != 0)
+			If (HasSel() != 0)
 			{
 				DeleteSelection()
 				Return
 			}
-			if (g_focus == 2)
+			If (g_focus == 2)
 			{
-				if (g_rcur == 0)
+				If (g_rcur == 0)
 					Return
 				PushHist()
 				UInt_64 i = g_rcur - 1
@@ -551,7 +551,7 @@ Namespace ehs
 				g_repl[g_rlen] = 0
 				Return
 			}
-			if (g_cur == 0)
+			If (g_cur == 0)
 				Return
 			PushHist()
 			UInt_64 j = g_cur - 1
@@ -569,20 +569,20 @@ Namespace ehs
 
 		Void Copy()
 		{
-			if (HasSel() == 0)
+			If (HasSel() == 0)
 				Return
 			UInt_64 a = SelStart()
 			UInt_64 n = SelEnd() - a
-			if (g_focus == 2)
+			If (g_focus == 2)
 				ehs::Clipboard::Set(g_repl + a, n)
-			else
+			Else
 				ehs::Clipboard::Set(g_text + a, n)
 			Return
 		}
 
 		Void Cut()
 		{
-			if (HasSel() == 0)
+			If (HasSel() == 0)
 				Return
 			Copy()
 			DeleteSelection()
@@ -593,11 +593,11 @@ Namespace ehs
 		{
 			ehs::Clipboard::Pull()
 			UInt_64 n = ehs::Clipboard::Len()
-			if (n == 0)
+			If (n == 0)
 				Return
-			if (HasSel() != 0)
+			If (HasSel() != 0)
 				DeleteSelection()
-			else
+			Else
 				PushHist()
 			g_h_lock = 1
 			Char_8 *src = ehs::Clipboard::Text()
@@ -606,9 +606,9 @@ Namespace ehs
 			{
 				UInt_64 ch = src[i]
 				ch = ch & 255
-				if (ch < 32)
+				If (ch < 32)
 					Break
-				if (ch >= 127)
+				If (ch >= 127)
 					Break
 				InsertChar(ch)
 				++i

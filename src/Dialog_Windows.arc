@@ -37,7 +37,7 @@ Namespace ehs
 				UInt_64 ch = src[i]
 				ch = ch & 255
 				dst[i] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Return
 				++i
 			}
@@ -47,21 +47,21 @@ Namespace ehs
 
 		UInt_64 PromptProc(UInt_64 hwnd, UInt_64 msg, UInt_64 wp, UInt_64 lp)
 		{
-			if (msg == 273)
+			If (msg == 273)
 			{
 				UInt_64 id = wp & 65535
-				if (id == 1)
+				If (id == 1)
 				{
 					g_prompt_ok = 1
 					g_prompt_done = 1
 					/* Read the edit text before DestroyWindow tears the child down. */
 					g_out[0] = 0
-					if (g_prompt_edit != 0)
+					If (g_prompt_edit != 0)
 						GetWindowTextA(g_prompt_edit, g_out, 1024)
 					DestroyWindow(hwnd)
 					Return 0
 				}
-				if (id == 2)
+				If (id == 2)
 				{
 					g_prompt_ok = 0
 					g_prompt_done = 1
@@ -69,7 +69,7 @@ Namespace ehs
 					Return 0
 				}
 			}
-			if (msg == 16)
+			If (msg == 16)
 			{
 				g_prompt_ok = 0
 				g_prompt_done = 1
@@ -82,10 +82,10 @@ Namespace ehs
 		UInt_64 Ask(Char_8 *title, Char_8 *initial, Char_8 *dst, UInt_64 cap)
 		{
 			UInt_64 inst = GetModuleHandleA(0)
-			if (g_prompt_class == 0)
+			If (g_prompt_class == 0)
 			{
 				UInt_64 wc = ehs::Libc::Malloc(72)
-				if (wc == 0)
+				If (wc == 0)
 					Return 1
 				ehs::Libc::Memset(wc, 0, 72)
 				UInt_64 *q = (UInt_64 *)wc
@@ -104,7 +104,7 @@ Namespace ehs
 			Char_8 cls2[] = "ArctyxPrompt"
 			/* WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_VISIBLE */
 			UInt_64 hwnd = CreateWindowExA(0, cls2, title, 282001408, 240, 180, 360, 140, 0, 0, inst, 0)
-			if (hwnd == 0)
+			If (hwnd == 0)
 				Return 1
 			Char_8 editCls[] = "EDIT"
 			Char_8 btnCls[] = "BUTTON"
@@ -114,25 +114,25 @@ Namespace ehs
 			g_prompt_edit = CreateWindowExA(0, editCls, initial, 1350631552, 16, 16, 310, 24, hwnd, 100, inst, 0)
 			CreateWindowExA(0, btnCls, ok, 1342177281, 150, 56, 80, 28, hwnd, 1, inst, 0)
 			CreateWindowExA(0, btnCls, cancel, 1342177280, 240, 56, 80, 28, hwnd, 2, inst, 0)
-			if (g_prompt_edit != 0)
+			If (g_prompt_edit != 0)
 				SetFocus(g_prompt_edit)
 			ShowWindow(hwnd, 5)
 			UInt_64 msg = ehs::Libc::Malloc(48)
-			if (msg == 0)
+			If (msg == 0)
 				Return 1
 			While (g_prompt_done == 0)
 			{
 				UInt_32 gm = GetMessageA(msg, 0, 0, 0)
-				if (gm == 0)
+				If (gm == 0)
 					Break
 				TranslateMessage(msg)
 				DispatchMessageA(msg)
 			}
 			ehs::Libc::Free(msg)
-			if (g_prompt_ok == 0)
+			If (g_prompt_ok == 0)
 				Return 1
 			g_prompt_edit = 0
-			if (g_out[0] == 0)
+			If (g_out[0] == 0)
 				Return 1
 			CopyZ(dst, g_out, cap)
 			Return 0
@@ -142,7 +142,7 @@ Namespace ehs
 		{
 			g_out[0] = 0
 			UInt_64 ofn = ehs::Libc::Malloc(160)
-			if (ofn == 0)
+			If (ofn == 0)
 				Return 2
 			ehs::Libc::Memset(ofn, 0, 160)
 			UInt_32 *words = (UInt_32 *)ofn
@@ -155,9 +155,9 @@ Namespace ehs
 			words[24] = 530436
 			UInt_32 ok = GetOpenFileNameA(ofn)
 			ehs::Libc::Free(ofn)
-			if (ok == 0)
+			If (ok == 0)
 				Return 1
-			if (g_out[0] == 0)
+			If (g_out[0] == 0)
 				Return 1
 			CopyZ(dst, g_out, cap)
 			Return 0
@@ -211,7 +211,7 @@ Namespace ehs
 		{
 			CoInitialize(0)
 			UInt_64 bi = ehs::Libc::Malloc(64)
-			if (bi == 0)
+			If (bi == 0)
 				Return 2
 			ehs::Libc::Memset(bi, 0, 64)
 			Char_8 title[] = "Project Folder"
@@ -222,11 +222,11 @@ Namespace ehs
 			w[8] = 65
 			UInt_64 pidl = SHBrowseForFolderA(bi)
 			ehs::Libc::Free(bi)
-			if (pidl == 0)
+			If (pidl == 0)
 				Return 1
 			UInt_32 ok = SHGetPathFromIDListA(pidl, g_out)
 			CoTaskMemFree(pidl)
-			if (ok == 0)
+			If (ok == 0)
 				Return 1
 			CopyZ(dst, g_out, cap)
 			Return 0
@@ -256,10 +256,10 @@ Namespace ehs
 		UInt_64 AskArctyxPath(Char_8 *dst, UInt_64 cap)
 		{
 			UInt_64 inst = GetModuleHandleA(0)
-			if (g_prompt_class == 0)
+			If (g_prompt_class == 0)
 			{
 				UInt_64 wc = ehs::Libc::Malloc(72)
-				if (wc == 0)
+				If (wc == 0)
 					Return 1
 				ehs::Libc::Memset(wc, 0, 72)
 				UInt_64 *q = (UInt_64 *)wc
@@ -280,7 +280,7 @@ Namespace ehs
 			Char_8 init[] = ""
 			/* WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_VISIBLE */
 			UInt_64 hwnd = CreateWindowExA(0, cls2, title, 282001408, 180, 180, 560, 140, 0, 0, inst, 0)
-			if (hwnd == 0)
+			If (hwnd == 0)
 				Return 1
 			Char_8 editCls[] = "EDIT"
 			Char_8 btnCls[] = "BUTTON"
@@ -290,22 +290,22 @@ Namespace ehs
 			g_prompt_edit = CreateWindowExA(0, editCls, init, 1350631552, 16, 16, 510, 24, hwnd, 100, inst, 0)
 			CreateWindowExA(0, btnCls, ok, 1342177281, 350, 56, 80, 28, hwnd, 1, inst, 0)
 			CreateWindowExA(0, btnCls, cancel, 1342177280, 440, 56, 80, 28, hwnd, 2, inst, 0)
-			if (g_prompt_edit != 0)
+			If (g_prompt_edit != 0)
 				SetFocus(g_prompt_edit)
 			ShowWindow(hwnd, 5)
 			UInt_64 msg = ehs::Libc::Malloc(48)
-			if (msg == 0)
+			If (msg == 0)
 				Return 1
 			While (g_prompt_done == 0)
 			{
 				UInt_32 gm = GetMessageA(msg, 0, 0, 0)
-				if (gm == 0)
+				If (gm == 0)
 					Break
 				TranslateMessage(msg)
 				DispatchMessageA(msg)
 			}
 			ehs::Libc::Free(msg)
-			if (g_prompt_ok == 0)
+			If (g_prompt_ok == 0)
 				Return 1
 			g_prompt_edit = 0
 			CopyZ(dst, g_out, cap)

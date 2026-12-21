@@ -34,7 +34,7 @@ Namespace ehs
 		UInt_64 Attach(UInt_64 pid)
 		{
 			UInt_64 rc = Ptrace(10, pid, 0, 0)
-			if (rc)
+			If (rc)
 				Return rc
 			UInt_32 status[1]
 			WaitPid(pid, status, 0)

@@ -48,7 +48,7 @@ Namespace ehs
 				UInt_64 ch = s[i]
 				ch = ch & 255
 				g_msg[i] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Return
 				++i
 			}
@@ -64,7 +64,7 @@ Namespace ehs
 				UInt_64 ch = src[i]
 				ch = ch & 255
 				dst[i] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Return
 				++i
 			}
@@ -89,23 +89,23 @@ Namespace ehs
 
 		Char_8 *Label()
 		{
-			if (g_state == ST_RUNNING)
+			If (g_state == ST_RUNNING)
 				Return g_lab_running
-			if (g_state == ST_STOPPED)
+			If (g_state == ST_STOPPED)
 				Return g_lab_stopped
 			Return g_lab_idle
 		}
 
 		UInt_64 IsRunning()
 		{
-			if (g_state == ST_RUNNING)
+			If (g_state == ST_RUNNING)
 				Return 1
 			Return 0
 		}
 
 		UInt_64 IsStopped()
 		{
-			if (g_state == ST_STOPPED)
+			If (g_state == ST_STOPPED)
 				Return 1
 			Return 0
 		}
@@ -113,7 +113,7 @@ Namespace ehs
 		UInt_64 Peek64(UInt_64 addr)
 		{
 			UInt_64 buf = ehs::Libc::Malloc(8)
-			if (buf == 0)
+			If (buf == 0)
 				Return 0
 			ehs::Debug::ReadMemory(g_pid, buf, addr, 8)
 			UInt_64 *p = (UInt_64 *)buf
@@ -128,17 +128,17 @@ Namespace ehs
 			g_image_size = 0
 			Char_8 mode[] = "rb"
 			UInt_64 fp = fopen(g_exe, mode)
-			if (fp == 0)
+			If (fp == 0)
 				Return
 			UInt_64 hdr = ehs::Libc::Malloc(32)
-			if (hdr == 0)
+			If (hdr == 0)
 			{
 				fclose(fp)
 				Return
 			}
 			UInt_64 n = fread(hdr, 1, 32, fp)
 			fclose(fp)
-			if (n < 32)
+			If (n < 32)
 			{
 				ehs::Libc::Free(hdr)
 				Return
@@ -148,21 +148,21 @@ Namespace ehs
 			UInt_64 ncmds = w[4]
 			UInt_64 sizeofcmds = w[5]
 			ehs::Libc::Free(hdr)
-			if (magic != 4277009103)
+			If (magic != 4277009103)
 				Return
 			fp = fopen(g_exe, mode)
-			if (fp == 0)
+			If (fp == 0)
 				Return
 			UInt_64 need = 32 + sizeofcmds
 			UInt_64 buf = ehs::Libc::Malloc(need)
-			if (buf == 0)
+			If (buf == 0)
 			{
 				fclose(fp)
 				Return
 			}
 			n = fread(buf, 1, need, fp)
 			fclose(fp)
-			if (n < need)
+			If (n < need)
 			{
 				ehs::Libc::Free(buf)
 				Return
@@ -180,9 +180,9 @@ Namespace ehs
 				cmdsize = cmdsize | (b[off + 5] * 256)
 				cmdsize = cmdsize | (b[off + 6] * 65536)
 				cmdsize = cmdsize | (b[off + 7] * 16777216)
-				if (cmdsize < 8)
+				If (cmdsize < 8)
 					Break
-				if (cmd == 25)
+				If (cmd == 25)
 				{
 					UInt_64 name0 = b[off + 8]
 					UInt_64 name1 = b[off + 9]
@@ -190,17 +190,17 @@ Namespace ehs
 					UInt_64 name3 = b[off + 11]
 					UInt_64 name4 = b[off + 12]
 					UInt_64 name5 = b[off + 13]
-					if (name0 == 95)
+					If (name0 == 95)
 					{
-						if (name1 == 95)
+						If (name1 == 95)
 						{
-							if (name2 == 84)
+							If (name2 == 84)
 							{
-								if (name3 == 69)
+								If (name3 == 69)
 								{
-									if (name4 == 88)
+									If (name4 == 88)
 									{
-										if (name5 == 84)
+										If (name5 == 84)
 										{
 											UInt_64 *vm = (UInt_64 *)(buf + off + 24)
 											g_pref = vm[0]
@@ -223,21 +223,21 @@ Namespace ehs
 		{
 			g_bias = 0
 			g_load = 0
-			if (g_pref == 0)
+			If (g_pref == 0)
 				Return
 			UInt_64 taskOut = ehs::Libc::Malloc(8)
-			if (taskOut == 0)
+			If (taskOut == 0)
 				Return
 			UInt_32 *tp = (UInt_32 *)taskOut
 			tp[0] = 0
 			UInt_32 kr = task_for_pid(mach_task_self(), g_pid, taskOut)
 			UInt_32 task = tp[0]
 			ehs::Libc::Free(taskOut)
-			if (kr != 0)
+			If (kr != 0)
 				Return
 			UInt_64 info = ehs::Libc::Malloc(24)
 			UInt_64 count = ehs::Libc::Malloc(8)
-			if (info == 0)
+			If (info == 0)
 				Return
 			ehs::Libc::Memset(info, 0, 24)
 			UInt_32 *cp = (UInt_32 *)count
@@ -247,28 +247,28 @@ Namespace ehs
 			UInt_64 infos = ip[0]
 			ehs::Libc::Free(info)
 			ehs::Libc::Free(count)
-			if (kr != 0)
+			If (kr != 0)
 				Return
-			if (infos == 0)
+			If (infos == 0)
 				Return
 			UInt_64 array = Peek64(infos + 8)
-			if (array == 0)
+			If (array == 0)
 				Return
 			g_load = Peek64(array)
-			if (g_load >= g_pref)
+			If (g_load >= g_pref)
 				g_bias = g_load - g_pref
 			Return
 		}
 
 		UInt_64 InImage(UInt_64 addr)
 		{
-			if (g_load == 0)
+			If (g_load == 0)
 				Return 1
-			if (addr < g_load)
+			If (addr < g_load)
 				Return 0
-			if (g_image_size != 0)
+			If (g_image_size != 0)
 			{
-				if (addr >= g_load + g_image_size)
+				If (addr >= g_load + g_image_size)
 					Return 0
 			}
 			Return 1
@@ -277,21 +277,21 @@ Namespace ehs
 		UInt_64 ReadRip()
 		{
 			UInt_64 taskOut = ehs::Libc::Malloc(8)
-			if (taskOut == 0)
+			If (taskOut == 0)
 				Return 0
 			UInt_32 *tp = (UInt_32 *)taskOut
 			tp[0] = 0
 			UInt_32 self = mach_task_self()
 			UInt_32 kr = task_for_pid(self, g_pid, taskOut)
 			UInt_32 task = tp[0]
-			if (kr != 0)
+			If (kr != 0)
 			{
 				ehs::Libc::Free(taskOut)
 				Return 0
 			}
 			UInt_64 listOut = ehs::Libc::Malloc(8)
 			UInt_64 countOut = ehs::Libc::Malloc(8)
-			if (listOut == 0)
+			If (listOut == 0)
 				Return 0
 			UInt_32 *cp = (UInt_32 *)countOut
 			cp[0] = 0
@@ -300,14 +300,14 @@ Namespace ehs
 			UInt_64 list = lp[0]
 			UInt_64 nthr = cp[0]
 			ehs::Libc::Free(taskOut)
-			if (kr != 0)
+			If (kr != 0)
 				Return 0
-			if (nthr == 0)
+			If (nthr == 0)
 				Return 0
 			UInt_32 *threads = (UInt_32 *)list
 			UInt_32 thr = threads[0]
 			UInt_64 state = ehs::Libc::Malloc(336)
-			if (state == 0)
+			If (state == 0)
 				Return 0
 			ehs::Libc::Memset(state, 0, 336)
 			cp[0] = 42
@@ -317,7 +317,7 @@ Namespace ehs
 			ehs::Libc::Free(state)
 			ehs::Libc::Free(listOut)
 			ehs::Libc::Free(countOut)
-			if (kr != 0)
+			If (kr != 0)
 				Return 0
 			Return rip
 		}
@@ -328,20 +328,20 @@ Namespace ehs
 			g_loc_line = 0
 			g_loc_file[0] = 0
 			g_rip = ReadRip()
-			if (g_rip != 0)
+			If (g_rip != 0)
 				g_have_regs = 1
-			else
+			Else
 				g_have_regs = 0
-			if (g_have_regs == 0)
+			If (g_have_regs == 0)
 				Return
 			UInt_64 ip = g_rip
-			if (ip >= g_bias)
+			If (ip >= g_bias)
 				ip = ip - g_bias
 			UInt_64 rc, line = ehs::Dwarf::Lookup(ip, g_loc_file, 256)
-			if (rc == 0)
+			If (rc == 0)
 			{
 				g_loc_line = line
-				if (g_loc_line == 0)
+				If (g_loc_line == 0)
 					g_loc_line = 1
 				g_loc_ok = 1
 				g_loc_dirty = 1
@@ -368,7 +368,7 @@ Namespace ehs
 
 		UInt_64 Reg(UInt_64 idx)
 		{
-			if (idx == 16)
+			If (idx == 16)
 				Return g_rip
 			Return 0
 		}
@@ -615,12 +615,12 @@ Namespace ehs
 
 		UInt_64 Poll()
 		{
-			if (g_state != ST_RUNNING)
+			If (g_state != ST_RUNNING)
 				Return 0
-			if (g_pid == 0)
+			If (g_pid == 0)
 				Return 0
 			UInt_64 stbuf = ehs::Libc::Malloc(8)
-			if (stbuf == 0)
+			If (stbuf == 0)
 				Return 0
 			UInt_64 *st = (UInt_64 *)stbuf
 			st[0] = 0
@@ -629,16 +629,16 @@ Namespace ehs
 			UInt_32 *sw = (UInt_32 *)stbuf
 			UInt_64 status = sw[0]
 			ehs::Libc::Free(stbuf)
-			if (r == 0)
+			If (r == 0)
 				Return 0
-			if (r > 9223372036854775807)
+			If (r > 9223372036854775807)
 				Return 0
 			UInt_64 low = status & 255
-			if (low == 127)
+			If (low == 127)
 			{
 				ComputeSlide()
 				UInt_64 rip = ReadRip()
-				if (InImage(rip) == 0)
+				If (InImage(rip) == 0)
 				{
 					ehs::Debug::Cont(g_pid, 0)
 					Return 0
@@ -661,19 +661,19 @@ Namespace ehs
 
 		UInt_64 Start(Char_8 *exe)
 		{
-			if (exe == 0)
+			If (exe == 0)
 			{
 				Char_8 e0[] = "No executable — Build first"
 				SetMsg(e0)
 				Return 1
 			}
-			if (exe[0] == 0)
+			If (exe[0] == 0)
 			{
 				Char_8 e1[] = "No executable — Build first"
 				SetMsg(e1)
 				Return 1
 			}
-			if (g_pid != 0)
+			If (g_pid != 0)
 				Stop()
 			CopyZ(g_exe, exe, 512)
 			ehs::Dwarf::Load(g_exe)
@@ -684,7 +684,7 @@ Namespace ehs
 			g_have_regs = 0
 			g_loc_ok = 0
 			g_loc_dirty = 0
-			if (ehs::Build::BeginIoCapture(g_exe) != 0)
+			If (ehs::Build::BeginIoCapture(g_exe) != 0)
 			{
 				Char_8 epipe[] = "console pipe failed"
 				SetMsg(epipe)
@@ -692,15 +692,15 @@ Namespace ehs
 			}
 			UInt_64 wfd = ehs::Build::CaptureWriteFd()
 			UInt_64 argv = ehs::Libc::Malloc(16)
-			if (argv == 0)
+			If (argv == 0)
 				Return 1
 			UInt_64 *a = (UInt_64 *)argv
 			a[0] = g_exe
 			a[1] = 0
 			UInt_64 pid = fork()
-			if (pid == 0)
+			If (pid == 0)
 			{
-				if (wfd != 0)
+				If (wfd != 0)
 				{
 					dup2(wfd, 1)
 					dup2(wfd, 2)
@@ -711,7 +711,7 @@ Namespace ehs
 			}
 			ehs::Libc::Free(argv)
 			ehs::Build::CaptureParentDone()
-			if (pid > 9223372036854775807)
+			If (pid > 9223372036854775807)
 			{
 				ehs::Build::AbortIoCapture()
 				Char_8 fail[] = "Could not start debuggee"
@@ -723,7 +723,7 @@ Namespace ehs
 			Char_8 started[] = "Debugging"
 			SetMsg(started)
 			UInt_64 stbuf = ehs::Libc::Malloc(8)
-			if (stbuf != 0)
+			If (stbuf != 0)
 			{
 				UInt_64 *st = (UInt_64 *)stbuf
 				st[0] = 0
@@ -731,7 +731,7 @@ Namespace ehs
 				UInt_32 *sw = (UInt_32 *)stbuf
 				UInt_64 status = sw[0]
 				ehs::Libc::Free(stbuf)
-				if ((status & 255) == 127)
+				If ((status & 255) == 127)
 				{
 					g_state = ST_STOPPED
 					ComputeSlide()
@@ -739,11 +739,11 @@ Namespace ehs
 					UInt_64 hops = 0
 					While (hops < 8)
 					{
-						if (InImage(rip) != 0)
+						If (InImage(rip) != 0)
 							Break
 						ehs::Debug::Cont(g_pid, 0)
 						UInt_64 again = ehs::Libc::Malloc(8)
-						if (again == 0)
+						If (again == 0)
 							Break
 						UInt_64 *ap = (UInt_64 *)again
 						ap[0] = 0
@@ -762,7 +762,7 @@ Namespace ehs
 
 		UInt_64 Cont()
 		{
-			if (g_pid == 0)
+			If (g_pid == 0)
 				Return 1
 			ehs::Debug::Cont(g_pid, 0)
 			g_state = ST_RUNNING
@@ -772,11 +772,11 @@ Namespace ehs
 
 		UInt_64 Stop()
 		{
-			if (g_pid != 0)
+			If (g_pid != 0)
 			{
 				kill(g_pid, 9)
 				UInt_64 stbuf = ehs::Libc::Malloc(8)
-				if (stbuf != 0)
+				If (stbuf != 0)
 				{
 					waitpid(g_pid, stbuf, 0)
 					ehs::Libc::Free(stbuf)

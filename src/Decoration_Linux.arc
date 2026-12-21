@@ -30,7 +30,7 @@ Namespace ehs
 			UInt_64 src = (UInt_64)s
 			UInt_64 n = ehs::Libc::StrLen(src)
 			UInt_64 d = ehs::Libc::Malloc(n + 1)
-			if (d == 0)
+			If (d == 0)
 				Return 0
 			ehs::Libc::Memcpy(d, src, n + 1)
 			Return d
@@ -58,16 +58,16 @@ Namespace ehs
 
 		UInt_64 Init()
 		{
-			if (g_ready != 0)
+			If (g_ready != 0)
 				Return 0
 			g_ifaces = ehs::Libc::Malloc(96)
 			g_msgs = ehs::Libc::Malloc(256)
 			g_types = ehs::Libc::Malloc(64)
-			if (g_ifaces == 0)
+			If (g_ifaces == 0)
 				Return 1
-			if (g_msgs == 0)
+			If (g_msgs == 0)
 				Return 1
-			if (g_types == 0)
+			If (g_types == 0)
 				Return 1
 			ehs::Libc::Memset(g_ifaces, 0, 96)
 			ehs::Libc::Memset(g_msgs, 0, 256)
@@ -123,9 +123,9 @@ Namespace ehs
 		{
 			Char_8 nMgr[] = "zxdg_decoration_manager_v1"
 			UInt_64 cmp = ehs::Libc::StrCmp(iface, nMgr)
-			if (cmp != 0)
+			If (cmp != 0)
 				Return
-			if (g_mgr != 0)
+			If (g_mgr != 0)
 				Return
 			Init()
 			g_mgr = ehs::Wayland::RegistryBind(registry, name, g_mgr_iface, 1)
@@ -140,14 +140,14 @@ Namespace ehs
 
 		Void RequestServer(UInt_64 toplevel)
 		{
-			if (g_mgr == 0)
+			If (g_mgr == 0)
 				Return
-			if (toplevel == 0)
+			If (toplevel == 0)
 				Return
-			if (g_deco != 0)
+			If (g_deco != 0)
 				Return
 			UInt_64 args = ehs::Libc::Malloc(16)
-			if (args == 0)
+			If (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = 0
@@ -155,18 +155,18 @@ Namespace ehs
 			UInt_64 ver = wl_proxy_get_version(g_mgr)
 			g_deco = wl_proxy_marshal_array_flags(g_mgr, 1, g_deco_iface, ver, 0, args)
 			ehs::Libc::Free(args)
-			if (g_deco == 0)
+			If (g_deco == 0)
 				Return
 			UInt_64 fn = FnAddr(OnConfigure)
 			g_listener = ehs::Libc::Malloc(8)
-			if (g_listener != 0)
+			If (g_listener != 0)
 			{
 				UInt_64 *lp = (UInt_64 *)g_listener
 				lp[0] = fn
 				ehs::Wayland::AddListener(g_deco, g_listener, 0)
 			}
 			UInt_64 args2 = ehs::Libc::Malloc(8)
-			if (args2 == 0)
+			If (args2 == 0)
 				Return
 			UInt_64 *b = (UInt_64 *)args2
 			b[0] = MODE_SERVER
@@ -179,14 +179,14 @@ Namespace ehs
 
 		UInt_64 ServerSide()
 		{
-			if (g_mode == MODE_SERVER)
+			If (g_mode == MODE_SERVER)
 				Return 1
 			Return 0
 		}
 
 		UInt_64 HasManager()
 		{
-			if (g_mgr == 0)
+			If (g_mgr == 0)
 				Return 0
 			Return 1
 		}

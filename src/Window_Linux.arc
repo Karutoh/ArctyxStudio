@@ -119,7 +119,7 @@ Namespace ehs
 
 		Void MarkDirtyChrome()
 		{
-			if (g_dirty < 1)
+			If (g_dirty < 1)
 				g_dirty = 1
 			Return
 		}
@@ -135,7 +135,7 @@ Namespace ehs
 		{
 			Char_8 nComp[] = "wl_compositor"
 			UInt_64 cmp = ehs::Libc::StrCmp(iface, nComp)
-			if (cmp != 0)
+			If (cmp != 0)
 				Return
 			UInt_64 ic = ehs::Wayland::IfaceCompositor()
 			g_compositor = ehs::Wayland::RegistryBind(registry, name, ic, 4)
@@ -146,7 +146,7 @@ Namespace ehs
 		{
 			Char_8 nShm[] = "wl_shm"
 			UInt_64 cmp = ehs::Libc::StrCmp(iface, nShm)
-			if (cmp != 0)
+			If (cmp != 0)
 				Return
 			UInt_64 ic = ehs::Wayland::IfaceShm()
 			g_shm = ehs::Wayland::RegistryBind(registry, name, ic, 1)
@@ -157,7 +157,7 @@ Namespace ehs
 		{
 			Char_8 nXdg[] = "xdg_wm_base"
 			UInt_64 cmp = ehs::Libc::StrCmp(iface, nXdg)
-			if (cmp != 0)
+			If (cmp != 0)
 				Return
 			UInt_64 ic = ehs::XdgShell::IfaceWmBase()
 			g_wm = ehs::Wayland::RegistryBind(registry, name, ic, 1)
@@ -168,9 +168,9 @@ Namespace ehs
 		{
 			Char_8 nSeat[] = "wl_seat"
 			UInt_64 cmp = ehs::Libc::StrCmp(iface, nSeat)
-			if (cmp != 0)
+			If (cmp != 0)
 				Return
-			if (g_seat != 0)
+			If (g_seat != 0)
 				Return
 			UInt_64 ic = ehs::Wayland::IfaceSeat()
 			/* v1: capabilities only; pointer listener has 5 slots. */
@@ -182,12 +182,12 @@ Namespace ehs
 		{
 			Char_8 nOut[] = "wl_output"
 			UInt_64 cmp = ehs::Libc::StrCmp(iface, nOut)
-			if (cmp != 0)
+			If (cmp != 0)
 				Return
-			if (g_output != 0)
+			If (g_output != 0)
 				Return
 			UInt_64 ic = ehs::Wayland::IfaceOutput()
-			if (ic == 0)
+			If (ic == 0)
 				Return
 			g_output = ehs::Wayland::RegistryBind(registry, name, ic, 1)
 			Return
@@ -216,72 +216,72 @@ Namespace ehs
 
 		UInt_64 PendBufAt(UInt_64 i)
 		{
-			if (i == 0)
+			If (i == 0)
 				Return g_pend_buf0
-			if (i == 1)
+			If (i == 1)
 				Return g_pend_buf1
-			if (i == 2)
+			If (i == 2)
 				Return g_pend_buf2
 			Return g_pend_buf3
 		}
 
 		UInt_64 PendPixAt(UInt_64 i)
 		{
-			if (i == 0)
+			If (i == 0)
 				Return g_pend_pix0
-			if (i == 1)
+			If (i == 1)
 				Return g_pend_pix1
-			if (i == 2)
+			If (i == 2)
 				Return g_pend_pix2
 			Return g_pend_pix3
 		}
 
 		UInt_64 PendSzAt(UInt_64 i)
 		{
-			if (i == 0)
+			If (i == 0)
 				Return g_pend_sz0
-			if (i == 1)
+			If (i == 1)
 				Return g_pend_sz1
-			if (i == 2)
+			If (i == 2)
 				Return g_pend_sz2
 			Return g_pend_sz3
 		}
 
 		UInt_64 PendFdAt(UInt_64 i)
 		{
-			if (i == 0)
+			If (i == 0)
 				Return g_pend_fd0
-			if (i == 1)
+			If (i == 1)
 				Return g_pend_fd1
-			if (i == 2)
+			If (i == 2)
 				Return g_pend_fd2
 			Return g_pend_fd3
 		}
 
 		Void PendSet(UInt_64 i, UInt_64 buf, UInt_64 pix, UInt_64 sz, UInt_64 fd)
 		{
-			if (i == 0)
+			If (i == 0)
 			{
 				g_pend_buf0 = buf
 				g_pend_pix0 = pix
 				g_pend_sz0 = sz
 				g_pend_fd0 = fd
 			}
-			elif (i == 1)
+			Elif (i == 1)
 			{
 				g_pend_buf1 = buf
 				g_pend_pix1 = pix
 				g_pend_sz1 = sz
 				g_pend_fd1 = fd
 			}
-			elif (i == 2)
+			Elif (i == 2)
 			{
 				g_pend_buf2 = buf
 				g_pend_pix2 = pix
 				g_pend_sz2 = sz
 				g_pend_fd2 = fd
 			}
-			else
+			Else
 			{
 				g_pend_buf3 = buf
 				g_pend_pix3 = pix
@@ -298,14 +298,14 @@ Namespace ehs
 			UInt_64 pix = PendPixAt(i)
 			UInt_64 sz = PendSzAt(i)
 			UInt_64 fd = PendFdAt(i)
-			if (buf != 0)
+			If (buf != 0)
 				ehs::Wayland::Destroy(buf)
-			if (pix != 0)
+			If (pix != 0)
 			{
-				if (sz != 0)
+				If (sz != 0)
 					munmap(pix, sz)
 			}
-			if (fd != neg1)
+			If (fd != neg1)
 				close(fd)
 			PendSet(i, 0, 0, 0, neg1)
 			Return
@@ -328,9 +328,9 @@ Namespace ehs
 			UInt_64 i = 0
 			While (i < PEND_MAX)
 			{
-				if (PendBufAt(i) == 0)
+				If (PendBufAt(i) == 0)
 				{
-					if (PendFdAt(i) == neg1)
+					If (PendFdAt(i) == neg1)
 						Return i
 				}
 				++i
@@ -349,7 +349,7 @@ Namespace ehs
 
 		Void EnsureBufReleaseListener()
 		{
-			if (g_buf_rel_listener != 0)
+			If (g_buf_rel_listener != 0)
 				Return
 			UInt_64 fn = 0
 			fn = FnAddr(OnBufferRelease)
@@ -361,21 +361,21 @@ Namespace ehs
 		Void RetireCurrentBuffer()
 		{
 			UInt_64 neg1 = 18446744073709551615
-			if (g_buffer == 0)
+			If (g_buffer == 0)
 			{
-				if (g_pixels != 0)
+				If (g_pixels != 0)
 				{
-					if (g_map_bytes != 0)
+					If (g_map_bytes != 0)
 						munmap(g_pixels, g_map_bytes)
 					g_pixels = 0
 					g_map_bytes = 0
 				}
-				if (g_pool_fd != neg1)
+				If (g_pool_fd != neg1)
 				{
 					close(g_pool_fd)
 					g_pool_fd = neg1
 				}
-				if (g_pool != 0)
+				If (g_pool != 0)
 				{
 					ehs::Wayland::Destroy(g_pool)
 					g_pool = 0
@@ -390,7 +390,7 @@ Namespace ehs
 			g_pixels = 0
 			g_map_bytes = 0
 			g_pool_fd = neg1
-			if (g_pool != 0)
+			If (g_pool != 0)
 			{
 				ehs::Wayland::Destroy(g_pool)
 				g_pool = 0
@@ -401,24 +401,24 @@ Namespace ehs
 		Void DestroyShm()
 		{
 			UInt_64 neg1 = 18446744073709551615
-			if (g_buffer != 0)
+			If (g_buffer != 0)
 			{
 				ehs::Wayland::Destroy(g_buffer)
 				g_buffer = 0
 			}
-			if (g_pool != 0)
+			If (g_pool != 0)
 			{
 				ehs::Wayland::Destroy(g_pool)
 				g_pool = 0
 			}
-			if (g_pixels != 0)
+			If (g_pixels != 0)
 			{
-				if (g_map_bytes != 0)
+				If (g_map_bytes != 0)
 					munmap(g_pixels, g_map_bytes)
 				g_pixels = 0
 				g_map_bytes = 0
 			}
-			if (g_pool_fd != neg1)
+			If (g_pool_fd != neg1)
 			{
 				close(g_pool_fd)
 				g_pool_fd = neg1
@@ -435,10 +435,10 @@ Namespace ehs
 			Char_8 name[] = "arctyx-studio"
 			/* MFD_CLOEXEC = 1 — unique anonymous file so retired maps stay valid. */
 			UInt_64 fd = memfd_create(name, 1)
-			if (fd > 9223372036854775807)
+			If (fd > 9223372036854775807)
 				Return 1
 			UInt_64 tr = ftruncate(fd, size)
-			if (tr != 0)
+			If (tr != 0)
 			{
 				close(fd)
 				Return 1
@@ -446,13 +446,13 @@ Namespace ehs
 			/* PROT_READ|PROT_WRITE = 3, MAP_SHARED = 1 */
 			UInt_64 map = mmap(0, size, 3, 1, fd, 0)
 			UInt_64 mapFail = 18446744073709551615
-			if (map == mapFail)
+			If (map == mapFail)
 			{
 				close(fd)
 				Return 1
 			}
 			UInt_64 pool = ehs::Wayland::ShmCreatePool(g_shm, fd, size)
-			if (pool == 0)
+			If (pool == 0)
 			{
 				munmap(map, size)
 				close(fd)
@@ -462,7 +462,7 @@ Namespace ehs
 			UInt_64 buf = ehs::Wayland::PoolCreateBuffer(pool, 0, w, h, stride, 1)
 			/* Pool can go after the buffer exists. */
 			ehs::Wayland::Destroy(pool)
-			if (buf == 0)
+			If (buf == 0)
 			{
 				munmap(map, size)
 				close(fd)
@@ -488,13 +488,13 @@ Namespace ehs
 		{
 			UInt_64 nw = g_pending_w
 			UInt_64 nh = g_pending_h
-			if (nw < 400)
+			If (nw < 400)
 				nw = g_width
-			if (nh < 300)
+			If (nh < 300)
 				nh = g_height
-			if (nw == g_width)
+			If (nw == g_width)
 			{
-				if (nh == g_height)
+				If (nh == g_height)
 					Return
 			}
 			/* Do not destroy the attached buffer — retire until wl_buffer.release. */
@@ -503,7 +503,7 @@ Namespace ehs
 			g_height = nh
 			CreateShmBuffer(nw, nh)
 			g_dirty = 2
-			if (g_running != 0)
+			If (g_running != 0)
 				SaveGeometry()
 			Return
 		}
@@ -523,12 +523,12 @@ Namespace ehs
 			/* Parse xdg_toplevel states (wl_array of uint32).
 			   XDG_TOPLEVEL_STATE_MAXIMIZED = 1. */
 			g_maximized = 0
-			if (states != 0)
+			If (states != 0)
 			{
 				UInt_64 *wa = (UInt_64 *)states
 				UInt_64 nbytes = wa[0]
 				UInt_64 datap = wa[2]
-				if (datap != 0)
+				If (datap != 0)
 				{
 					UInt_64 off = 0
 					While (off + 4 <= nbytes)
@@ -538,30 +538,30 @@ Namespace ehs
 						st = st | (b[1] * 256)
 						st = st | (b[2] * 65536)
 						st = st | (b[3] * 16777216)
-						if (st == 1)
+						If (st == 1)
 							g_maximized = 1
 						off = off + 4
 					}
 				}
 			}
-			if (width != 0)
+			If (width != 0)
 				g_pending_w = width
-			if (height != 0)
+			If (height != 0)
 				g_pending_h = height
 			/* Track normal size while not maximized (for next unmaximize / save). */
-			if (g_maximized == 0)
+			If (g_maximized == 0)
 			{
-				if (width >= 640)
+				If (width >= 640)
 					g_restore_w = width
-				if (height >= 400)
+				If (height >= 400)
 					g_restore_h = height
 			}
-			elif (wasMax == 0)
+			Elif (wasMax == 0)
 			{
 				/* Rising edge into maximized — keep prior restore size. */
-				if (g_width >= 640)
+				If (g_width >= 640)
 					g_restore_w = g_width
-				if (g_height >= 400)
+				If (g_height >= 400)
 					g_restore_h = g_height
 			}
 			Return
@@ -612,35 +612,35 @@ Namespace ehs
 		{
 			g_ptr_serial = serial
 			/* BTN_LEFT = 0x110 */
-			if (button != 272)
+			If (button != 272)
 				Return
-			if (state == 1)
+			If (state == 1)
 			{
 				g_ptr_buttons = 1
 				UInt_64 dbl = 0
-				if (g_last_click_ms != 0)
+				If (g_last_click_ms != 0)
 				{
 					UInt_64 dt = time - g_last_click_ms
 					dt = dt & 4294967295
-					if (dt < 500)
+					If (dt < 500)
 					{
 						UInt_64 near = 1
-						if (g_ptr_x > g_last_click_x + 16)
+						If (g_ptr_x > g_last_click_x + 16)
 							near = 0
-						if (g_last_click_x > g_ptr_x + 16)
+						If (g_last_click_x > g_ptr_x + 16)
 							near = 0
-						if (g_ptr_y > g_last_click_y + 16)
+						If (g_ptr_y > g_last_click_y + 16)
 							near = 0
-						if (g_last_click_y > g_ptr_y + 16)
+						If (g_last_click_y > g_ptr_y + 16)
 							near = 0
-						if (near != 0)
+						If (near != 0)
 							dbl = 1
 					}
 				}
 				/* Always deliver a click — treating the 2nd press as
 				   dbl-only ate rapid UI clicks (Build, Cont, tabs, …). */
 				g_ptr_click = 1
-				if (dbl != 0)
+				If (dbl != 0)
 					g_ptr_dblclick = 1
 				g_last_click_ms = time & 4294967295
 				g_last_click_x = g_ptr_x
@@ -648,10 +648,10 @@ Namespace ehs
 				/* Press feedback: full frame so open dropdowns repaint every row. */
 				g_dirty = 2
 			}
-			else
+			Else
 			{
 				g_ptr_buttons = 0
-				if (g_dirty < 1)
+				If (g_dirty < 1)
 					g_dirty = 1
 			}
 			Return
@@ -661,28 +661,28 @@ Namespace ehs
 		{
 			/* WL_POINTER_AXIS_VERTICAL_SCROLL = 0; HORIZONTAL_SCROLL = 1.
 			   value is wl_fixed (24.8). */
-			if (axis != 0)
+			If (axis != 0)
 			{
-				if (axis != 1)
+				If (axis != 1)
 					Return
 			}
 			UInt_64 raw = value & 4294967295
-			if (raw == 0)
+			If (raw == 0)
 				Return
-			if (axis == 0)
+			If (axis == 0)
 			{
 				/* Positive fixed → scroll down (later lines); high bit → up. */
-				if (raw >= 2147483648)
+				If (raw >= 2147483648)
 					g_wheel_up = g_wheel_up + 3
-				else
+				Else
 					g_wheel_down = g_wheel_down + 3
 			}
-			else
+			Else
 			{
 				/* Positive fixed → scroll right; high bit → left. */
-				if (raw >= 2147483648)
+				If (raw >= 2147483648)
 					g_wheel_left = g_wheel_left + 3
-				else
+				Else
 					g_wheel_right = g_wheel_right + 3
 			}
 			g_dirty = 2
@@ -711,9 +711,9 @@ Namespace ehs
 
 		UInt_64 NowMs()
 		{
-			if (g_hold_ts == 0)
+			If (g_hold_ts == 0)
 				g_hold_ts = ehs::Libc::Malloc(16)
-			if (g_hold_ts == 0)
+			If (g_hold_ts == 0)
 				Return 0
 			clock_gettime(1, g_hold_ts)
 			UInt_64 *t = (UInt_64 *)g_hold_ts
@@ -738,22 +738,22 @@ Namespace ehs
 			g_ptr_serial = serial
 			/* WL_KEYBOARD_KEY_STATE_PRESSED = 1 */
 			UInt_64 pressed = 0
-			if (state == 1)
+			If (state == 1)
 				pressed = 1
 			UInt_64 utf = 0
 			UInt_64 sym = 0
-			if (g_key_replay != 0)
+			If (g_key_replay != 0)
 			{
 				utf = g_hold_utf
 				sym = g_hold_sym
 				pressed = 1
 			}
-			else
+			Else
 			{
 				utf = ehs::Xkb::FeedKey(key, pressed)
-				if (pressed == 0)
+				If (pressed == 0)
 				{
-					if (key == g_hold_key)
+					If (key == g_hold_key)
 						ClearKeyHold()
 					Return
 				}
@@ -770,306 +770,306 @@ Namespace ehs
 			g_kb_pending = 1
 			g_dirty = 2
 			/* Ctrl shortcuts (s/f/g/a/c/x/v). */
-			if (ehs::Xkb::CtrlDown() != 0)
+			If (ehs::Xkb::CtrlDown() != 0)
 			{
-				if (sym == 115 || sym == 83)
+				If (sym == 115 || sym == 83)
 				{
 					ehs::Buffer::Save()
 					Return
 				}
-				if (sym == 102 || sym == 70)
+				If (sym == 102 || sym == 70)
 				{
 					ehs::WatchBar::Blur()
 					ehs::FindBar::Focus()
 					Return
 				}
 				/* Ctrl+G — Find Next (same as F3). */
-				if (sym == 103 || sym == 71)
+				If (sym == 103 || sym == 71)
 				{
 					ehs::Buffer::FindNext(ehs::FindBar::Text(), ehs::FindBar::CaseSensitive())
 					Return
 				}
 				/* Ctrl+A / C / X / V — focused field, console/build selection, else editor. */
-				if (sym == 97 || sym == 65)
+				If (sym == 97 || sym == 65)
 				{
-					if (ehs::FindBar::Focused() != 0)
+					If (ehs::FindBar::Focused() != 0)
 						ehs::FindBar::SelectAll()
-					elif (ehs::WatchBar::Focused() != 0)
+					Elif (ehs::WatchBar::Focused() != 0)
 						ehs::WatchBar::SelectAll()
-					elif (ehs::Ui::ConFocused() != 0)
+					Elif (ehs::Ui::ConFocused() != 0)
 						ehs::Ui::ConSelectAll()
-					else
+					Else
 					{
 						Char_8 *p = ehs::Buffer::Path()
-						if (p[0] != 0)
+						If (p[0] != 0)
 							ehs::Buffer::SelectAll()
 					}
 					Return
 				}
-				if (sym == 99 || sym == 67)
+				If (sym == 99 || sym == 67)
 				{
-					if (ehs::FindBar::Focused() != 0)
+					If (ehs::FindBar::Focused() != 0)
 						ehs::FindBar::Copy()
-					elif (ehs::WatchBar::Focused() != 0)
+					Elif (ehs::WatchBar::Focused() != 0)
 						ehs::WatchBar::Copy()
-					elif (ehs::Ui::ConHasSel() != 0)
+					Elif (ehs::Ui::ConHasSel() != 0)
 						ehs::Ui::ConCopy()
-					else
+					Else
 						ehs::Buffer::Copy()
 					Return
 				}
-				if (sym == 120 || sym == 88)
+				If (sym == 120 || sym == 88)
 				{
-					if (ehs::FindBar::Focused() != 0)
+					If (ehs::FindBar::Focused() != 0)
 						ehs::FindBar::Cut()
-					elif (ehs::WatchBar::Focused() != 0)
+					Elif (ehs::WatchBar::Focused() != 0)
 						ehs::WatchBar::Cut()
-					elif (ehs::Ui::ConFocused() != 0)
+					Elif (ehs::Ui::ConFocused() != 0)
 						Return
-					else
+					Else
 						ehs::Buffer::Cut()
 					Return
 				}
-				if (sym == 118 || sym == 86)
+				If (sym == 118 || sym == 86)
 				{
-					if (ehs::FindBar::Focused() != 0)
+					If (ehs::FindBar::Focused() != 0)
 						ehs::FindBar::Paste()
-					elif (ehs::WatchBar::Focused() != 0)
+					Elif (ehs::WatchBar::Focused() != 0)
 						ehs::WatchBar::Paste()
-					elif (ehs::Ui::ConFocused() != 0)
+					Elif (ehs::Ui::ConFocused() != 0)
 						Return
-					else
+					Else
 						ehs::Buffer::Paste()
 					Return
 				}
 				/* Ctrl+Z undo; Ctrl+Y or Ctrl+Shift+Z redo. */
-				if (sym == 122 || sym == 90)
+				If (sym == 122 || sym == 90)
 				{
-					if (ehs::Xkb::ShiftDown() != 0)
+					If (ehs::Xkb::ShiftDown() != 0)
 					{
-						if (ehs::FindBar::Focused() != 0)
+						If (ehs::FindBar::Focused() != 0)
 							ehs::FindBar::Redo()
-						elif (ehs::WatchBar::Focused() != 0)
+						Elif (ehs::WatchBar::Focused() != 0)
 							ehs::WatchBar::Redo()
-						else
+						Else
 							ehs::Buffer::Redo()
 					}
-					else
+					Else
 					{
-						if (ehs::FindBar::Focused() != 0)
+						If (ehs::FindBar::Focused() != 0)
 							ehs::FindBar::Undo()
-						elif (ehs::WatchBar::Focused() != 0)
+						Elif (ehs::WatchBar::Focused() != 0)
 							ehs::WatchBar::Undo()
-						else
+						Else
 							ehs::Buffer::Undo()
 					}
 					Return
 				}
-				if (sym == 121 || sym == 89)
+				If (sym == 121 || sym == 89)
 				{
-					if (ehs::FindBar::Focused() != 0)
+					If (ehs::FindBar::Focused() != 0)
 						ehs::FindBar::Redo()
-					elif (ehs::WatchBar::Focused() != 0)
+					Elif (ehs::WatchBar::Focused() != 0)
 						ehs::WatchBar::Redo()
-					else
+					Else
 						ehs::Buffer::Redo()
 					Return
 				}
 				Return
 			}
 			/* F3 — Find Next. */
-			if (sym == 65472)
+			If (sym == 65472)
 			{
 				ehs::Buffer::FindNext(ehs::FindBar::Text(), ehs::FindBar::CaseSensitive())
 				Return
 			}
-			if (ehs::Git::MsgFocused() != 0)
+			If (ehs::Git::MsgFocused() != 0)
 			{
-				if (sym == 65307)
+				If (sym == 65307)
 				{
 					ehs::Git::BlurMsg()
 					Return
 				}
-				if (sym == 65288)
+				If (sym == 65288)
 				{
 					ehs::Git::Backspace()
 					Return
 				}
-				if (sym == 65361)
+				If (sym == 65361)
 				{
 					ehs::Git::MoveLeft()
 					Return
 				}
-				if (sym == 65363)
+				If (sym == 65363)
 				{
 					ehs::Git::MoveRight()
 					Return
 				}
-				if (sym == 65293 || sym == 65290)
+				If (sym == 65293 || sym == 65290)
 				{
 					ehs::Git::RequestCommit()
 					Return
 				}
-				if (utf >= 32)
+				If (utf >= 32)
 				{
-					if (utf < 127)
+					If (utf < 127)
 						ehs::Git::InsertChar(utf)
 				}
 				Return
 			}
-			if (ehs::WatchSizeBar::Focused() != 0)
+			If (ehs::WatchSizeBar::Focused() != 0)
 			{
-				if (sym == 65307)
+				If (sym == 65307)
 				{
 					ehs::WatchSizeBar::Blur()
 					Return
 				}
-				if (sym == 65288)
+				If (sym == 65288)
 				{
 					ehs::WatchSizeBar::Backspace()
 					Return
 				}
-				if (sym == 65361)
+				If (sym == 65361)
 				{
 					ehs::WatchSizeBar::MoveLeft(ehs::Xkb::ShiftDown())
 					Return
 				}
-				if (sym == 65363)
+				If (sym == 65363)
 				{
 					ehs::WatchSizeBar::MoveRight(ehs::Xkb::ShiftDown())
 					Return
 				}
-				if (sym == 65293 || sym == 65290)
+				If (sym == 65293 || sym == 65290)
 				{
 					ehs::WatchSizeBar::RequestCommit()
 					Return
 				}
-				if (utf >= 32)
+				If (utf >= 32)
 				{
-					if (utf < 127)
+					If (utf < 127)
 						ehs::WatchSizeBar::InsertChar(utf)
 				}
 				Return
 			}
-			if (ehs::WatchBar::Focused() != 0)
+			If (ehs::WatchBar::Focused() != 0)
 			{
-				if (sym == 65307)
+				If (sym == 65307)
 				{
 					ehs::WatchBar::Blur()
 					Return
 				}
-				if (sym == 65288)
+				If (sym == 65288)
 				{
 					ehs::WatchBar::Backspace()
 					Return
 				}
-				if (sym == 65361)
+				If (sym == 65361)
 				{
 					ehs::WatchBar::MoveLeft(ehs::Xkb::ShiftDown())
 					Return
 				}
-				if (sym == 65363)
+				If (sym == 65363)
 				{
 					ehs::WatchBar::MoveRight(ehs::Xkb::ShiftDown())
 					Return
 				}
-				if (sym == 65293 || sym == 65290)
+				If (sym == 65293 || sym == 65290)
 				{
 					ehs::WatchBar::RequestCommit()
 					Return
 				}
-				if (utf >= 32)
+				If (utf >= 32)
 				{
-					if (utf < 127)
+					If (utf < 127)
 						ehs::WatchBar::InsertChar(utf)
 				}
 				Return
 			}
-			if (ehs::FindBar::Focused() != 0)
+			If (ehs::FindBar::Focused() != 0)
 			{
-				if (sym == 65307)
+				If (sym == 65307)
 				{
 					ehs::FindBar::Close()
 					Return
 				}
-				if (sym == 65288)
+				If (sym == 65288)
 				{
 					ehs::FindBar::Backspace()
 					Return
 				}
-				if (sym == 65361)
+				If (sym == 65361)
 				{
 					ehs::FindBar::MoveLeft(ehs::Xkb::ShiftDown())
 					Return
 				}
-				if (sym == 65363)
+				If (sym == 65363)
 				{
 					ehs::FindBar::MoveRight(ehs::Xkb::ShiftDown())
 					Return
 				}
-				if (sym == 65293 || sym == 65290)
+				If (sym == 65293 || sym == 65290)
 				{
-					if (ehs::FindBar::ReplaceFocused() != 0)
+					If (ehs::FindBar::ReplaceFocused() != 0)
 						ehs::Buffer::ReplaceNext(ehs::FindBar::Text(), ehs::FindBar::ReplaceText(), ehs::FindBar::CaseSensitive())
-					else
+					Else
 						ehs::Buffer::FindNext(ehs::FindBar::Text(), ehs::FindBar::CaseSensitive())
 					Return
 				}
-				if (utf >= 32)
+				If (utf >= 32)
 				{
-					if (utf < 127)
+					If (utf < 127)
 						ehs::FindBar::InsertChar(utf)
 				}
 				Return
 			}
 			/* No open document (all tabs closed) — ignore editor keys. */
 			Char_8 *edPath = ehs::Buffer::Path()
-			if (edPath[0] == 0)
+			If (edPath[0] == 0)
 				Return
-			if (sym == 65288)
+			If (sym == 65288)
 			{
 				ehs::Buffer::Backspace()
 				Return
 			}
-			if (sym == 65535)
+			If (sym == 65535)
 			{
 				ehs::Buffer::DeleteForward()
 				Return
 			}
-			if (sym == 65293 || sym == 65290)
+			If (sym == 65293 || sym == 65290)
 			{
 				ehs::Buffer::InsertNewline()
 				Return
 			}
 			/* XKB_KEY_Tab — InsertChar already accepts '\t' (display expands to TAB_STOP). */
-			if (sym == 65289)
+			If (sym == 65289)
 			{
 				ehs::Buffer::InsertChar(9)
 				Return
 			}
 			UInt_64 shift = ehs::Xkb::ShiftDown()
-			if (sym == 65361)
+			If (sym == 65361)
 			{
 				ehs::Buffer::MoveLeft(shift)
 				Return
 			}
-			if (sym == 65363)
+			If (sym == 65363)
 			{
 				ehs::Buffer::MoveRight(shift)
 				Return
 			}
-			if (sym == 65362)
+			If (sym == 65362)
 			{
 				ehs::Buffer::MoveUp(shift)
 				Return
 			}
-			if (sym == 65364)
+			If (sym == 65364)
 			{
 				ehs::Buffer::MoveDown(shift)
 				Return
 			}
 			/* Page_Up / Page_Down — move caret by a view page. */
-			if (sym == 65365)
+			If (sym == 65365)
 			{
 				UInt_64 n = 0
 				UInt_64 page = ehs::Buffer::ViewLines()
@@ -1080,7 +1080,7 @@ Namespace ehs
 				}
 				Return
 			}
-			if (sym == 65366)
+			If (sym == 65366)
 			{
 				UInt_64 n = 0
 				UInt_64 page = ehs::Buffer::ViewLines()
@@ -1091,19 +1091,19 @@ Namespace ehs
 				}
 				Return
 			}
-			if (sym == 65360)
+			If (sym == 65360)
 			{
 				ehs::Buffer::MoveHome(shift)
 				Return
 			}
-			if (sym == 65367)
+			If (sym == 65367)
 			{
 				ehs::Buffer::MoveEnd(shift)
 				Return
 			}
-			if (utf >= 32)
+			If (utf >= 32)
 			{
-				if (utf < 127)
+				If (utf < 127)
 					ehs::Buffer::InsertChar(utf)
 			}
 			Return
@@ -1117,7 +1117,7 @@ Namespace ehs
 		UInt_64 MakeListener1(UInt_64 fn0)
 		{
 			UInt_64 p = ehs::Libc::Malloc(8)
-			if (p == 0)
+			If (p == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)p
 			a[0] = fn0
@@ -1127,7 +1127,7 @@ Namespace ehs
 		UInt_64 MakeListener2(UInt_64 fn0, UInt_64 fn1)
 		{
 			UInt_64 p = ehs::Libc::Malloc(16)
-			if (p == 0)
+			If (p == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)p
 			a[0] = fn0
@@ -1138,7 +1138,7 @@ Namespace ehs
 		UInt_64 MakeListener3(UInt_64 fn0, UInt_64 fn1, UInt_64 fn2)
 		{
 			UInt_64 p = ehs::Libc::Malloc(24)
-			if (p == 0)
+			If (p == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)p
 			a[0] = fn0
@@ -1150,7 +1150,7 @@ Namespace ehs
 		UInt_64 MakeListener5(UInt_64 fn0, UInt_64 fn1, UInt_64 fn2, UInt_64 fn3, UInt_64 fn4)
 		{
 			UInt_64 p = ehs::Libc::Malloc(40)
-			if (p == 0)
+			If (p == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)p
 			a[0] = fn0
@@ -1163,15 +1163,15 @@ Namespace ehs
 
 		Void SetupCursors()
 		{
-			if (g_cursor_theme != 0)
+			If (g_cursor_theme != 0)
 				Return
-			if (g_shm == 0)
+			If (g_shm == 0)
 				Return
-			if (g_compositor == 0)
+			If (g_compositor == 0)
 				Return
 			/* Default theme, 24px — name NULL selects XCURSOR_THEME / left_ptr set. */
 			g_cursor_theme = wl_cursor_theme_load(0, 24, g_shm)
-			if (g_cursor_theme == 0)
+			If (g_cursor_theme == 0)
 				Return
 			g_cursor_surface = ehs::Wayland::CompositorCreateSurface(g_compositor)
 			g_cursor_kind = 0
@@ -1180,21 +1180,21 @@ Namespace ehs
 
 		UInt_64 CursorFromTheme(Char_8 *name)
 		{
-			if (g_cursor_theme == 0)
+			If (g_cursor_theme == 0)
 				Return 0
-			if (name == 0)
+			If (name == 0)
 				Return 0
 			Return wl_cursor_theme_get_cursor(g_cursor_theme, name)
 		}
 
 		/* Try primary CSS name, then X11-style alias (theme-dependent). */
-		UInt_64 LoadCursorNamed(Char_8 *primary, Char_8 *alias)
+		UInt_64 LoadCursorNamed(Char_8 *primary, Char_8 *Alias)
 		{
 			UInt_64 cursor = CursorFromTheme(primary)
-			if (cursor != 0)
+			If (cursor != 0)
 				Return cursor
-			if (alias != 0)
-				Return CursorFromTheme(alias)
+			If (Alias != 0)
+				Return CursorFromTheme(Alias)
 			Return 0
 		}
 
@@ -1205,17 +1205,17 @@ Namespace ehs
 		 */
 		Void SetCursorKind(UInt_64 kind)
 		{
-			if (g_ptr_inside == 0)
+			If (g_ptr_inside == 0)
 				Return
-			if (g_pointer == 0)
+			If (g_pointer == 0)
 				Return
-			if (g_cursor_theme == 0)
+			If (g_cursor_theme == 0)
 				Return
-			if (g_cursor_surface == 0)
+			If (g_cursor_surface == 0)
 				Return
-			if (kind == 0)
+			If (kind == 0)
 				kind = 1
-			if (kind == g_cursor_kind)
+			If (kind == g_cursor_kind)
 				Return
 
 			Char_8 left[] = "left_ptr"
@@ -1240,54 +1240,54 @@ Namespace ehs
 			Char_8 brA[] = "se-resize"
 
 			UInt_64 cursor = 0
-			if (kind == 2)
+			If (kind == 2)
 			{
 				/* Prefer CSS "text", then common aliases. */
 				cursor = CursorFromTheme(text2)
-				if (cursor == 0)
+				If (cursor == 0)
 					cursor = CursorFromTheme(text3)
-				if (cursor == 0)
+				If (cursor == 0)
 					cursor = CursorFromTheme(text)
 			}
-			elif (kind == 11)
+			Elif (kind == 11)
 				cursor = LoadCursorNamed(top, topA)
-			elif (kind == 12)
+			Elif (kind == 12)
 				cursor = LoadCursorNamed(bottom, bottomA)
-			elif (kind == 14)
+			Elif (kind == 14)
 				cursor = LoadCursorNamed(sideL, sideLA)
-			elif (kind == 15)
+			Elif (kind == 15)
 				cursor = LoadCursorNamed(tl, tlA)
-			elif (kind == 16)
+			Elif (kind == 16)
 				cursor = LoadCursorNamed(bl, blA)
-			elif (kind == 18)
+			Elif (kind == 18)
 				cursor = LoadCursorNamed(sideR, sideRA)
-			elif (kind == 19)
+			Elif (kind == 19)
 				cursor = LoadCursorNamed(tr, trA)
-			elif (kind == 20)
+			Elif (kind == 20)
 				cursor = LoadCursorNamed(br, brA)
-			else
+			Else
 				cursor = CursorFromTheme(left)
 
-			if (cursor == 0)
+			If (cursor == 0)
 			{
 				cursor = CursorFromTheme(left)
 				kind = 1
 			}
-			if (cursor == 0)
+			If (cursor == 0)
 				Return
 
 			/* struct wl_cursor { uint image_count; pad; images**; name* } */
 			UInt_64 *cp = (UInt_64 *)cursor
 			UInt_64 count = cp[0]
 			count = count & 4294967295
-			if (count == 0)
+			If (count == 0)
 				Return
 			UInt_64 images = cp[1]
-			if (images == 0)
+			If (images == 0)
 				Return
 			UInt_64 *imgArr = (UInt_64 *)images
 			UInt_64 image = imgArr[0]
-			if (image == 0)
+			If (image == 0)
 				Return
 			UInt_32 *im = (UInt_32 *)image
 			UInt_64 hotX = im[2]
@@ -1295,7 +1295,7 @@ Namespace ehs
 			UInt_64 width = im[0]
 			UInt_64 height = im[1]
 			UInt_64 buffer = wl_cursor_image_get_buffer(image)
-			if (buffer == 0)
+			If (buffer == 0)
 				Return
 
 			/* Attach + commit before set_cursor — otherwise the compositor
@@ -1310,12 +1310,12 @@ Namespace ehs
 
 		Void SetupPointer()
 		{
-			if (g_seat == 0)
+			If (g_seat == 0)
 				Return
-			if (g_pointer != 0)
+			If (g_pointer != 0)
 				Return
 			g_pointer = ehs::Wayland::SeatGetPointer(g_seat)
-			if (g_pointer == 0)
+			If (g_pointer == 0)
 				Return
 			UInt_64 fnEnter = 0
 			UInt_64 fnLeave = 0
@@ -1334,12 +1334,12 @@ Namespace ehs
 
 		Void SetupKeyboard()
 		{
-			if (g_seat == 0)
+			If (g_seat == 0)
 				Return
-			if (g_keyboard != 0)
+			If (g_keyboard != 0)
 				Return
 			g_keyboard = ehs::Wayland::SeatGetKeyboard(g_seat)
-			if (g_keyboard == 0)
+			If (g_keyboard == 0)
 				Return
 			UInt_64 fnMap = 0
 			UInt_64 fnEnter = 0
@@ -1360,16 +1360,16 @@ Namespace ehs
 		/* WL_SEAT_CAPABILITY_POINTER=1, KEYBOARD=2 */
 		Void OnSeatCapabilities(UInt_64 data, UInt_64 seat, UInt_64 caps)
 		{
-			if ((caps & 1) != 0)
+			If ((caps & 1) != 0)
 				SetupPointer()
-			if ((caps & 2) != 0)
+			If ((caps & 2) != 0)
 				SetupKeyboard()
 			Return
 		}
 
 		Void SetupSeat()
 		{
-			if (g_seat == 0)
+			If (g_seat == 0)
 				Return
 			UInt_64 fnCaps = 0
 			fnCaps = FnAddr(OnSeatCapabilities)
@@ -1383,11 +1383,11 @@ Namespace ehs
 		   avoids Clear/redraw flicker while scrolling. */
 		Void BeginFrame()
 		{
-			if (g_shm == 0)
+			If (g_shm == 0)
 				Return
-			if (g_width == 0)
+			If (g_width == 0)
 				Return
-			if (g_height == 0)
+			If (g_height == 0)
 				Return
 			RetireCurrentBuffer()
 			CreateShmBuffer(g_width, g_height)
@@ -1396,9 +1396,9 @@ Namespace ehs
 
 		Void Present()
 		{
-			if (g_surface == 0)
+			If (g_surface == 0)
 				Return
-			if (g_buffer == 0)
+			If (g_buffer == 0)
 				Return
 			ehs::Wayland::SurfaceAttach(g_surface, g_buffer, 0, 0)
 			ehs::Wayland::SurfaceDamage(g_surface, 0, 0, g_width, g_height)
@@ -1409,13 +1409,13 @@ Namespace ehs
 
 		Void PresentRegion(UInt_64 x, UInt_64 y, UInt_64 w, UInt_64 h)
 		{
-			if (g_surface == 0)
+			If (g_surface == 0)
 				Return
-			if (g_buffer == 0)
+			If (g_buffer == 0)
 				Return
-			if (w == 0)
+			If (w == 0)
 				Return
-			if (h == 0)
+			If (h == 0)
 				Return
 			ehs::Wayland::SurfaceAttach(g_surface, g_buffer, 0, 0)
 			ehs::Wayland::SurfaceDamage(g_surface, x, y, w, h)
@@ -1432,7 +1432,7 @@ Namespace ehs
 				UInt_64 ch = src[i]
 				ch = ch & 255
 				dst[i] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Return
 				++i
 			}
@@ -1447,7 +1447,7 @@ Namespace ehs
 			{
 				UInt_64 ch = dst[n]
 				ch = ch & 255
-				if (ch == 0)
+				If (ch == 0)
 					Break
 				++n
 			}
@@ -1457,7 +1457,7 @@ Namespace ehs
 				UInt_64 ch2 = suf[i]
 				ch2 = ch2 & 255
 				dst[n] = ch2
-				if (ch2 == 0)
+				If (ch2 == 0)
 					Return
 				++n
 				++i
@@ -1474,13 +1474,13 @@ Namespace ehs
 		Void OnOutputMode(UInt_64 data, UInt_64 output, UInt_64 flags, UInt_64 width, UInt_64 height, UInt_64 refresh)
 		{
 			UInt_64 cur = flags & 1
-			if (cur != 0)
+			If (cur != 0)
 			{
 				g_out_w = width
 				g_out_h = height
 				Return
 			}
-			if (g_out_w == 0)
+			If (g_out_w == 0)
 			{
 				g_out_w = width
 				g_out_h = height
@@ -1497,19 +1497,19 @@ Namespace ehs
 		{
 			UInt_64 dw = g_out_w
 			UInt_64 dh = g_out_h
-			if (dw == 0)
+			If (dw == 0)
 				Return
-			if (dh == 0)
+			If (dh == 0)
 				Return
 			UInt_64 ww = dw * 3 / 4
 			UInt_64 hh = dh * 3 / 4
-			if (ww < 640)
+			If (ww < 640)
 				ww = 640
-			if (hh < 400)
+			If (hh < 400)
 				hh = 400
-			if (ww > dw)
+			If (ww > dw)
 				ww = dw
-			if (hh > dh)
+			If (hh > dh)
 				hh = dh
 			g_width = ww
 			g_height = hh
@@ -1525,7 +1525,7 @@ Namespace ehs
 			   managers that honor it (xdg clients cannot set absolute pos). */
 			UInt_64 sw = g_width
 			UInt_64 sh = g_height
-			if (g_maximized != 0)
+			If (g_maximized != 0)
 			{
 				sw = g_restore_w
 				sh = g_restore_h
@@ -1539,7 +1539,7 @@ Namespace ehs
 		{
 			g_geom_loaded = 0
 			g_want_max = 0
-			if (ehs::Setup::HasWindow() == 0)
+			If (ehs::Setup::HasWindow() == 0)
 			{
 				g_want_max = 0
 				Return 1
@@ -1548,13 +1548,13 @@ Namespace ehs
 			UInt_64 h = ehs::Setup::WindowHeight()
 			UInt_64 rw = ehs::Setup::WindowRestoreW()
 			UInt_64 rh = ehs::Setup::WindowRestoreH()
-			if (w < 640)
+			If (w < 640)
 				w = 640
-			if (h < 400)
+			If (h < 400)
 				h = 400
-			if (rw < 640)
+			If (rw < 640)
 				rw = w
-			if (rh < 400)
+			If (rh < 400)
 				rh = h
 			g_width = w
 			g_height = h
@@ -1570,28 +1570,28 @@ Namespace ehs
 		UInt_64 Open(Char_8 *title, UInt_32 w, UInt_32 h)
 		{
 			/* Saved geometry wins. First launch sizes to 3/4 of the display. */
-			if (LoadGeometry() != 0)
+			If (LoadGeometry() != 0)
 			{
-				if (w != 0)
+				If (w != 0)
 					g_width = w
-				if (h != 0)
+				If (h != 0)
 					g_height = h
 				g_restore_w = g_width
 				g_restore_h = g_height
 				g_want_max = 0
 			}
 			UInt_64 initRc = ehs::XdgShell::Init()
-			if (initRc != 0)
+			If (initRc != 0)
 				Return 1
 			g_display = ehs::Wayland::Connect(0)
-			if (g_display == 0)
+			If (g_display == 0)
 			{
 				Char_8 err[] = "Wayland connect failed"
 				ehs::Console::WriteLn(err, 22)
 				Return 1
 			}
 			g_registry = ehs::Wayland::GetRegistry(g_display)
-			if (g_registry == 0)
+			If (g_registry == 0)
 				Return 1
 
 			UInt_64 fnGlobal = 0
@@ -1601,7 +1601,7 @@ Namespace ehs
 			g_reg_listener = MakeListener2(fnGlobal, fnRemove)
 			ehs::Wayland::AddListener(g_registry, g_reg_listener, 0)
 			ehs::Wayland::Roundtrip(g_display)
-			if (g_output != 0)
+			If (g_output != 0)
 			{
 				UInt_64 fnGeom = 0
 				UInt_64 fnMode = 0
@@ -1613,18 +1613,18 @@ Namespace ehs
 				ehs::Wayland::AddListener(g_output, g_out_listener, 0)
 				ehs::Wayland::Roundtrip(g_display)
 			}
-			if (g_geom_loaded == 0)
+			If (g_geom_loaded == 0)
 				ApplyFirstLaunchSize()
 
-			if (g_compositor == 0)
+			If (g_compositor == 0)
 			{
 				Char_8 err2[] = "Missing compositor/shm/xdg_wm_base"
 				ehs::Console::WriteLn(err2, 34)
 				Return 1
 			}
-			if (g_shm == 0)
+			If (g_shm == 0)
 				Return 1
-			if (g_wm == 0)
+			If (g_wm == 0)
 				Return 1
 
 			/* Pointer/keyboard attach from seat.capabilities (not before). */
@@ -1656,7 +1656,7 @@ Namespace ehs
 			g_top_listener = MakeListener2(fnTopCfg, fnTopClose)
 			ehs::Wayland::AddListener(g_toplevel, g_top_listener, 0)
 
-			if (title != 0)
+			If (title != 0)
 			{
 				ehs::XdgShell::SetTitle(g_toplevel, title)
 			}
@@ -1667,7 +1667,7 @@ Namespace ehs
 			g_pending_h = g_height
 			/* Request maximize before the first commit so the initial configure
 			   is already maximized (first run + restored maximized sessions). */
-			if (g_want_max != 0)
+			If (g_want_max != 0)
 			{
 				ehs::XdgShell::SetMaximized(g_toplevel)
 				/* Optimistic until configure states are parsed (some compositors
@@ -1679,21 +1679,21 @@ Namespace ehs
 			{
 				UInt_64 drc = ehs::Wayland::Dispatch(g_display)
 				UInt_64 neg1 = 18446744073709551615
-				if (drc == neg1)
+				If (drc == neg1)
 					Return 1
 			}
 			/* Drain a few more events so a delayed maximized configure lands. */
-			if (g_want_max != 0)
+			If (g_want_max != 0)
 			{
 				UInt_64 spin = 0
 				While (spin < 16)
 				{
 					ehs::Wayland::DispatchPending(g_display)
-					if (g_maximized != 0)
+					If (g_maximized != 0)
 					{
-						if (g_width > g_restore_w)
+						If (g_width > g_restore_w)
 							Break
-						if (g_height > g_restore_h)
+						If (g_height > g_restore_h)
 							Break
 					}
 					++spin
@@ -1701,12 +1701,12 @@ Namespace ehs
 			}
 
 			UInt_64 shmRc = CreateShmBuffer(g_width, g_height)
-			if (shmRc != 0)
+			If (shmRc != 0)
 				Return 1
 			Present()
 			g_running = 1
 			/* Keep maximized flag if we asked for it and got a large surface. */
-			if (g_want_max != 0)
+			If (g_want_max != 0)
 				g_maximized = 1
 			SaveGeometry()
 			Return 0
@@ -1714,11 +1714,11 @@ Namespace ehs
 
 		UInt_64 Pump()
 		{
-			if (g_running == 0)
+			If (g_running == 0)
 				Return 0
 			UInt_64 drc = ehs::Wayland::Dispatch(g_display)
 			UInt_64 neg1 = 18446744073709551615
-			if (drc == neg1)
+			If (drc == neg1)
 			{
 				g_running = 0
 				Return 0
@@ -1728,9 +1728,9 @@ Namespace ehs
 
 		UInt_64 PumpWait(UInt_32 timeoutMs)
 		{
-			if (g_running == 0)
+			If (g_running == 0)
 				Return 0
-			if (g_display == 0)
+			If (g_display == 0)
 				Return 0
 
 			UInt_64 neg1 = 18446744073709551615
@@ -1741,10 +1741,10 @@ Namespace ehs
 			While (tries < 64)
 			{
 				UInt_64 pr = ehs::Wayland::PrepareRead(g_display)
-				if (pr != neg1)
+				If (pr != neg1)
 					Break
 				UInt_64 pd = ehs::Wayland::DispatchPending(g_display)
-				if (pd == neg1)
+				If (pd == neg1)
 				{
 					g_running = 0
 					Return 0
@@ -1756,7 +1756,7 @@ Namespace ehs
 
 			UInt_64 fd = ehs::Wayland::GetFd(g_display)
 			UInt_64 fds = ehs::Libc::Malloc(8)
-			if (fds == 0)
+			If (fds == 0)
 			{
 				ehs::Wayland::CancelRead(g_display)
 				Return Pump()
@@ -1775,42 +1775,42 @@ Namespace ehs
 			ehs::Libc::Free(fds)
 			UInt_64 revents = after >> 48
 			revents = revents & 65535
-			if (revents != 0)
+			If (revents != 0)
 			{
 				UInt_64 rd = ehs::Wayland::ReadEvents(g_display)
-				if (rd == neg1)
+				If (rd == neg1)
 				{
 					g_running = 0
 					Return 0
 				}
 			}
-			else
+			Else
 				ehs::Wayland::CancelRead(g_display)
 
 			UInt_64 dp = ehs::Wayland::DispatchPending(g_display)
-			if (dp == neg1)
+			If (dp == neg1)
 			{
 				g_running = 0
 				Return 0
 			}
-			if (g_hold_on != 0)
+			If (g_hold_on != 0)
 			{
-				if (ehs::Xkb::CtrlDown() == 0)
+				If (ehs::Xkb::CtrlDown() == 0)
 				{
 					UInt_64 now = NowMs()
 					UInt_64 due = 0
-					if (now >= g_hold_down)
+					If (now >= g_hold_down)
 					{
-						if (now - g_hold_down >= 400)
+						If (now - g_hold_down >= 400)
 						{
-							if (now >= g_hold_last)
+							If (now >= g_hold_last)
 							{
-								if (now - g_hold_last >= 33)
+								If (now - g_hold_last >= 33)
 									due = 1
 							}
 						}
 					}
-					if (due != 0)
+					If (due != 0)
 					{
 						g_hold_last = now
 						g_key_replay = 1
@@ -1824,9 +1824,9 @@ Namespace ehs
 
 		Void RequestMove()
 		{
-			if (g_toplevel == 0)
+			If (g_toplevel == 0)
 				Return
-			if (g_seat == 0)
+			If (g_seat == 0)
 				Return
 			ehs::XdgShell::Move(g_toplevel, g_seat, g_ptr_serial)
 			Return
@@ -1834,11 +1834,11 @@ Namespace ehs
 
 		Void RequestResize(UInt_64 edges)
 		{
-			if (g_toplevel == 0)
+			If (g_toplevel == 0)
 				Return
-			if (g_seat == 0)
+			If (g_seat == 0)
 				Return
-			if (edges == 0)
+			If (edges == 0)
 				Return
 			ehs::XdgShell::Resize(g_toplevel, g_seat, g_ptr_serial, edges)
 			Return
@@ -1846,7 +1846,7 @@ Namespace ehs
 
 		Void Minimize()
 		{
-			if (g_toplevel == 0)
+			If (g_toplevel == 0)
 				Return
 			ehs::XdgShell::SetMinimized(g_toplevel)
 			Return
@@ -1854,18 +1854,18 @@ Namespace ehs
 
 		Void ToggleMaximize()
 		{
-			if (g_toplevel == 0)
+			If (g_toplevel == 0)
 				Return
-			if (g_maximized != 0)
+			If (g_maximized != 0)
 			{
 				ehs::XdgShell::UnsetMaximized(g_toplevel)
 				g_maximized = 0
 			}
-			else
+			Else
 			{
-				if (g_width >= 640)
+				If (g_width >= 640)
 					g_restore_w = g_width
-				if (g_height >= 400)
+				If (g_height >= 400)
 					g_restore_h = g_height
 				ehs::XdgShell::SetMaximized(g_toplevel)
 				g_maximized = 1
@@ -1891,63 +1891,63 @@ Namespace ehs
 			g_running = 0
 			SaveGeometry()
 			DestroyShm()
-			if (g_cursor_surface != 0)
+			If (g_cursor_surface != 0)
 			{
 				ehs::Wayland::Destroy(g_cursor_surface)
 				g_cursor_surface = 0
 			}
-			if (g_cursor_theme != 0)
+			If (g_cursor_theme != 0)
 			{
 				wl_cursor_theme_destroy(g_cursor_theme)
 				g_cursor_theme = 0
 			}
 			g_cursor_kind = 0
-			if (g_toplevel != 0)
+			If (g_toplevel != 0)
 			{
 				ehs::Wayland::Destroy(g_toplevel)
 				g_toplevel = 0
 			}
-			if (g_xdg_surface != 0)
+			If (g_xdg_surface != 0)
 			{
 				ehs::Wayland::Destroy(g_xdg_surface)
 				g_xdg_surface = 0
 			}
-			if (g_surface != 0)
+			If (g_surface != 0)
 			{
 				ehs::Wayland::Destroy(g_surface)
 				g_surface = 0
 			}
-			if (g_wm != 0)
+			If (g_wm != 0)
 			{
 				ehs::Wayland::Destroy(g_wm)
 				g_wm = 0
 			}
-			if (g_shm != 0)
+			If (g_shm != 0)
 			{
 				ehs::Wayland::Destroy(g_shm)
 				g_shm = 0
 			}
-			if (g_pointer != 0)
+			If (g_pointer != 0)
 			{
 				ehs::Wayland::Destroy(g_pointer)
 				g_pointer = 0
 			}
-			if (g_keyboard != 0)
+			If (g_keyboard != 0)
 			{
 				ehs::Wayland::Destroy(g_keyboard)
 				g_keyboard = 0
 			}
-			if (g_seat != 0)
+			If (g_seat != 0)
 			{
 				ehs::Wayland::Destroy(g_seat)
 				g_seat = 0
 			}
-			if (g_compositor != 0)
+			If (g_compositor != 0)
 			{
 				ehs::Wayland::Destroy(g_compositor)
 				g_compositor = 0
 			}
-			if (g_registry != 0)
+			If (g_registry != 0)
 			{
 				ehs::Wayland::Destroy(g_registry)
 				g_registry = 0
@@ -2051,21 +2051,21 @@ Namespace ehs
 
 		UInt_64 HasSeat()
 		{
-			if (g_seat == 0)
+			If (g_seat == 0)
 				Return 0
 			Return 1
 		}
 
 		UInt_64 HasPointer()
 		{
-			if (g_pointer == 0)
+			If (g_pointer == 0)
 				Return 0
 			Return 1
 		}
 
 		UInt_64 HasKeyboard()
 		{
-			if (g_keyboard == 0)
+			If (g_keyboard == 0)
 				Return 0
 			Return 1
 		}
@@ -2073,7 +2073,7 @@ Namespace ehs
 		UInt_64 TakeKey()
 		{
 			UInt_64 k = 0
-			if (g_kb_pending == 0)
+			If (g_kb_pending == 0)
 				Return 0
 			k = g_kb_key
 			g_kb_pending = 0

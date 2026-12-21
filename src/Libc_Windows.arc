@@ -146,7 +146,7 @@ UInt_64 g_io_words = 0
 
 Void FdInit()
 {
-	if (g_fd_ready != 0)
+	If (g_fd_ready != 0)
 		Return
 	g_fd_h = malloc(512)
 	g_fd_kind = malloc(512)
@@ -154,7 +154,7 @@ Void FdInit()
 	g_dir_data = malloc(128)
 	g_dir_ent = malloc(128)
 	g_io_words = malloc(16)
-	if (g_fd_h == 0)
+	If (g_fd_h == 0)
 		Return
 	memset(g_fd_h, 0, 512)
 	memset(g_fd_kind, 0, 512)
@@ -174,7 +174,7 @@ UInt_64 FdAlloc(UInt_64 handle, UInt_64 kind)
 	UInt_64 i = 3
 	While (i < 64)
 	{
-		if (ks[i] == 0)
+		If (ks[i] == 0)
 		{
 			hs[i] = handle
 			ks[i] = kind
@@ -188,11 +188,11 @@ UInt_64 FdAlloc(UInt_64 handle, UInt_64 kind)
 UInt_64 FdHandle(UInt_64 fd)
 {
 	FdInit()
-	if (fd >= 64)
+	If (fd >= 64)
 		Return 0
 	UInt_64 *ks = (UInt_64 *)g_fd_kind
 	UInt_64 *hs = (UInt_64 *)g_fd_h
-	if (ks[fd] == 0)
+	If (ks[fd] == 0)
 		Return 0
 	Return hs[fd]
 }
@@ -201,47 +201,47 @@ Char_8 *getenv(Char_8 *name)
 {
 	Char_8 *buf = g_home_buf
 	UInt_32 n = GetEnvironmentVariableA(name, buf, 512)
-	if (n != 0)
+	If (n != 0)
 	{
-		if (n < 512)
+		If (n < 512)
 			Return buf
 	}
 	Char_8 home[] = "HOME"
-	if (strcmp(name, home) != 0)
+	If (strcmp(name, home) != 0)
 		Return 0
 	Char_8 up[] = "USERPROFILE"
 	n = GetEnvironmentVariableA(up, buf, 512)
-	if (n == 0)
+	If (n == 0)
 		Return 0
-	if (n >= 512)
+	If (n >= 512)
 		Return 0
 	Return buf
 }
 
 UInt_64 GetEnv(Char_8 *name, Char_8 *buf, UInt_64 cap)
 {
-	if (buf == 0)
+	If (buf == 0)
 		Return 0
-	if (cap == 0)
+	If (cap == 0)
 		Return 0
 	buf[0] = 0
 	UInt_32 ncap = cap
 	UInt_32 n = GetEnvironmentVariableA(name, buf, ncap)
-	if (n != 0)
+	If (n != 0)
 	{
-		if (n < ncap)
+		If (n < ncap)
 			Return 1
 		buf[0] = 0
 		Return 0
 	}
 	Char_8 home[] = "HOME"
-	if (strcmp(name, home) != 0)
+	If (strcmp(name, home) != 0)
 		Return 0
 	Char_8 up[] = "USERPROFILE"
 	n = GetEnvironmentVariableA(up, buf, ncap)
-	if (n == 0)
+	If (n == 0)
 		Return 0
-	if (n >= ncap)
+	If (n >= ncap)
 	{
 		buf[0] = 0
 		Return 0
@@ -251,16 +251,16 @@ UInt_64 GetEnv(Char_8 *name, Char_8 *buf, UInt_64 cap)
 
 UInt_64 ExePath(Char_8 *buf, UInt_64 cap)
 {
-	if (buf == 0)
+	If (buf == 0)
 		Return 0
-	if (cap < 2)
+	If (cap < 2)
 		Return 0
 	buf[0] = 0
 	UInt_32 ncap = cap
 	UInt_32 n = GetModuleFileNameA(0, buf, ncap)
-	if (n == 0)
+	If (n == 0)
 		Return 0
-	if (n >= ncap)
+	If (n >= ncap)
 	{
 		buf[ncap - 1] = 0
 		Return 0
@@ -273,26 +273,26 @@ UInt_64 open(Char_8 *path, UInt_64 flags, UInt_64 mode)
 {
 	UInt_64 access = 2147483648
 	UInt_64 wr = flags & 3
-	if (wr == 1)
+	If (wr == 1)
 		access = 1073741824
-	elif (wr == 2)
+	Elif (wr == 2)
 		access = 3221225472
 	UInt_64 disp = 3
 	UInt_64 creat = flags & 64
 	UInt_64 trunc = flags & 512
-	if (creat != 0)
+	If (creat != 0)
 	{
-		if (trunc != 0)
+		If (trunc != 0)
 			disp = 2
-		else
+		Else
 			disp = 4
 	}
-	elif (trunc != 0)
+	Elif (trunc != 0)
 		disp = 5
 	UInt_64 h = CreateFileA(path, access, 3, 0, disp, 128, 0)
-	if (h == 18446744073709551615)
+	If (h == 18446744073709551615)
 		Return 18446744073709551615
-	if (h == 0)
+	If (h == 0)
 		Return 18446744073709551615
 	Return FdAlloc(h, 1)
 }
@@ -300,7 +300,7 @@ UInt_64 open(Char_8 *path, UInt_64 flags, UInt_64 mode)
 UInt_64 close(UInt_64 fd)
 {
 	UInt_64 h = FdHandle(fd)
-	if (h == 0)
+	If (h == 0)
 		Return 18446744073709551615
 	CloseHandle(h)
 	UInt_64 *ks = (UInt_64 *)g_fd_kind
@@ -313,12 +313,12 @@ UInt_64 close(UInt_64 fd)
 UInt_64 read(UInt_64 fd, UInt_64 buf, UInt_64 n)
 {
 	UInt_64 h = FdHandle(fd)
-	if (h == 0)
+	If (h == 0)
 		Return 18446744073709551615
 	UInt_64 *got = (UInt_64 *)g_io_words
 	got[0] = 0
 	UInt_32 ok = ReadFile(h, buf, n, got, 0)
-	if (ok == 0)
+	If (ok == 0)
 		Return 0
 	Return got[0]
 }
@@ -326,12 +326,12 @@ UInt_64 read(UInt_64 fd, UInt_64 buf, UInt_64 n)
 UInt_64 write(UInt_64 fd, UInt_64 buf, UInt_64 n)
 {
 	UInt_64 h = FdHandle(fd)
-	if (h == 0)
+	If (h == 0)
 		Return 18446744073709551615
 	UInt_64 *got = (UInt_64 *)g_io_words
 	got[0] = 0
 	UInt_32 ok = WriteFile(h, buf, n, got, 0)
-	if (ok == 0)
+	If (ok == 0)
 		Return 18446744073709551615
 	Return got[0]
 }
@@ -339,7 +339,7 @@ UInt_64 write(UInt_64 fd, UInt_64 buf, UInt_64 n)
 UInt_64 lseek(UInt_64 fd, UInt_64 off, UInt_64 whence)
 {
 	UInt_64 h = FdHandle(fd)
-	if (h == 0)
+	If (h == 0)
 		Return 18446744073709551615
 	UInt_32 low = off
 	Return SetFilePointer(h, low, 0, whence)
@@ -348,7 +348,7 @@ UInt_64 lseek(UInt_64 fd, UInt_64 off, UInt_64 whence)
 UInt_64 access(Char_8 *path, UInt_64 mode)
 {
 	UInt_32 a = GetFileAttributesA(path)
-	if (a == 4294967295)
+	If (a == 4294967295)
 		Return 18446744073709551615
 	Return 0
 }
@@ -356,9 +356,9 @@ UInt_64 access(Char_8 *path, UInt_64 mode)
 UInt_64 mkdir(Char_8 *path, UInt_64 mode)
 {
 	UInt_32 ok = CreateDirectoryA(path, 0)
-	if (ok == 0)
+	If (ok == 0)
 	{
-		if (access(path, 0) == 0)
+		If (access(path, 0) == 0)
 			Return 0
 		Return 18446744073709551615
 	}
@@ -368,7 +368,7 @@ UInt_64 mkdir(Char_8 *path, UInt_64 mode)
 UInt_64 unlink(Char_8 *path)
 {
 	UInt_32 ok = DeleteFileA(path)
-	if (ok == 0)
+	If (ok == 0)
 		Return 18446744073709551615
 	Return 0
 }
@@ -376,7 +376,7 @@ UInt_64 unlink(Char_8 *path)
 UInt_64 getcwd(Char_8 *buf, UInt_64 size)
 {
 	UInt_32 n = GetCurrentDirectoryA(size, buf)
-	if (n == 0)
+	If (n == 0)
 		Return 0
 	Return buf
 }
@@ -384,7 +384,7 @@ UInt_64 getcwd(Char_8 *buf, UInt_64 size)
 UInt_64 chdir(Char_8 *path)
 {
 	UInt_32 ok = SetCurrentDirectoryA(path)
-	if (ok == 0)
+	If (ok == 0)
 		Return 18446744073709551615
 	Return 0
 }
@@ -406,7 +406,7 @@ UInt_64 clock_gettime(UInt_64 clk, UInt_64 tp)
 UInt_64 pipe(UInt_64 fds)
 {
 	UInt_64 pair = malloc(16)
-	if (pair == 0)
+	If (pair == 0)
 		Return 18446744073709551615
 	UInt_64 *p = (UInt_64 *)pair
 	p[0] = 0
@@ -414,17 +414,17 @@ UInt_64 pipe(UInt_64 fds)
 	/* Arctyx pointer + N is a byte offset, so the write handle sits 8 bytes in. */
 	UInt_64 wr = pair + 8
 	UInt_32 ok = CreatePipe(pair, wr, 0, 0)
-	if (ok == 0)
+	If (ok == 0)
 	{
 		free(pair)
 		Return 18446744073709551615
 	}
-	if (p[0] == 0)
+	If (p[0] == 0)
 	{
 		free(pair)
 		Return 18446744073709551615
 	}
-	if (p[1] == 0)
+	If (p[1] == 0)
 	{
 		CloseHandle(p[0])
 		free(pair)
@@ -435,13 +435,13 @@ UInt_64 pipe(UInt_64 fds)
 	free(pair)
 	UInt_64 rfd = FdAlloc(rh, 2)
 	UInt_64 wfd = FdAlloc(wh, 2)
-	if (rfd >= 64)
+	If (rfd >= 64)
 	{
 		CloseHandle(rh)
 		CloseHandle(wh)
 		Return 18446744073709551615
 	}
-	if (wfd >= 64)
+	If (wfd >= 64)
 	{
 		close(rfd)
 		CloseHandle(wh)
@@ -461,10 +461,10 @@ UInt_64 pipe2(UInt_64 fds, UInt_64 flags)
 UInt_64 PipeAvail(UInt_64 fd)
 {
 	UInt_64 h = FdHandle(fd)
-	if (h == 0)
+	If (h == 0)
 		Return 0
 	UInt_64 availBuf = malloc(8)
-	if (availBuf == 0)
+	If (availBuf == 0)
 		Return 0
 	UInt_64 *av = (UInt_64 *)availBuf
 	av[0] = 0
@@ -472,7 +472,7 @@ UInt_64 PipeAvail(UInt_64 fd)
 	UInt_64 n = av[0]
 	n = n & 4294967295
 	free(availBuf)
-	if (ok == 0)
+	If (ok == 0)
 		Return 0
 	Return n
 }
@@ -485,17 +485,17 @@ UInt_64 opendir(Char_8 *path)
 	While (slot < 16)
 	{
 		UInt_64 *dfind = (UInt_64 *)g_dir_find
-		if (dfind[slot] == 0)
+		If (dfind[slot] == 0)
 		{
 			found = 1
 			Break
 		}
 		++slot
 	}
-	if (found == 0)
+	If (found == 0)
 		Return 0
 	UInt_64 pat = malloc(560)
-	if (pat == 0)
+	If (pat == 0)
 		Return 0
 	Char_8 *dst = (Char_8 *)pat
 	UInt_64 i = 0
@@ -504,17 +504,17 @@ UInt_64 opendir(Char_8 *path)
 		UInt_64 ch = path[i]
 		ch = ch & 255
 		dst[i] = ch
-		if (ch == 0)
+		If (ch == 0)
 			Break
 		++i
 	}
-	if (i != 0)
+	If (i != 0)
 	{
 		UInt_64 last = dst[i - 1]
 		last = last & 255
-		if (last != 47)
+		If (last != 47)
 		{
-			if (last != 92)
+			If (last != 92)
 			{
 				dst[i] = 92
 				++i
@@ -525,12 +525,12 @@ UInt_64 opendir(Char_8 *path)
 	dst[i + 1] = 0
 	UInt_64 data = malloc(592)
 	UInt_64 ent = malloc(280)
-	if (data == 0)
+	If (data == 0)
 	{
 		free(pat)
 		Return 0
 	}
-	if (ent == 0)
+	If (ent == 0)
 	{
 		free(pat)
 		free(data)
@@ -538,7 +538,7 @@ UInt_64 opendir(Char_8 *path)
 	}
 	UInt_64 find = FindFirstFileA(dst, data)
 	free(pat)
-	if (find == 18446744073709551615)
+	If (find == 18446744073709551615)
 	{
 		free(data)
 		free(ent)
@@ -558,24 +558,24 @@ UInt_64 opendir(Char_8 *path)
 
 UInt_64 readdir(UInt_64 dir)
 {
-	if (dir == 0)
+	If (dir == 0)
 		Return 0
 	UInt_64 slot = dir - 1
-	if (slot >= 16)
+	If (slot >= 16)
 		Return 0
 	UInt_64 *slotFind = (UInt_64 *)g_dir_find
 	UInt_64 *slotData = (UInt_64 *)g_dir_data
 	UInt_64 *slotEnt = (UInt_64 *)g_dir_ent
 	UInt_64 find = slotFind[slot]
-	if (find == 0)
+	If (find == 0)
 		Return 0
 	UInt_64 data = slotData[slot]
 	UInt_64 ent = slotEnt[slot]
 	UInt_64 *meta = (UInt_64 *)ent
-	if (meta[0] == 0)
+	If (meta[0] == 0)
 	{
 		UInt_32 more = FindNextFileA(find, data)
-		if (more == 0)
+		If (more == 0)
 			Return 0
 	}
 	meta[0] = 0
@@ -583,7 +583,7 @@ UInt_64 readdir(UInt_64 dir)
 	UInt_32 *attr = (UInt_32 *)data
 	UInt_64 a = attr[0]
 	UInt_64 dtype = 8
-	if ((a & 16) != 0)
+	If ((a & 16) != 0)
 		dtype = 4
 	Char_8 *out = (Char_8 *)ent
 	Char_8 *typ = out + 18
@@ -597,7 +597,7 @@ UInt_64 readdir(UInt_64 dir)
 		UInt_64 ch = name[i]
 		ch = ch & 255
 		dstn[i] = ch
-		if (ch == 0)
+		If (ch == 0)
 			Break
 		++i
 	}
@@ -607,20 +607,20 @@ UInt_64 readdir(UInt_64 dir)
 
 UInt_64 closedir(UInt_64 dir)
 {
-	if (dir == 0)
+	If (dir == 0)
 		Return 18446744073709551615
 	UInt_64 slot = dir - 1
-	if (slot >= 16)
+	If (slot >= 16)
 		Return 18446744073709551615
 	UInt_64 *slotFind = (UInt_64 *)g_dir_find
 	UInt_64 *slotData = (UInt_64 *)g_dir_data
 	UInt_64 *slotEnt = (UInt_64 *)g_dir_ent
 	UInt_64 find = slotFind[slot]
-	if (find != 0)
+	If (find != 0)
 		FindClose(find)
-	if (slotData[slot] != 0)
+	If (slotData[slot] != 0)
 		free(slotData[slot])
-	if (slotEnt[slot] != 0)
+	If (slotEnt[slot] != 0)
 		free(slotEnt[slot])
 	slotFind[slot] = 0
 	slotData[slot] = 0

@@ -28,7 +28,7 @@ Extern "libc.so.6" UInt_64 close(UInt_64 fd)
 Extern "libc.so.6" UInt_64 read(UInt_64 fd, UInt_64 buf, UInt_64 n)
 Extern "libc.so.6" UInt_64 write(UInt_64 fd, UInt_64 buf, UInt_64 n)
 Extern "libc.so.6" UInt_64 lseek(UInt_64 fd, UInt_64 off, UInt_64 whence)
-Extern "libc.so.6" UInt_64 mmap(UInt_64 addr, UInt_64 len, UInt_64 prot, UInt_64 flags, UInt_64 fd, UInt_64 off)
+Extern "libc.so.6" UInt_64 mmap(UInt_64 addr, UInt_64 len, UInt_64 Prot, UInt_64 flags, UInt_64 fd, UInt_64 off)
 Extern "libc.so.6" UInt_64 munmap(UInt_64 addr, UInt_64 len)
 Extern "libc.so.6" UInt_64 ftruncate(UInt_64 fd, UInt_64 len)
 Extern "libc.so.6" UInt_64 fork()
@@ -161,13 +161,13 @@ Namespace ehs
 
 UInt_64 GetEnv(Char_8 *name, Char_8 *buf, UInt_64 cap)
 {
-	if (buf == 0)
+	If (buf == 0)
 		Return 0
-	if (cap == 0)
+	If (cap == 0)
 		Return 0
 	buf[0] = 0
 	Char_8 *v = getenv(name)
-	if (v == 0)
+	If (v == 0)
 		Return 0
 	UInt_64 i = 0
 	While (i + 1 < cap)
@@ -175,7 +175,7 @@ UInt_64 GetEnv(Char_8 *name, Char_8 *buf, UInt_64 cap)
 		UInt_64 ch = v[i]
 		ch = ch & 255
 		buf[i] = ch
-		if (ch == 0)
+		If (ch == 0)
 			Return 1
 		++i
 	}
@@ -185,16 +185,16 @@ UInt_64 GetEnv(Char_8 *name, Char_8 *buf, UInt_64 cap)
 
 UInt_64 ExePath(Char_8 *buf, UInt_64 cap)
 {
-	if (buf == 0)
+	If (buf == 0)
 		Return 0
-	if (cap < 2)
+	If (cap < 2)
 		Return 0
 	buf[0] = 0
 	Char_8 proc[] = "/proc/self/exe"
 	UInt_64 n = readlink(proc, buf, cap - 1)
-	if (n == 0)
+	If (n == 0)
 		Return 0
-	if (n >= cap)
+	If (n >= cap)
 		Return 0
 	buf[n] = 0
 	Return 1

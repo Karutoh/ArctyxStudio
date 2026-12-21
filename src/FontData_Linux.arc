@@ -16,10 +16,10 @@ Namespace ehs
 
 		UInt_64 Load()
 		{
-			if (g_font_ready != 0)
+			If (g_font_ready != 0)
 				Return 0
 			UInt_64 p = ehs::Libc::Malloc(DATA_BYTES)
-			if (p == 0)
+			If (p == 0)
 				Return 1
 			UInt_64 *a = (UInt_64 *)p
 			a[0] = 0
@@ -3746,11 +3746,11 @@ Namespace ehs
 		UInt_64 GlyphPtr(UInt_64 ch)
 		{
 			UInt_64 c = ch & 255
-			if (c == 9)
+			If (c == 9)
 				c = 32
-			if (c < 32)
+			If (c < 32)
 				c = 32
-			if (c > 126)
+			If (c > 126)
 				c = 32
 			UInt_64 idx = c - 32
 			UInt_64 base = g_font

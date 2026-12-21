@@ -60,9 +60,9 @@
 		Void CopyZ(Char_8 *dst, Char_8 *src, UInt_64 cap)
 		{
 			UInt_64 i = 0
-			if (dst == 0)
+			If (dst == 0)
 				Return
-			if (src == 0)
+			If (src == 0)
 			{
 				dst[0] = 0
 				Return
@@ -72,7 +72,7 @@
 				UInt_64 ch = src[i]
 				ch = ch & 255
 				dst[i] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Return
 				++i
 			}
@@ -83,13 +83,13 @@
 		UInt_64 StrLen(Char_8 *s)
 		{
 			UInt_64 n = 0
-			if (s == 0)
+			If (s == 0)
 				Return 0
 			While (n < 4096)
 			{
 				UInt_64 ch = s[n]
 				ch = ch & 255
-				if (ch == 0)
+				If (ch == 0)
 					Return n
 				++n
 			}
@@ -123,19 +123,19 @@
 
 		Void TrimOut()
 		{
-			if (g_out == 0)
+			If (g_out == 0)
 				Return
 			Char_8 *p = (Char_8 *)g_out
 			While (g_out_n != 0)
 			{
 				UInt_64 ch = p[g_out_n - 1]
 				ch = ch & 255
-				if (ch == 10 || ch == 13 || ch == 32)
+				If (ch == 10 || ch == 13 || ch == 32)
 				{
 					g_out_n = g_out_n - 1
 					p[g_out_n] = 0
 				}
-				else
+				Else
 					Break
 			}
 			Return
@@ -143,27 +143,27 @@
 
 		UInt_64 EnsureOut()
 		{
-			if (g_out != 0)
+			If (g_out != 0)
 				Return 0
 			g_out = ehs::Libc::Malloc(OUT_CAP)
-			if (g_out == 0)
+			If (g_out == 0)
 				Return 1
 			Return 0
 		}
 
 		Void AppendOut(Char_8 *src, UInt_64 n)
 		{
-			if (g_out == 0)
+			If (g_out == 0)
 				Return
 			Char_8 *p = (Char_8 *)g_out
 			UInt_64 i = 0
 			While (i < n)
 			{
-				if (g_out_n + 1 >= OUT_CAP)
+				If (g_out_n + 1 >= OUT_CAP)
 					Break
 				UInt_64 ch = src[i]
 				ch = ch & 255
-				if (ch == 13)
+				If (ch == 13)
 				{
 					++i
 					Continue
@@ -178,7 +178,7 @@
 
 		UInt_64 GitBin()
 		{
-			if (g_git_bin[0] != 0)
+			If (g_git_bin[0] != 0)
 				Return 0
 			CopyZ(g_git_bin, g_git_name, 256)
 			Return 0

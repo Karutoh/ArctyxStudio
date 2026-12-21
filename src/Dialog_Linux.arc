@@ -24,7 +24,7 @@ Namespace ehs
 				UInt_64 ch = src[i]
 				ch = ch & 255
 				dst[i] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Return
 				++i
 			}
@@ -39,7 +39,7 @@ Namespace ehs
 			{
 				UInt_64 ch = s[n]
 				ch = ch & 255
-				if (ch == 0)
+				If (ch == 0)
 					Return n
 				++n
 			}
@@ -53,17 +53,17 @@ Namespace ehs
 			{
 				UInt_64 ch = g_out[n - 1]
 				ch = ch & 255
-				if (ch == 10)
+				If (ch == 10)
 				{
 					--n
 					g_out[n] = 0
 				}
-				elif (ch == 13)
+				Elif (ch == 13)
 				{
 					--n
 					g_out[n] = 0
 				}
-				else
+				Else
 					Return
 			}
 			Return
@@ -73,19 +73,19 @@ Namespace ehs
 		{
 			g_out[0] = 0
 			UInt_64 rc = system(cmd)
-			if (rc == 256)
+			If (rc == 256)
 				Return 1
-			if (rc != 0)
+			If (rc != 0)
 				Return 2
 			Char_8 modeR[] = "r"
 			UInt_64 fp = fopen(g_tmp, modeR)
-			if (fp == 0)
+			If (fp == 0)
 				Return 1
 			fgets(g_out, 1024, fp)
 			fclose(fp)
 			unlink(g_tmp)
 			TrimOut()
-			if (g_out[0] == 0)
+			If (g_out[0] == 0)
 				Return 1
 			Return 0
 		}
@@ -94,13 +94,13 @@ Namespace ehs
 		{
 			g_out[0] = 0
 			UInt_64 rc = system(cmd)
-			if (rc == 256)
+			If (rc == 256)
 				Return 1
-			if (rc != 0)
+			If (rc != 0)
 				Return 2
 			Char_8 modeR[] = "r"
 			UInt_64 fp = fopen(g_tmp, modeR)
-			if (fp == 0)
+			If (fp == 0)
 			{
 				g_out[0] = 0
 				Return 0
@@ -115,7 +115,7 @@ Namespace ehs
 		UInt_64 PickProjectFile(Char_8 *dst, UInt_64 cap)
 		{
 			UInt_64 rc = RunCmd(g_cmd_proj)
-			if (rc != 0)
+			If (rc != 0)
 				Return rc
 			CopyZ(dst, g_out, cap)
 			Return 0
@@ -124,7 +124,7 @@ Namespace ehs
 		UInt_64 PickSourceFile(Char_8 *dst, UInt_64 cap)
 		{
 			UInt_64 rc = RunCmd(g_cmd_src)
-			if (rc != 0)
+			If (rc != 0)
 				Return rc
 			CopyZ(dst, g_out, cap)
 			Return 0
@@ -133,7 +133,7 @@ Namespace ehs
 		UInt_64 PickFolder(Char_8 *dst, UInt_64 cap)
 		{
 			UInt_64 rc = RunCmd(g_cmd_dir)
-			if (rc != 0)
+			If (rc != 0)
 				Return rc
 			CopyZ(dst, g_out, cap)
 			Return 0
@@ -142,7 +142,7 @@ Namespace ehs
 		UInt_64 AskName(Char_8 *dst, UInt_64 cap)
 		{
 			UInt_64 rc = RunCmd(g_cmd_name)
-			if (rc != 0)
+			If (rc != 0)
 				Return rc
 			CopyZ(dst, g_out, cap)
 			Return 0
@@ -151,7 +151,7 @@ Namespace ehs
 		UInt_64 AskFileName(Char_8 *dst, UInt_64 cap)
 		{
 			UInt_64 rc = RunCmd(g_cmd_fname)
-			if (rc != 0)
+			If (rc != 0)
 				Return rc
 			CopyZ(dst, g_out, cap)
 			Return 0
@@ -160,7 +160,7 @@ Namespace ehs
 		UInt_64 AskFolderName(Char_8 *dst, UInt_64 cap)
 		{
 			UInt_64 rc = RunCmd(g_cmd_dname)
-			if (rc != 0)
+			If (rc != 0)
 				Return rc
 			CopyZ(dst, g_out, cap)
 			Return 0
@@ -169,7 +169,7 @@ Namespace ehs
 		UInt_64 AskArctyxPath(Char_8 *dst, UInt_64 cap)
 		{
 			UInt_64 rc = RunCmdAllowEmpty(g_cmd_apath)
-			if (rc != 0)
+			If (rc != 0)
 				Return rc
 			CopyZ(dst, g_out, cap)
 			Return 0
@@ -178,7 +178,7 @@ Namespace ehs
 		UInt_64 PickArctyxTools(Char_8 *dst, UInt_64 cap)
 		{
 			UInt_64 rc = RunCmd(g_cmd_atools)
-			if (rc != 0)
+			If (rc != 0)
 				Return rc
 			CopyZ(dst, g_out, cap)
 			Return 0

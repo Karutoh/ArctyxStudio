@@ -59,35 +59,35 @@ Namespace ehs
 
 		UInt_64 Msg0(UInt_64 obj, Char_8 *sel)
 		{
-			if (obj == 0)
+			If (obj == 0)
 				Return 0
 			Return objc_msgSend(obj, Sel(sel), 0, 0, 0, 0, 0, 0)
 		}
 
 		UInt_64 Msg1(UInt_64 obj, Char_8 *sel, UInt_64 a)
 		{
-			if (obj == 0)
+			If (obj == 0)
 				Return 0
 			Return objc_msgSend(obj, Sel(sel), a, 0, 0, 0, 0, 0)
 		}
 
 		UInt_64 Msg2(UInt_64 obj, Char_8 *sel, UInt_64 a, UInt_64 b)
 		{
-			if (obj == 0)
+			If (obj == 0)
 				Return 0
 			Return objc_msgSend(obj, Sel(sel), a, b, 0, 0, 0, 0)
 		}
 
 		UInt_64 Msg3(UInt_64 obj, Char_8 *sel, UInt_64 a, UInt_64 b, UInt_64 c)
 		{
-			if (obj == 0)
+			If (obj == 0)
 				Return 0
 			Return objc_msgSend(obj, Sel(sel), a, b, c, 0, 0, 0)
 		}
 
 		UInt_64 Msg4(UInt_64 obj, Char_8 *sel, UInt_64 a, UInt_64 b, UInt_64 c, UInt_64 d)
 		{
-			if (obj == 0)
+			If (obj == 0)
 				Return 0
 			Return objc_msgSend(obj, Sel(sel), a, b, c, d, 0, 0)
 		}
@@ -104,7 +104,7 @@ Namespace ehs
 
 		UInt_64 NSStr(Char_8 *s)
 		{
-			if (s == 0)
+			If (s == 0)
 				Return 0
 			Char_8 cls[] = "NSString"
 			Char_8 sel[] = "stringWithUTF8String:"
@@ -119,24 +119,24 @@ Namespace ehs
 
 		UInt_64 BoolByte(UInt_64 v)
 		{
-			if (v != 0)
+			If (v != 0)
 				Return 1
 			Return 0
 		}
 
 		UInt_64 PrepInv(UInt_64 target, Char_8 *selName)
 		{
-			if (target == 0)
+			If (target == 0)
 				Return 0
 			Char_8 ms[] = "methodSignatureForSelector:"
 			UInt_64 sel = Sel(selName)
 			UInt_64 sig = Msg1(target, ms, sel)
-			if (sig == 0)
+			If (sig == 0)
 				Return 0
 			Char_8 icls[] = "NSInvocation"
 			Char_8 isel[] = "invocationWithMethodSignature:"
 			UInt_64 inv = Cls1(icls, isel, sig)
-			if (inv == 0)
+			If (inv == 0)
 				Return 0
 			Char_8 st[] = "setTarget:"
 			Msg1(inv, st, target)
@@ -162,7 +162,7 @@ Namespace ehs
 		UInt_64 InvRet(UInt_64 inv)
 		{
 			UInt_64 buf = ehs::Libc::Malloc(8)
-			if (buf == 0)
+			If (buf == 0)
 				Return 0
 			UInt_64 *p = (UInt_64 *)buf
 			p[0] = 0
@@ -182,24 +182,24 @@ Namespace ehs
 
 		UInt_64 F64ToU(UInt_64 bits)
 		{
-			if ((bits >> 63) != 0)
+			If ((bits >> 63) != 0)
 				Return 0
 			UInt_64 exp = (bits >> 52) & 2047
-			if (exp < 1023)
+			If (exp < 1023)
 				Return 0
-			if (exp >= 2047)
+			If (exp >= 2047)
 				Return 0
 			UInt_64 mant = bits & 4503599627370495
 			mant = mant | 4503599627370496
 			UInt_64 shift = exp - 1023
-			if (shift >= 52)
+			If (shift >= 52)
 				Return mant << (shift - 52)
 			Return mant >> (52 - shift)
 		}
 
 		UInt_64 UToF64(UInt_64 v)
 		{
-			if (v == 0)
+			If (v == 0)
 				Return 0
 			UInt_64 hi = 0
 			UInt_64 t = v
@@ -210,12 +210,12 @@ Namespace ehs
 			}
 			UInt_64 exp = 1023 + hi
 			UInt_64 mant = 0
-			if (hi <= 52)
+			If (hi <= 52)
 			{
 				mant = v << (52 - hi)
 				mant = mant & 4503599627370495
 			}
-			else
+			Else
 			{
 				mant = v >> (hi - 52)
 				mant = mant & 4503599627370495
@@ -243,13 +243,13 @@ Namespace ehs
 
 		UInt_64 Ensure()
 		{
-			if (g_ready != 0)
+			If (g_ready != 0)
 				Return 1
 			Char_8 appkit[] = "/System/Library/Frameworks/AppKit.framework/AppKit"
 			Char_8 found[] = "/System/Library/Frameworks/Foundation.framework/Foundation"
-			if (ehs::Libc::DlOpen(found, ehs::Libc::RTLD_NOW) == 0)
+			If (ehs::Libc::DlOpen(found, ehs::Libc::RTLD_NOW) == 0)
 				Return 0
-			if (ehs::Libc::DlOpen(appkit, ehs::Libc::RTLD_NOW) == 0)
+			If (ehs::Libc::DlOpen(appkit, ehs::Libc::RTLD_NOW) == 0)
 				Return 0
 			g_ready = 1
 			Return 1
@@ -265,7 +265,7 @@ Namespace ehs
 
 		Void PopPool()
 		{
-			if (g_pool != 0)
+			If (g_pool != 0)
 				Msg0(g_pool, "drain")
 			g_pool = 0
 			Return
@@ -275,11 +275,11 @@ Namespace ehs
 		{
 			Char_8 scls[] = "NSScreen"
 			UInt_64 screen = Cls0(scls, "mainScreen")
-			if (screen == 0)
+			If (screen == 0)
 				Return 0
 			Char_8 sel[] = "visibleFrame"
 			UInt_64 inv = PrepInv(screen, sel)
-			if (inv == 0)
+			If (inv == 0)
 				Return 0
 			InvGo(inv)
 			InvRetBuf(inv, outRect)
@@ -288,11 +288,11 @@ Namespace ehs
 
 		UInt_64 ViewBounds(UInt_64 outRect)
 		{
-			if (g_view == 0)
+			If (g_view == 0)
 				Return 0
 			Char_8 sel[] = "bounds"
 			UInt_64 inv = PrepInv(g_view, sel)
-			if (inv == 0)
+			If (inv == 0)
 				Return 0
 			InvGo(inv)
 			InvRetBuf(inv, outRect)
@@ -302,9 +302,9 @@ Namespace ehs
 		Void ResizePixels()
 		{
 			UInt_64 rect = ehs::Libc::Malloc(32)
-			if (rect == 0)
+			If (rect == 0)
 				Return
-			if (ViewBounds(rect) == 0)
+			If (ViewBounds(rect) == 0)
 			{
 				ehs::Libc::Free(rect)
 				Return
@@ -312,22 +312,22 @@ Namespace ehs
 			UInt_64 w = LoadF64U(rect + 16)
 			UInt_64 h = LoadF64U(rect + 24)
 			ehs::Libc::Free(rect)
-			if (w < 1)
+			If (w < 1)
 				w = 1
-			if (h < 1)
+			If (h < 1)
 				h = 1
-			if (g_pixels != 0)
+			If (g_pixels != 0)
 			{
-				if (w == g_width)
+				If (w == g_width)
 				{
-					if (h == g_height)
+					If (h == g_height)
 						Return
 				}
 			}
 			UInt_64 npx = calloc(w * h, 4)
-			if (npx == 0)
+			If (npx == 0)
 				Return
-			if (g_pixels != 0)
+			If (g_pixels != 0)
 				free(g_pixels)
 			g_pixels = npx
 			g_width = w
@@ -337,33 +337,33 @@ Namespace ehs
 
 		UInt_64 MapKey(UInt_64 code)
 		{
-			if (code == 51)
+			If (code == 51)
 				Return 65288
-			if (code == 48)
+			If (code == 48)
 				Return 65289
-			if (code == 36)
+			If (code == 36)
 				Return 65293
-			if (code == 53)
+			If (code == 53)
 				Return 65307
-			if (code == 123)
+			If (code == 123)
 				Return 65361
-			if (code == 126)
+			If (code == 126)
 				Return 65362
-			if (code == 124)
+			If (code == 124)
 				Return 65363
-			if (code == 125)
+			If (code == 125)
 				Return 65364
-			if (code == 116)
+			If (code == 116)
 				Return 65365
-			if (code == 121)
+			If (code == 121)
 				Return 65366
-			if (code == 115)
+			If (code == 115)
 				Return 65360
-			if (code == 119)
+			If (code == 119)
 				Return 65367
-			if (code == 117)
+			If (code == 117)
 				Return 65535
-			if (code == 99)
+			If (code == 99)
 				Return 65472
 			Return 0
 		}
@@ -372,12 +372,12 @@ Namespace ehs
 		{
 			UInt_64 m = Msg0(ev, "modifierFlags")
 			g_shift = 0
-			if ((m & 131072) != 0)
+			If ((m & 131072) != 0)
 				g_shift = 1
 			g_ctrl = 0
-			if ((m & 262144) != 0)
+			If ((m & 262144) != 0)
 				g_ctrl = 1
-			if ((m & 1048576) != 0)
+			If ((m & 1048576) != 0)
 				g_ctrl = 1
 			Return
 		}
@@ -401,22 +401,22 @@ Namespace ehs
 
 		UInt_64 AddImp(UInt_64 cls, Char_8 *selName, UInt_64 imp, Char_8 *types)
 		{
-			if (cls == 0)
+			If (cls == 0)
 				Return 0
 			Return class_addMethod(cls, Sel(selName), imp, types)
 		}
 
 		UInt_64 RegisterClasses()
 		{
-			if (g_classed != 0)
+			If (g_classed != 0)
 				Return 1
 			Char_8 vname[] = "ArctyxStudioView"
 			Char_8 dname[] = "ArctyxStudioDelegate"
-			if (Cls(vname) == 0)
+			If (Cls(vname) == 0)
 			{
 				Char_8 vbase[] = "NSView"
 				UInt_64 vc = objc_allocateClassPair(Cls(vbase), vname, 0)
-				if (vc == 0)
+				If (vc == 0)
 					Return 0
 				Char_8 yesTy[] = "c@:"
 				Char_8 flipSel[] = "isFlipped"
@@ -426,11 +426,11 @@ Namespace ehs
 				AddImp(vc, firstSel, yesImp, yesTy)
 				objc_registerClassPair(vc)
 			}
-			if (Cls(dname) == 0)
+			If (Cls(dname) == 0)
 			{
 				Char_8 dbase[] = "NSObject"
 				UInt_64 dc = objc_allocateClassPair(Cls(dbase), dname, 0)
-				if (dc == 0)
+				If (dc == 0)
 					Return 0
 				Char_8 closeTy[] = "c@:@"
 				Char_8 resizeTy[] = "v@:@"
@@ -450,30 +450,30 @@ Namespace ehs
 		{
 			UInt_64 pt = ehs::Libc::Malloc(16)
 			UInt_64 nilv = ehs::Libc::Malloc(8)
-			if (pt == 0)
+			If (pt == 0)
 			{
-				if (nilv != 0)
+				If (nilv != 0)
 					ehs::Libc::Free(nilv)
 				Return
 			}
-			if (nilv != 0)
+			If (nilv != 0)
 			{
 				UInt_64 *np = (UInt_64 *)nilv
 				np[0] = 0
 			}
 			Char_8 sel[] = "locationInWindow"
 			UInt_64 inv = PrepInv(ev, sel)
-			if (inv != 0)
+			If (inv != 0)
 			{
 				InvGo(inv)
 				InvRetBuf(inv, pt)
-				if (g_view != 0)
+				If (g_view != 0)
 				{
-					if (nilv != 0)
+					If (nilv != 0)
 					{
 						Char_8 csel[] = "convertPoint:fromView:"
 						UInt_64 cinv = PrepInv(g_view, csel)
-						if (cinv != 0)
+						If (cinv != 0)
 						{
 							InvSet(cinv, 2, pt)
 							InvSet(cinv, 3, nilv)
@@ -487,7 +487,7 @@ Namespace ehs
 				g_inside = 1
 			}
 			ehs::Libc::Free(pt)
-			if (nilv != 0)
+			If (nilv != 0)
 				ehs::Libc::Free(nilv)
 			Return
 		}
@@ -498,30 +498,30 @@ Namespace ehs
 			UInt_64 code = Msg0(ev, "keyCode")
 			UInt_64 chars = Msg0(ev, "charactersIgnoringModifiers")
 			UInt_64 utf = 0
-			if (chars != 0)
+			If (chars != 0)
 			{
-				if (Msg0(chars, "length") > 0)
+				If (Msg0(chars, "length") > 0)
 					utf = Msg1(chars, "characterAtIndex:", 0)
 			}
 			UInt_64 sym = MapKey(code)
-			if (sym == 0)
+			If (sym == 0)
 				sym = utf
-			if (sym >= 65)
+			If (sym >= 65)
 			{
-				if (sym <= 90)
+				If (sym <= 90)
 					sym = sym + 32
 			}
-			if (g_key_n < 32)
+			If (g_key_n < 32)
 			{
 				g_key_sym[g_key_n] = sym
-				if (utf >= 32)
+				If (utf >= 32)
 				{
-					if (utf < 127)
+					If (utf < 127)
 						g_key_utf[g_key_n] = utf
-					else
+					Else
 						g_key_utf[g_key_n] = 0
 				}
-				else
+				Else
 					g_key_utf[g_key_n] = 0
 				++g_key_n
 			}
@@ -530,64 +530,64 @@ Namespace ehs
 
 		Void HandleEvent(UInt_64 ev)
 		{
-			if (ev == 0)
+			If (ev == 0)
 				Return
 			UInt_64 ty = Msg0(ev, "type")
-			if (ty == 1)
+			If (ty == 1)
 			{
 				NoteMouse(ev)
 				g_buttons = g_buttons | 1
-				if (Msg0(ev, "clickCount") >= 2)
+				If (Msg0(ev, "clickCount") >= 2)
 					g_dbl = 1
-				else
+				Else
 					g_click = 1
 			}
-			elif (ty == 2)
+			Elif (ty == 2)
 			{
 				NoteMouse(ev)
 				g_buttons = g_buttons & 18446744073709551614
 			}
-			elif (ty == 3)
+			Elif (ty == 3)
 			{
 				NoteMouse(ev)
 				g_buttons = g_buttons | 2
 				g_click = 1
 			}
-			elif (ty == 4)
+			Elif (ty == 4)
 			{
 				NoteMouse(ev)
 				g_buttons = g_buttons & 18446744073709551613
 			}
-			elif (ty == 5)
+			Elif (ty == 5)
 				NoteMouse(ev)
-			elif (ty == 6)
+			Elif (ty == 6)
 				NoteMouse(ev)
-			elif (ty == 7)
+			Elif (ty == 7)
 				NoteMouse(ev)
-			elif (ty == 8)
+			Elif (ty == 8)
 				g_inside = 1
-			elif (ty == 9)
+			Elif (ty == 9)
 				g_inside = 0
-			elif (ty == 10)
+			Elif (ty == 10)
 				PushKey(ev)
-			elif (ty == 12)
+			Elif (ty == 12)
 				NoteMods(ev)
-			elif (ty == 22)
+			Elif (ty == 22)
 			{
 				UInt_64 dyb = ehs::Libc::Malloc(8)
 				UInt_64 dxb = ehs::Libc::Malloc(8)
-				if (dyb != 0)
+				If (dyb != 0)
 				{
-					if (dxb != 0)
+					If (dxb != 0)
 					{
 						UInt_64 invy = PrepInv(ev, "scrollingDeltaY")
 						UInt_64 invx = PrepInv(ev, "scrollingDeltaX")
-						if (invy != 0)
+						If (invy != 0)
 						{
 							InvGo(invy)
 							InvRetBuf(invy, dyb)
 						}
-						if (invx != 0)
+						If (invx != 0)
 						{
 							InvGo(invx)
 							InvRetBuf(invx, dxb)
@@ -595,52 +595,52 @@ Namespace ehs
 						UInt_64 dy = LoadU64(dyb)
 						UInt_64 dx = LoadU64(dxb)
 						/* Compare IEEE doubles by sign and a small magnitude. */
-						if ((dy >> 63) == 0)
+						If ((dy >> 63) == 0)
 						{
-							if (F64ToU(dy) == 0)
+							If (F64ToU(dy) == 0)
 							{
-								if (dy > 4591870180066957722)
+								If (dy > 4591870180066957722)
 									++g_wu
 							}
-							else
+							Else
 								++g_wu
 						}
-						else
+						Else
 						{
 							UInt_64 mag = dy & 9223372036854775807
-							if (F64ToU(mag) == 0)
+							If (F64ToU(mag) == 0)
 							{
-								if (mag > 4591870180066957722)
+								If (mag > 4591870180066957722)
 									++g_wd
 							}
-							else
+							Else
 								++g_wd
 						}
-						if ((dx >> 63) == 0)
+						If ((dx >> 63) == 0)
 						{
-							if (F64ToU(dx) == 0)
+							If (F64ToU(dx) == 0)
 							{
-								if (dx > 4591870180066957722)
+								If (dx > 4591870180066957722)
 									++g_wr
 							}
-							else
+							Else
 								++g_wr
 						}
-						else
+						Else
 						{
 							UInt_64 magx = dx & 9223372036854775807
-							if (F64ToU(magx) == 0)
+							If (F64ToU(magx) == 0)
 							{
-								if (magx > 4591870180066957722)
+								If (magx > 4591870180066957722)
 									++g_wl
 							}
-							else
+							Else
 								++g_wl
 						}
 					}
 					ehs::Libc::Free(dxb)
 				}
-				if (dyb != 0)
+				If (dyb != 0)
 					ehs::Libc::Free(dyb)
 			}
 			Return
@@ -648,14 +648,14 @@ Namespace ehs
 
 		UInt_64 CopyPath(UInt_64 ns, Char_8 *dst, UInt_64 cap)
 		{
-			if (ns == 0)
+			If (ns == 0)
 				Return 1
-			if (dst == 0)
+			If (dst == 0)
 				Return 1
-			if (cap == 0)
+			If (cap == 0)
 				Return 1
 			UInt_64 u = Utf8(ns)
-			if (u == 0)
+			If (u == 0)
 				Return 1
 			Char_8 *src = (Char_8 *)u
 			UInt_64 i = 0
@@ -664,7 +664,7 @@ Namespace ehs
 				UInt_64 ch = src[i]
 				ch = ch & 255
 				dst[i] = ch
-				if (ch == 0)
+				If (ch == 0)
 					Return 0
 				++i
 			}
@@ -674,32 +674,32 @@ Namespace ehs
 
 		UInt_64 Open(Char_8 *title, UInt_64 w, UInt_64 h)
 		{
-			if (Ensure() == 0)
+			If (Ensure() == 0)
 				Return 1
-			if (RegisterClasses() == 0)
+			If (RegisterClasses() == 0)
 				Return 1
 			PushPool()
 			Char_8 acls[] = "NSApplication"
 			g_app = Cls0(acls, "sharedApplication")
 			Msg1(g_app, "setActivationPolicy:", 0)
-			if (w != 0)
+			If (w != 0)
 				g_width = w
-			if (h != 0)
+			If (h != 0)
 				g_height = h
 			g_pixels = calloc(g_width * g_height, 4)
-			if (g_pixels == 0)
+			If (g_pixels == 0)
 			{
 				PopPool()
 				Return 1
 			}
 			UInt_64 vis = ehs::Libc::Malloc(32)
 			UInt_64 rect = ehs::Libc::Malloc(32)
-			if (vis == 0)
+			If (vis == 0)
 			{
 				PopPool()
 				Return 1
 			}
-			if (rect == 0)
+			If (rect == 0)
 			{
 				ehs::Libc::Free(vis)
 				PopPool()
@@ -709,7 +709,7 @@ Namespace ehs
 			UInt_64 vy = 0
 			UInt_64 vw = 1440
 			UInt_64 vh = 900
-			if (ScreenVisible(vis) != 0)
+			If (ScreenVisible(vis) != 0)
 			{
 				vx = LoadF64U(vis)
 				vy = LoadF64U(vis + 8)
@@ -718,9 +718,9 @@ Namespace ehs
 			}
 			UInt_64 x = vx
 			UInt_64 y = vy
-			if (vw > g_width)
+			If (vw > g_width)
 				x = vx + (vw - g_width) / 2
-			if (vh > g_height)
+			If (vh > g_height)
 				y = vy + (vh - g_height) / 2
 			StoreF64(rect, UToF64(x))
 			StoreF64(rect + 8, UToF64(y))
@@ -731,24 +731,24 @@ Namespace ehs
 			UInt_64 style = ehs::Libc::Malloc(8)
 			UInt_64 backing = ehs::Libc::Malloc(8)
 			UInt_64 defer = ehs::Libc::Malloc(8)
-			if (style != 0)
+			If (style != 0)
 			{
 				UInt_64 *sp = (UInt_64 *)style
 				sp[0] = 15
 			}
-			if (backing != 0)
+			If (backing != 0)
 			{
 				UInt_64 *bp = (UInt_64 *)backing
 				bp[0] = 2
 			}
-			if (defer != 0)
+			If (defer != 0)
 			{
 				Char_8 *dp = (Char_8 *)defer
 				dp[0] = 0
 			}
 			Char_8 isel[] = "initWithContentRect:styleMask:backing:defer:"
 			UInt_64 inv = PrepInv(win, isel)
-			if (inv != 0)
+			If (inv != 0)
 			{
 				InvSet(inv, 2, rect)
 				InvSet(inv, 3, style)
@@ -757,28 +757,28 @@ Namespace ehs
 				InvGo(inv)
 				g_window = InvRet(inv)
 			}
-			if (style != 0)
+			If (style != 0)
 				ehs::Libc::Free(style)
-			if (backing != 0)
+			If (backing != 0)
 				ehs::Libc::Free(backing)
-			if (defer != 0)
+			If (defer != 0)
 				ehs::Libc::Free(defer)
 			ehs::Libc::Free(vis)
 			ehs::Libc::Free(rect)
-			if (g_window == 0)
+			If (g_window == 0)
 			{
 				PopPool()
 				Return 1
 			}
 			UInt_64 t = NSStr(title)
-			if (t == 0)
+			If (t == 0)
 			{
 				Char_8 def[] = "Arctyx Studio"
 				t = NSStr(def)
 			}
 			Msg1(g_window, "setTitle:", t)
 			UInt_64 frame = ehs::Libc::Malloc(32)
-			if (frame != 0)
+			If (frame != 0)
 			{
 				StoreF64(frame, 0)
 				StoreF64(frame + 8, 0)
@@ -788,7 +788,7 @@ Namespace ehs
 				UInt_64 view = Cls0(vcls, "alloc")
 				Char_8 fsel[] = "initWithFrame:"
 				UInt_64 vinv = PrepInv(view, fsel)
-				if (vinv != 0)
+				If (vinv != 0)
 				{
 					InvSet(vinv, 2, frame)
 					InvGo(vinv)
@@ -796,16 +796,16 @@ Namespace ehs
 				}
 				ehs::Libc::Free(frame)
 			}
-			if (g_view == 0)
+			If (g_view == 0)
 				g_view = Msg0(g_window, "contentView")
-			else
+			Else
 			{
 				Msg1(g_window, "setContentView:", g_view)
 				Msg1(g_view, "setAutoresizingMask:", 18)
 			}
 			Char_8 dcls[] = "ArctyxStudioDelegate"
 			g_delegate = Msg0(Cls0(dcls, "alloc"), "init")
-			if (g_delegate != 0)
+			If (g_delegate != 0)
 				Msg1(g_window, "setDelegate:", g_delegate)
 			Msg1(g_window, "setAcceptsMouseMovedEvents:", 1)
 			Msg1(g_window, "makeKeyAndOrderFront:", 0)
@@ -821,11 +821,11 @@ Namespace ehs
 		Void Close()
 		{
 			g_running = 0
-			if (g_window != 0)
+			If (g_window != 0)
 				Msg0(g_window, "close")
 			g_window = 0
 			g_view = 0
-			if (g_pixels != 0)
+			If (g_pixels != 0)
 				free(g_pixels)
 			g_pixels = 0
 			Return
@@ -833,17 +833,17 @@ Namespace ehs
 
 		UInt_64 Pump(UInt_64 timeoutMs)
 		{
-			if (g_running == 0)
+			If (g_running == 0)
 				Return 0
-			if (Ensure() == 0)
+			If (Ensure() == 0)
 				Return 0
 			PushPool()
 			Char_8 dcls[] = "NSDate"
 			UInt_64 until = Cls0(dcls, "distantPast")
-			if (timeoutMs != 0)
+			If (timeoutMs != 0)
 			{
 				UInt_64 secBuf = ehs::Libc::Malloc(8)
-				if (secBuf != 0)
+				If (secBuf != 0)
 				{
 					Float_64 sec = timeoutMs
 					sec = sec / 1000.0
@@ -851,7 +851,7 @@ Namespace ehs
 					fp[0] = sec
 					Char_8 nsel[] = "dateWithTimeIntervalSinceNow:"
 					UInt_64 inv = PrepInv(Cls(dcls), nsel)
-					if (inv != 0)
+					If (inv != 0)
 					{
 						InvSet(inv, 2, secBuf)
 						InvGo(inv)
@@ -869,15 +869,15 @@ Namespace ehs
 				UInt_64 deq = 1
 				Char_8 nsel[] = "nextEventMatchingMask:untilDate:inMode:dequeue:"
 				UInt_64 ev = Msg4(g_app, nsel, mask, until, modeStr, deq)
-				if (ev == 0)
+				If (ev == 0)
 					Break
 				HandleEvent(ev)
 				UInt_64 ty = Msg0(ev, "type")
-				if (ty != 10)
+				If (ty != 10)
 				{
-					if (ty != 11)
+					If (ty != 11)
 					{
-						if (ty != 12)
+						If (ty != 12)
 							Msg1(g_app, "sendEvent:", ev)
 					}
 				}
@@ -885,18 +885,18 @@ Namespace ehs
 				first = 0
 			}
 			Msg0(g_app, "updateWindows")
-			if (g_window != 0)
+			If (g_window != 0)
 			{
-				if (BoolByte(Msg0(g_window, "isVisible")) == 0)
+				If (BoolByte(Msg0(g_window, "isVisible")) == 0)
 					g_running = 0
 			}
 			ResizePixels()
-			if (Msg0(g_window, "isZoomed") != 0)
+			If (Msg0(g_window, "isZoomed") != 0)
 				g_maximized = 1
-			else
+			Else
 				g_maximized = 0
 			PopPool()
-			if (g_running == 0)
+			If (g_running == 0)
 				Return 0
 			Return 1
 		}
@@ -918,32 +918,32 @@ Namespace ehs
 
 		UInt_64 ScreenW()
 		{
-			if (Ensure() == 0)
+			If (Ensure() == 0)
 				Return 1440
 			UInt_64 vis = ehs::Libc::Malloc(32)
-			if (vis == 0)
+			If (vis == 0)
 				Return 1440
 			UInt_64 w = 1440
-			if (ScreenVisible(vis) != 0)
+			If (ScreenVisible(vis) != 0)
 				w = LoadF64U(vis + 16)
 			ehs::Libc::Free(vis)
-			if (w == 0)
+			If (w == 0)
 				Return 1440
 			Return w
 		}
 
 		UInt_64 ScreenH()
 		{
-			if (Ensure() == 0)
+			If (Ensure() == 0)
 				Return 900
 			UInt_64 vis = ehs::Libc::Malloc(32)
-			if (vis == 0)
+			If (vis == 0)
 				Return 900
 			UInt_64 h = 900
-			if (ScreenVisible(vis) != 0)
+			If (ScreenVisible(vis) != 0)
 				h = LoadF64U(vis + 24)
 			ehs::Libc::Free(vis)
-			if (h == 0)
+			If (h == 0)
 				Return 900
 			Return h
 		}
@@ -1012,7 +1012,7 @@ Namespace ehs
 
 		UInt_64 TakeKey()
 		{
-			if (g_key_n == 0)
+			If (g_key_n == 0)
 				Return 0
 			UInt_64 sym = g_key_sym[0]
 			g_last_utf = g_key_utf[0]
@@ -1044,13 +1044,13 @@ Namespace ehs
 
 		Void Present()
 		{
-			if (g_view == 0)
+			If (g_view == 0)
 				Return
-			if (g_pixels == 0)
+			If (g_pixels == 0)
 				Return
-			if (g_width == 0)
+			If (g_width == 0)
 				Return
-			if (g_height == 0)
+			If (g_height == 0)
 				Return
 			PushPool()
 			UInt_64 cs = CGColorSpaceCreateDeviceRGB()
@@ -1060,30 +1060,30 @@ Namespace ehs
 			/* kCGImageAlphaNoneSkipFirst | kCGBitmapByteOrder32Little */
 			UInt_64 info = 6 | 8192
 			UInt_64 img = 0
-			if (prov != 0)
+			If (prov != 0)
 			{
-				if (cs != 0)
+				If (cs != 0)
 					img = CGImageCreate(g_width, g_height, 8, 32, stride, cs, info, prov, 0, 0, 0)
 			}
 			Char_8 icls[] = "NSImage"
 			UInt_64 nsimg = Cls0(icls, "alloc")
-			if (nsimg != 0)
+			If (nsimg != 0)
 			{
-				if (img != 0)
+				If (img != 0)
 				{
 					UInt_64 size = ehs::Libc::Malloc(16)
-					if (size != 0)
+					If (size != 0)
 					{
 						StoreF64(size, 0)
 						StoreF64(size + 8, 0)
 						UInt_64 imgSlot = ehs::Libc::Malloc(8)
-						if (imgSlot != 0)
+						If (imgSlot != 0)
 						{
 							UInt_64 *ip = (UInt_64 *)imgSlot
 							ip[0] = img
 							Char_8 isel[] = "initWithCGImage:size:"
 							UInt_64 inv = PrepInv(nsimg, isel)
-							if (inv != 0)
+							If (inv != 0)
 							{
 								InvSet(inv, 2, imgSlot)
 								InvSet(inv, 3, size)
@@ -1100,72 +1100,72 @@ Namespace ehs
 				UInt_64 zero = ehs::Libc::Malloc(32)
 				UInt_64 frac = ehs::Libc::Malloc(8)
 				UInt_64 op = ehs::Libc::Malloc(8)
-				if (bounds != 0)
+				If (bounds != 0)
 				{
-					if (zero != 0)
+					If (zero != 0)
 					{
 						ViewBounds(bounds)
 						StoreF64(zero, 0)
 						StoreF64(zero + 8, 0)
 						StoreF64(zero + 16, 0)
 						StoreF64(zero + 24, 0)
-						if (op != 0)
+						If (op != 0)
 						{
 							UInt_64 *opp = (UInt_64 *)op
 							opp[0] = 2
 						}
-						if (frac != 0)
+						If (frac != 0)
 						{
 							Float_64 *ff = (Float_64 *)frac
 							ff[0] = 1.0
 						}
 						UInt_64 respect = ehs::Libc::Malloc(8)
 						UInt_64 hints = ehs::Libc::Malloc(8)
-						if (respect != 0)
+						If (respect != 0)
 						{
 							UInt_64 *rp = (UInt_64 *)respect
 							rp[0] = 1
 						}
-						if (hints != 0)
+						If (hints != 0)
 						{
 							UInt_64 *hp = (UInt_64 *)hints
 							hp[0] = 0
 						}
 						Char_8 dsel[] = "drawInRect:fromRect:operation:fraction:respectFlipped:hints:"
 						UInt_64 dinv = PrepInv(nsimg, dsel)
-						if (dinv != 0)
+						If (dinv != 0)
 						{
 							InvSet(dinv, 2, bounds)
 							InvSet(dinv, 3, zero)
 							InvSet(dinv, 4, op)
 							InvSet(dinv, 5, frac)
-							if (respect != 0)
+							If (respect != 0)
 								InvSet(dinv, 6, respect)
-							if (hints != 0)
+							If (hints != 0)
 								InvSet(dinv, 7, hints)
 							InvGo(dinv)
 						}
-						if (respect != 0)
+						If (respect != 0)
 							ehs::Libc::Free(respect)
-						if (hints != 0)
+						If (hints != 0)
 							ehs::Libc::Free(hints)
 					}
 				}
-				if (bounds != 0)
+				If (bounds != 0)
 					ehs::Libc::Free(bounds)
-				if (zero != 0)
+				If (zero != 0)
 					ehs::Libc::Free(zero)
-				if (frac != 0)
+				If (frac != 0)
 					ehs::Libc::Free(frac)
-				if (op != 0)
+				If (op != 0)
 					ehs::Libc::Free(op)
 				Msg0(g_view, "unlockFocus")
 			}
-			if (img != 0)
+			If (img != 0)
 				CGImageRelease(img)
-			if (prov != 0)
+			If (prov != 0)
 				CGDataProviderRelease(prov)
-			if (cs != 0)
+			If (cs != 0)
 				CGColorSpaceRelease(cs)
 			PopPool()
 			Return
@@ -1179,12 +1179,12 @@ Namespace ehs
 
 		Void ToggleMax()
 		{
-			if (g_window == 0)
+			If (g_window == 0)
 				Return
 			Msg1(g_window, "zoom:", 0)
-			if (Msg0(g_window, "isZoomed") != 0)
+			If (Msg0(g_window, "isZoomed") != 0)
 				g_maximized = 1
-			else
+			Else
 				g_maximized = 0
 			ResizePixels()
 			Return
@@ -1199,25 +1199,25 @@ Namespace ehs
 		{
 			Char_8 ccls[] = "NSCursor"
 			UInt_64 cur = 0
-			if (kind == 2)
+			If (kind == 2)
 				cur = Cls0(ccls, "IBeamCursor")
-			elif (kind == 11)
+			Elif (kind == 11)
 				cur = Cls0(ccls, "resizeUpDownCursor")
-			elif (kind == 12)
+			Elif (kind == 12)
 				cur = Cls0(ccls, "resizeUpDownCursor")
-			elif (kind == 14)
+			Elif (kind == 14)
 				cur = Cls0(ccls, "resizeLeftRightCursor")
-			elif (kind == 18)
+			Elif (kind == 18)
 				cur = Cls0(ccls, "resizeLeftRightCursor")
-			elif (kind == 15)
+			Elif (kind == 15)
 				cur = Cls0(ccls, "resizeLeftRightCursor")
-			elif (kind == 20)
+			Elif (kind == 20)
 				cur = Cls0(ccls, "resizeLeftRightCursor")
-			elif (kind == 16)
+			Elif (kind == 16)
 				cur = Cls0(ccls, "resizeUpDownCursor")
-			elif (kind == 19)
+			Elif (kind == 19)
 				cur = Cls0(ccls, "resizeUpDownCursor")
-			else
+			Else
 				cur = Cls0(ccls, "arrowCursor")
 			Msg0(cur, "set")
 			Return
@@ -1225,26 +1225,26 @@ Namespace ehs
 
 		UInt_64 Pick(Char_8 *title, Char_8 *dst, UInt_64 cap, UInt_64 folders)
 		{
-			if (Ensure() == 0)
+			If (Ensure() == 0)
 				Return 1
 			PushPool()
 			Char_8 pcls[] = "NSOpenPanel"
 			UInt_64 panel = Cls0(pcls, "openPanel")
-			if (folders != 0)
+			If (folders != 0)
 			{
 				Msg1(panel, "setCanChooseFiles:", 0)
 				Msg1(panel, "setCanChooseDirectories:", 1)
 			}
-			else
+			Else
 			{
 				Msg1(panel, "setCanChooseFiles:", 1)
 				Msg1(panel, "setCanChooseDirectories:", 0)
 			}
 			Msg1(panel, "setAllowsMultipleSelection:", 0)
-			if (title != 0)
+			If (title != 0)
 				Msg1(panel, "setTitle:", NSStr(title))
 			UInt_64 rc = Msg0(panel, "runModal")
-			if (rc != 1)
+			If (rc != 1)
 			{
 				PopPool()
 				Return 1
@@ -1259,19 +1259,19 @@ Namespace ehs
 
 		UInt_64 Note(Char_8 *title, Char_8 *text)
 		{
-			if (Ensure() == 0)
+			If (Ensure() == 0)
 				Return 1
 			PushPool()
 			Char_8 acls[] = "NSAlert"
 			UInt_64 alert = Msg0(Cls0(acls, "alloc"), "init")
-			if (title != 0)
+			If (title != 0)
 				Msg1(alert, "setMessageText:", NSStr(title))
-			else
+			Else
 			{
 				Char_8 def[] = "Arctyx Studio"
 				Msg1(alert, "setMessageText:", NSStr(def))
 			}
-			if (text != 0)
+			If (text != 0)
 				Msg1(alert, "setInformativeText:", NSStr(text))
 			Char_8 ok[] = "OK"
 			Msg1(alert, "addButtonWithTitle:", NSStr(ok))
@@ -1282,14 +1282,14 @@ Namespace ehs
 
 		UInt_64 Ask(Char_8 *title, Char_8 *initial, Char_8 *dst, UInt_64 cap)
 		{
-			if (Ensure() == 0)
+			If (Ensure() == 0)
 				Return 1
 			PushPool()
 			Char_8 acls[] = "NSAlert"
 			UInt_64 alert = Msg0(Cls0(acls, "alloc"), "init")
-			if (title != 0)
+			If (title != 0)
 				Msg1(alert, "setMessageText:", NSStr(title))
-			else
+			Else
 			{
 				Char_8 def[] = "Name"
 				Msg1(alert, "setMessageText:", NSStr(def))
@@ -1300,7 +1300,7 @@ Namespace ehs
 			Msg1(alert, "addButtonWithTitle:", NSStr(cancel))
 			UInt_64 rect = ehs::Libc::Malloc(32)
 			UInt_64 field = 0
-			if (rect != 0)
+			If (rect != 0)
 			{
 				StoreF64(rect, 0)
 				StoreF64(rect + 8, 0)
@@ -1310,7 +1310,7 @@ Namespace ehs
 				field = Cls0(fcls, "alloc")
 				Char_8 fsel[] = "initWithFrame:"
 				UInt_64 inv = PrepInv(field, fsel)
-				if (inv != 0)
+				If (inv != 0)
 				{
 					InvSet(inv, 2, rect)
 					InvGo(inv)
@@ -1318,17 +1318,17 @@ Namespace ehs
 				}
 				ehs::Libc::Free(rect)
 			}
-			if (field != 0)
+			If (field != 0)
 			{
-				if (initial != 0)
+				If (initial != 0)
 					Msg1(field, "setStringValue:", NSStr(initial))
 				Msg1(alert, "setAccessoryView:", field)
 			}
 			UInt_64 rc = Msg0(alert, "runModal")
 			UInt_64 out = 1
-			if (rc == 1000)
+			If (rc == 1000)
 			{
-				if (field != 0)
+				If (field != 0)
 					out = CopyPath(Msg0(field, "stringValue"), dst, cap)
 			}
 			PopPool()

@@ -17,17 +17,17 @@ Namespace Hello
 		Char_8 prefix[] = "Hello, "
 		Char_8 suffix[] = "!"
 		ehs::Console::Write(prefix, StrLen(prefix))
-		if (name != 0)
+		If (name != 0)
 		{
-			if (name[0] != 0)
+			If (name[0] != 0)
 				ehs::Console::Write(name, StrLen(name))
-			else
+			Else
 			{
 				Char_8 anon[] = "Arctyx"
 				ehs::Console::Write(anon, StrLen(anon))
 			}
 		}
-		else
+		Else
 		{
 			Char_8 anon2[] = "Arctyx"
 			ehs::Console::Write(anon2, StrLen(anon2))
@@ -49,7 +49,7 @@ Namespace Hello
 	}
 }
 
-UInt_8 Main(const Char_8 *args)
+UInt_8 Main(Const Char_8 *args)
 {
 	Hello::Greet("world")
 
@@ -61,12 +61,12 @@ UInt_8 Main(const Char_8 *args)
 	Char_8 digits[8]
 	UInt_64 v = total
 	UInt_64 p = 0
-	if (v == 0)
+	If (v == 0)
 	{
 		digits[0] = 48
 		p = 1
 	}
-	else
+	Else
 	{
 		Char_8 rev[8]
 		UInt_64 r = 0

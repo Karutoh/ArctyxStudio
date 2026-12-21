@@ -35,9 +35,9 @@ Namespace ehs
 			flags = flags + ehs::Libc::O_CREAT
 			flags = flags + ehs::Libc::O_TRUNC
 			UInt_64 fd = ehs::Libc::OpenFile(g_tmp, flags, 420)
-			if (fd > 9223372036854775807)
+			If (fd > 9223372036854775807)
 				Return
-			if (g_len != 0)
+			If (g_len != 0)
 				write(fd, g_data, g_len)
 			close(fd)
 			system(g_cmd_copy)
@@ -47,12 +47,12 @@ Namespace ehs
 
 		Void Set(Char_8 *src, UInt_64 n)
 		{
-			if (src == 0)
+			If (src == 0)
 			{
 				Clear()
 				Return
 			}
-			if (n >= CAP)
+			If (n >= CAP)
 				n = CAP - 1
 			UInt_64 i = 0
 			While (i < n)
@@ -71,15 +71,15 @@ Namespace ehs
 		UInt_64 Pull()
 		{
 			UInt_64 rc = system(g_cmd_paste)
-			if (rc != 0)
+			If (rc != 0)
 				Return g_len
 			UInt_64 fd = ehs::Libc::OpenFile(g_tmp, ehs::Libc::O_RDONLY, 0)
-			if (fd > 9223372036854775807)
+			If (fd > 9223372036854775807)
 				Return g_len
 			UInt_64 n = read(fd, g_data, CAP - 1)
 			close(fd)
 			unlink(g_tmp)
-			if (n > CAP)
+			If (n > CAP)
 				Return g_len
 			g_len = n
 			g_data[g_len] = 0

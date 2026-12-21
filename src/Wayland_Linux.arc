@@ -60,11 +60,11 @@ Namespace ehs
 
 		UInt_64 EnsureLib()
 		{
-			if (g_lib != 0)
+			If (g_lib != 0)
 				Return 0
 			Char_8 soname[] = "libwayland-client.so.0"
 			g_lib = ehs::Libc::DlOpen(soname, 2)
-			if (g_lib == 0)
+			If (g_lib == 0)
 				Return 1
 			Char_8 n0[] = "wl_registry_interface"
 			Char_8 n1[] = "wl_compositor_interface"
@@ -88,15 +88,15 @@ Namespace ehs
 			g_iface_pointer = ehs::Libc::DlSym(g_lib, n8)
 			g_iface_keyboard = ehs::Libc::DlSym(g_lib, n9)
 			g_iface_output = ehs::Libc::DlSym(g_lib, n10)
-			if (g_iface_registry == 0)
+			If (g_iface_registry == 0)
 				Return 1
-			if (g_iface_compositor == 0)
+			If (g_iface_compositor == 0)
 				Return 1
-			if (g_iface_shm == 0)
+			If (g_iface_shm == 0)
 				Return 1
-			if (g_iface_surface == 0)
+			If (g_iface_surface == 0)
 				Return 1
-			if (g_iface_buffer == 0)
+			If (g_iface_buffer == 0)
 				Return 1
 			Return 0
 		}
@@ -104,14 +104,14 @@ Namespace ehs
 		UInt_64 Connect(Char_8 *name)
 		{
 			UInt_64 rc = EnsureLib()
-			if (rc != 0)
+			If (rc != 0)
 				Return 0
 			Return wl_display_connect(name)
 		}
 
 		Void Disconnect(UInt_64 display)
 		{
-			if (display != 0)
+			If (display != 0)
 			{
 				wl_display_disconnect(display)
 			}
@@ -162,7 +162,7 @@ Namespace ehs
 		UInt_64 GetRegistry(UInt_64 display)
 		{
 			UInt_64 args = ehs::Libc::Malloc(8)
-			if (args == 0)
+			If (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = 0
@@ -179,7 +179,7 @@ Namespace ehs
 
 		Void Destroy(UInt_64 proxy)
 		{
-			if (proxy != 0)
+			If (proxy != 0)
 			{
 				wl_proxy_destroy(proxy)
 			}
@@ -191,7 +191,7 @@ Namespace ehs
 		{
 			/* args: u:name, s:iface->name, u:version, n:id */
 			UInt_64 args = ehs::Libc::Malloc(32)
-			if (args == 0)
+			If (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = name
@@ -208,7 +208,7 @@ Namespace ehs
 		UInt_64 CompositorCreateSurface(UInt_64 compositor)
 		{
 			UInt_64 args = ehs::Libc::Malloc(8)
-			if (args == 0)
+			If (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = 0
@@ -221,7 +221,7 @@ Namespace ehs
 		UInt_64 ShmCreatePool(UInt_64 shm, UInt_64 fd, UInt_64 size)
 		{
 			UInt_64 args = ehs::Libc::Malloc(24)
-			if (args == 0)
+			If (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = 0
@@ -236,7 +236,7 @@ Namespace ehs
 		UInt_64 PoolCreateBuffer(UInt_64 pool, UInt_64 offset, UInt_64 width, UInt_64 height, UInt_64 stride, UInt_64 format)
 		{
 			UInt_64 args = ehs::Libc::Malloc(48)
-			if (args == 0)
+			If (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = 0
@@ -254,7 +254,7 @@ Namespace ehs
 		Void SurfaceAttach(UInt_64 surface, UInt_64 buffer, UInt_64 x, UInt_64 y)
 		{
 			UInt_64 args = ehs::Libc::Malloc(24)
-			if (args == 0)
+			If (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = buffer
@@ -269,7 +269,7 @@ Namespace ehs
 		Void SurfaceDamage(UInt_64 surface, UInt_64 x, UInt_64 y, UInt_64 w, UInt_64 h)
 		{
 			UInt_64 args = ehs::Libc::Malloc(32)
-			if (args == 0)
+			If (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = x
@@ -333,12 +333,12 @@ Namespace ehs
 
 		UInt_64 SeatGetPointer(UInt_64 seat)
 		{
-			if (seat == 0)
+			If (seat == 0)
 				Return 0
-			if (g_iface_pointer == 0)
+			If (g_iface_pointer == 0)
 				Return 0
 			UInt_64 args = ehs::Libc::Malloc(8)
-			if (args == 0)
+			If (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = 0
@@ -350,12 +350,12 @@ Namespace ehs
 
 		UInt_64 SeatGetKeyboard(UInt_64 seat)
 		{
-			if (seat == 0)
+			If (seat == 0)
 				Return 0
-			if (g_iface_keyboard == 0)
+			If (g_iface_keyboard == 0)
 				Return 0
 			UInt_64 args = ehs::Libc::Malloc(8)
-			if (args == 0)
+			If (args == 0)
 				Return 0
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = 0
@@ -368,10 +368,10 @@ Namespace ehs
 		/* wl_pointer.set_cursor(serial, surface, hotspot_x, hotspot_y) */
 		Void PointerSetCursor(UInt_64 pointer, UInt_64 serial, UInt_64 surface, UInt_64 hotX, UInt_64 hotY)
 		{
-			if (pointer == 0)
+			If (pointer == 0)
 				Return
 			UInt_64 args = ehs::Libc::Malloc(32)
-			if (args == 0)
+			If (args == 0)
 				Return
 			UInt_64 *a = (UInt_64 *)args
 			a[0] = serial

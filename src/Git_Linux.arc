@@ -12,12 +12,12 @@ Namespace ehs
 		{
 			Char_8 usr[] = "/usr/bin/git"
 			Char_8 local[] = "/usr/local/bin/git"
-			if (access(usr, 0) == 0)
+			If (access(usr, 0) == 0)
 			{
 				CopyZ(g_git_bin, usr, 256)
 				Return 0
 			}
-			if (access(local, 0) == 0)
+			If (access(local, 0) == 0)
 			{
 				CopyZ(g_git_bin, local, 256)
 				Return 0
@@ -28,7 +28,7 @@ Namespace ehs
 
 		UInt_64 RunGitArgv(UInt_64 argv)
 		{
-			if (EnsureOut() != 0)
+			If (EnsureOut() != 0)
 				Return 1
 			g_out_n = 0
 			Char_8 *op = (Char_8 *)g_out
@@ -37,13 +37,13 @@ Namespace ehs
 			UInt_64 *a = (UInt_64 *)argv
 			a[0] = g_git_bin
 			UInt_64 pfds = ehs::Libc::Malloc(8)
-			if (pfds == 0)
+			If (pfds == 0)
 				Return 1
 			UInt_32 *fds = (UInt_32 *)pfds
 			fds[0] = 0
 			fds[1] = 0
 			UInt_64 pr = pipe(pfds)
-			if (pr != 0)
+			If (pr != 0)
 			{
 				ehs::Libc::Free(pfds)
 				Return 1
@@ -51,7 +51,7 @@ Namespace ehs
 			UInt_64 rfd = fds[0]
 			UInt_64 wfd = fds[1]
 			UInt_64 pid = fork()
-			if (pid == 0)
+			If (pid == 0)
 			{
 				close(rfd)
 				dup2(wfd, 1)
@@ -60,7 +60,7 @@ Namespace ehs
 				execv(g_git_bin, argv)
 				exit(127)
 			}
-			if (pid > 9223372036854775807)
+			If (pid > 9223372036854775807)
 			{
 				close(rfd)
 				close(wfd)
@@ -72,16 +72,16 @@ Namespace ehs
 			While (1)
 			{
 				UInt_64 n = read(rfd, chunk, 255)
-				if (n == 0)
+				If (n == 0)
 					Break
-				if (n > 9223372036854775807)
+				If (n > 9223372036854775807)
 					Break
 				AppendOut(chunk, n)
 			}
 			close(rfd)
 			ehs::Libc::Free(pfds)
 			UInt_64 stbuf = ehs::Libc::Malloc(8)
-			if (stbuf == 0)
+			If (stbuf == 0)
 				Return 1
 			UInt_64 *st = (UInt_64 *)stbuf
 			st[0] = 0

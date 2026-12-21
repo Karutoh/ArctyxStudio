@@ -19,7 +19,7 @@ Namespace ehs
 		UInt_64 Attach(UInt_64 pid)
 		{
 			UInt_32 ok = DebugActiveProcess(pid)
-			if (ok)
+			If (ok)
 				Return 0
 			Return 1
 		}
@@ -27,7 +27,7 @@ Namespace ehs
 		UInt_64 Detach(UInt_64 pid)
 		{
 			UInt_32 ok = DebugActiveProcessStop(pid)
-			if (ok)
+			If (ok)
 				Return 0
 			Return 1
 		}
@@ -36,7 +36,7 @@ Namespace ehs
 		UInt_64 WaitEvent(UInt_64 event, UInt_32 timeoutMs)
 		{
 			UInt_32 ok = WaitForDebugEvent(event, timeoutMs)
-			if (ok)
+			If (ok)
 				Return 0
 			Return 1
 		}
@@ -45,7 +45,7 @@ Namespace ehs
 		UInt_64 Cont(UInt_64 pid, UInt_64 tid, UInt_64 status)
 		{
 			UInt_32 ok = ContinueDebugEvent(pid, tid, status)
-			if (ok)
+			If (ok)
 				Return 0
 			Return 1
 		}
@@ -55,7 +55,7 @@ Namespace ehs
 			UInt_64 read[1]
 			read[0] = 0
 			UInt_32 ok = ReadProcessMemory(process, remoteAddr, localBuf, size, read)
-			if (ok)
+			If (ok)
 				Return read[0]
 			Return 0
 		}
@@ -65,7 +65,7 @@ Namespace ehs
 			UInt_64 written[1]
 			written[0] = 0
 			UInt_32 ok = WriteProcessMemory(process, remoteAddr, localBuf, size, written)
-			if (ok)
+			If (ok)
 			{
 				FlushInstructionCache(process, remoteAddr, size)
 				Return written[0]
@@ -81,7 +81,7 @@ Namespace ehs
 		UInt_64 Close(UInt_64 handle)
 		{
 			UInt_32 ok = CloseHandle(handle)
-			if (ok)
+			If (ok)
 				Return 0
 			Return 1
 		}
@@ -89,7 +89,7 @@ Namespace ehs
 		UInt_64 GetRegisters(UInt_64 thread, UInt_64 context)
 		{
 			UInt_32 ok = GetThreadContext(thread, context)
-			if (ok)
+			If (ok)
 				Return 0
 			Return 1
 		}
@@ -97,7 +97,7 @@ Namespace ehs
 		UInt_64 SetRegisters(UInt_64 thread, UInt_64 context)
 		{
 			UInt_32 ok = SetThreadContext(thread, context)
-			if (ok)
+			If (ok)
 				Return 0
 			Return 1
 		}

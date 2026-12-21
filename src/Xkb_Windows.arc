@@ -18,9 +18,9 @@ Namespace ehs
 			UInt_32 ct = GetKeyState(17)
 			g_shift = 0
 			g_ctrl = 0
-			if ((sh & 32768) != 0)
+			If ((sh & 32768) != 0)
 				g_shift = 1
-			if ((ct & 32768) != 0)
+			If ((ct & 32768) != 0)
 				g_ctrl = 1
 			Return
 		}
@@ -38,7 +38,7 @@ Namespace ehs
 		UInt_64 CtrlDown()
 		{
 			UInt_32 ct = GetKeyState(17)
-			if ((ct & 32768) != 0)
+			If ((ct & 32768) != 0)
 				Return 1
 			Return 0
 		}
@@ -46,7 +46,7 @@ Namespace ehs
 		UInt_64 ShiftDown()
 		{
 			UInt_32 sh = GetKeyState(16)
-			if ((sh & 32768) != 0)
+			If ((sh & 32768) != 0)
 				Return 1
 			Return 0
 		}

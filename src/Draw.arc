@@ -51,12 +51,12 @@ Namespace ehs
 		{
 			UInt_64 w = ehs::Window::Width()
 			UInt_64 h = ehs::Window::Height()
-			if (x >= w)
+			If (x >= w)
 				Return 0
-			if (y >= h)
+			If (y >= h)
 				Return 0
 			UInt_64 px = ehs::Window::Pixels()
-			if (px == 0)
+			If (px == 0)
 				Return 0
 			UInt_64 pix = y * w
 			pix = pix + x
@@ -64,7 +64,7 @@ Namespace ehs
 			UInt_64 *p = (UInt_64 *)px
 			UInt_64 cur = p[word]
 			UInt_64 odd = pix & 1
-			if (odd == 0)
+			If (odd == 0)
 			{
 				UInt_64 lo = cur & 4294967295
 				Return lo
@@ -77,23 +77,23 @@ Namespace ehs
 		{
 			UInt_64 w = ehs::Window::Width()
 			UInt_64 h = ehs::Window::Height()
-			if (x >= w)
+			If (x >= w)
 				Return
-			if (y >= h)
+			If (y >= h)
 				Return
-			if (g_clip_on != 0)
+			If (g_clip_on != 0)
 			{
-				if (x < g_clip_x0)
+				If (x < g_clip_x0)
 					Return
-				if (y < g_clip_y0)
+				If (y < g_clip_y0)
 					Return
-				if (x >= g_clip_x1)
+				If (x >= g_clip_x1)
 					Return
-				if (y >= g_clip_y1)
+				If (y >= g_clip_y1)
 					Return
 			}
 			UInt_64 px = ehs::Window::Pixels()
-			if (px == 0)
+			If (px == 0)
 				Return
 			UInt_64 pix = y * w
 			pix = pix + x
@@ -102,13 +102,13 @@ Namespace ehs
 			UInt_64 cur = p[word]
 			UInt_64 c = color & 4294967295
 			UInt_64 odd = pix & 1
-			if (odd == 0)
+			If (odd == 0)
 			{
 				UInt_64 hi = cur >> 32
 				hi = hi << 32
 				p[word] = hi | c
 			}
-			else
+			Else
 			{
 				UInt_64 lo = cur & 4294967295
 				UInt_64 hi2 = c << 32
@@ -121,9 +121,9 @@ Namespace ehs
 		UInt_64 Blend(UInt_64 dst, UInt_64 color, UInt_64 a)
 		{
 			a = a & 255
-			if (a >= 255)
+			If (a >= 255)
 				Return color
-			if (a == 0)
+			If (a == 0)
 				Return dst
 			UInt_64 dr = dst >> 16
 			dr = dr & 255
@@ -155,9 +155,9 @@ Namespace ehs
 		Void PutCover(UInt_64 x, UInt_64 y, UInt_64 color, UInt_64 a)
 		{
 			a = a & 255
-			if (a == 0)
+			If (a == 0)
 				Return
-			if (a >= 255)
+			If (a >= 255)
 			{
 				PutPixel(x, y, color)
 				Return
@@ -172,7 +172,7 @@ Namespace ehs
 			UInt_64 w = ehs::Window::Width()
 			UInt_64 h = ehs::Window::Height()
 			UInt_64 px = ehs::Window::Pixels()
-			if (px == 0)
+			If (px == 0)
 				Return
 			UInt_64 c = color & 4294967295
 			UInt_64 hi = c << 32
@@ -191,20 +191,20 @@ Namespace ehs
 		{
 			UInt_64 winW = ehs::Window::Width()
 			UInt_64 winH = ehs::Window::Height()
-			if (rw == 0 || rh == 0)
+			If (rw == 0 || rh == 0)
 				Return
-			if (x >= winW)
+			If (x >= winW)
 				Return
-			if (y >= winH)
+			If (y >= winH)
 				Return
 			UInt_64 x1 = x + rw
 			UInt_64 y1 = y + rh
-			if (x1 > winW)
+			If (x1 > winW)
 				x1 = winW
-			if (y1 > winH)
+			If (y1 > winH)
 				y1 = winH
 			UInt_64 px = ehs::Window::Pixels()
-			if (px == 0)
+			If (px == 0)
 				Return
 			UInt_64 c = color & 4294967295
 			UInt_64 packed = c | (c << 32)
@@ -213,9 +213,9 @@ Namespace ehs
 			{
 				UInt_64 row = yy * winW
 				UInt_64 xx = x
-				if ((xx & 1) != 0)
+				If ((xx & 1) != 0)
 				{
-					if (xx < x1)
+					If (xx < x1)
 					{
 						PutPixel(xx, yy, c)
 						++xx
@@ -227,7 +227,7 @@ Namespace ehs
 					p64[word] = packed
 					xx = xx + 2
 				}
-				if (xx < x1)
+				If (xx < x1)
 					PutPixel(xx, yy, c)
 			}
 			Return
@@ -247,7 +247,7 @@ Namespace ehs
 
 		Void PlotHit(UInt_64 x, UInt_64 y, UInt_64 color, UInt_64 hit)
 		{
-			if (hit == 0)
+			If (hit == 0)
 				Return
 			PutPixel(x, y, color)
 			Return
@@ -261,10 +261,10 @@ Namespace ehs
 		{
 			UInt_64 color = GetBrush()
 			UInt_64 ready = ehs::FontData::IsReady()
-			if (ready == 0)
+			If (ready == 0)
 				Return
 			UInt_64 gp = ehs::FontData::GlyphPtr(ch)
-			if (gp == 0)
+			If (gp == 0)
 				Return
 			Char_8 *glyph = (Char_8 *)gp
 			UInt_64 cw = ehs::FontData::CELL_W
@@ -276,7 +276,7 @@ Namespace ehs
 				{
 					UInt_64 a = glyph[rowOff + col]
 					a = a & 255
-					if (a != 0)
+					If (a != 0)
 						PutCover(x + col, y + row, color, a)
 				}
 			}
@@ -285,7 +285,7 @@ Namespace ehs
 
 		Void DrawText(UInt_64 x, UInt_64 y, Char_8 *s)
 		{
-			if (s == 0)
+			If (s == 0)
 				Return
 			UInt_64 cx = x
 			UInt_64 adv = GLYPH_ADVANCE
@@ -293,7 +293,7 @@ Namespace ehs
 			{
 				UInt_64 ch = s[i]
 				ch = ch & 255
-				if (ch == 0)
+				If (ch == 0)
 					Break
 				DrawGlyph(cx, y, ch)
 				cx = cx + adv
@@ -306,15 +306,15 @@ Namespace ehs
 		{
 			UInt_64 color = GetBrush()
 			UInt_64 ready = ehs::FontData::IsReady()
-			if (ready == 0)
+			If (ready == 0)
 				Return
 			UInt_64 gp = ehs::FontData::GlyphPtr(ch)
-			if (gp == 0)
+			If (gp == 0)
 				Return
 			Char_8 *glyph = (Char_8 *)gp
 			UInt_64 cw = ehs::FontData::CELL_W
 			UInt_64 chh = ehs::FontData::CELL_H
-			if (col0 >= cw)
+			If (col0 >= cw)
 				Return
 			For (UInt_64 row = 0; row < chh; ++row)
 			{
@@ -324,7 +324,7 @@ Namespace ehs
 				{
 					UInt_64 a = glyph[rowOff + col]
 					a = a & 255
-					if (a != 0)
+					If (a != 0)
 						PutCover(x + (col - col0), y + row, color, a)
 					++col
 				}
@@ -337,28 +337,28 @@ Namespace ehs
 		   can sit on the left edge. */
 		Void DrawTextHScroll(UInt_64 originX, UInt_64 y, Char_8 *s, UInt_64 hscroll)
 		{
-			if (s == 0)
+			If (s == 0)
 				Return
 			UInt_64 adv = GLYPH_ADVANCE
 			UInt_64 clipL = 0
-			if (g_clip_on != 0)
+			If (g_clip_on != 0)
 				clipL = g_clip_x0
 			For (UInt_64 i = 0; 1; ++i)
 			{
 				UInt_64 ch = s[i]
 				ch = ch & 255
-				if (ch == 0)
+				If (ch == 0)
 					Break
 				UInt_64 base = originX + i * adv
-				if (base >= hscroll)
+				If (base >= hscroll)
 				{
 					DrawGlyph(base - hscroll, y, ch)
 				}
-				else
+				Else
 				{
 					UInt_64 missing = hscroll - base
 					UInt_64 need = clipL + missing
-					if (need < adv)
+					If (need < adv)
 						DrawGlyphCols(clipL, y, ch, need)
 				}
 			}

@@ -19,17 +19,17 @@ Namespace ehs
 			Char_8 a[] = "C:\\Program Files\\Git\\cmd\\git.exe"
 			Char_8 b[] = "C:\\Program Files\\Git\\bin\\git.exe"
 			Char_8 c[] = "C:\\Program Files (x86)\\Git\\cmd\\git.exe"
-			if (access(a, 0) == 0)
+			If (access(a, 0) == 0)
 			{
 				CopyZ(g_git_bin, a, 256)
 				Return 0
 			}
-			if (access(b, 0) == 0)
+			If (access(b, 0) == 0)
 			{
 				CopyZ(g_git_bin, b, 256)
 				Return 0
 			}
-			if (access(c, 0) == 0)
+			If (access(c, 0) == 0)
 			{
 				CopyZ(g_git_bin, c, 256)
 				Return 0
@@ -43,13 +43,13 @@ Namespace ehs
 			UInt_64 n = 0
 			While (n + 1 < cap)
 			{
-				if (dst[n] == 0)
+				If (dst[n] == 0)
 					Break
 				++n
 			}
-			if (n != 0)
+			If (n != 0)
 			{
-				if (n + 1 < cap)
+				If (n + 1 < cap)
 				{
 					dst[n] = 32
 					++n
@@ -61,13 +61,13 @@ Namespace ehs
 			{
 				UInt_64 ch = src[i]
 				ch = ch & 255
-				if (ch == 32)
+				If (ch == 32)
 					needQuote = 1
 				++i
 			}
-			if (needQuote != 0)
+			If (needQuote != 0)
 			{
-				if (n + 1 < cap)
+				If (n + 1 < cap)
 				{
 					dst[n] = 34
 					++n
@@ -78,17 +78,17 @@ Namespace ehs
 			{
 				UInt_64 ch = src[i]
 				ch = ch & 255
-				if (ch == 0)
+				If (ch == 0)
 					Break
-				if (ch == 34)
+				If (ch == 34)
 					ch = 39
 				dst[n] = ch
 				++n
 				++i
 			}
-			if (needQuote != 0)
+			If (needQuote != 0)
 			{
-				if (n + 1 < cap)
+				If (n + 1 < cap)
 				{
 					dst[n] = 34
 					++n
@@ -100,19 +100,19 @@ Namespace ehs
 
 		UInt_64 RunGitArgv(UInt_64 argv)
 		{
-			if (EnsureOut() != 0)
+			If (EnsureOut() != 0)
 				Return 1
 			g_out_n = 0
 			Char_8 *op = (Char_8 *)g_out
 			op[0] = 0
 			UInt_64 pfds = ehs::Libc::Malloc(8)
-			if (pfds == 0)
+			If (pfds == 0)
 				Return 1
 			UInt_32 *fds = (UInt_32 *)pfds
 			fds[0] = 0
 			fds[1] = 0
 			UInt_64 pr = pipe(pfds)
-			if (pr != 0)
+			If (pr != 0)
 			{
 				ehs::Libc::Free(pfds)
 				Return 1
@@ -120,7 +120,7 @@ Namespace ehs
 			UInt_64 rfd = fds[0]
 			UInt_64 wfd = fds[1]
 			UInt_64 wh = FdHandle(wfd)
-			if (wh == 0)
+			If (wh == 0)
 			{
 				close(rfd)
 				close(wfd)
@@ -130,14 +130,14 @@ Namespace ehs
 			SetHandleInformation(wh, 1, 1)
 			UInt_64 si = ehs::Libc::Malloc(104)
 			UInt_64 pi = ehs::Libc::Malloc(24)
-			if (si == 0)
+			If (si == 0)
 			{
 				close(rfd)
 				close(wfd)
 				ehs::Libc::Free(pfds)
 				Return 1
 			}
-			if (pi == 0)
+			If (pi == 0)
 			{
 				ehs::Libc::Free(si)
 				close(rfd)
@@ -161,7 +161,7 @@ Namespace ehs
 			UInt_64 ai = 0
 			While (ai < 16)
 			{
-				if (a[ai] == 0)
+				If (a[ai] == 0)
 					Break
 				AppendCmd(g_cmd, 1024, (Char_8 *)a[ai])
 				++ai
@@ -170,7 +170,7 @@ Namespace ehs
 			UInt_32 ok = CreateProcessA(0, g_cmd, 0, 0, 1, 134217728, 0, 0, si, pi)
 			ehs::Libc::Free(si)
 			close(wfd)
-			if (ok == 0)
+			If (ok == 0)
 			{
 				ehs::Libc::Free(pi)
 				close(rfd)
@@ -186,16 +186,16 @@ Namespace ehs
 			While (1)
 			{
 				UInt_64 n = read(rfd, chunk, 255)
-				if (n == 0)
+				If (n == 0)
 					Break
-				if (n > 9223372036854775807)
+				If (n > 9223372036854775807)
 					Break
 				AppendOut(chunk, n)
 			}
 			WaitForSingleObject(proc, 4294967295)
 			UInt_64 codeBuf = ehs::Libc::Malloc(8)
 			UInt_64 code = 1
-			if (codeBuf != 0)
+			If (codeBuf != 0)
 			{
 				UInt_64 *c = (UInt_64 *)codeBuf
 				c[0] = 1

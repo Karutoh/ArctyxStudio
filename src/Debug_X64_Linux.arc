@@ -51,7 +51,7 @@ Namespace ehs
 		UInt_64 Attach(UInt_64 pid)
 		{
 			UInt_64 rc = Ptrace(16, pid, 0, 0)
-			if (rc)
+			If (rc)
 				Return rc
 			/* status unused — NULL is valid for wait4. */
 			WaitPid(pid, 0, 0)
@@ -80,14 +80,14 @@ Namespace ehs
 		UInt_64, Bool PeekDataOk(UInt_64 pid, UInt_64 addr)
 		{
 			UInt_64 wordBuf = malloc(8)
-			if (wordBuf == 0)
+			If (wordBuf == 0)
 				Return 0, False
 			UInt_64 *wp = (UInt_64 *)wordBuf
 			wp[0] = 0
 			UInt_64 rc = Ptrace(2, pid, addr, wordBuf)
 			UInt_64 got = wp[0]
 			free(wordBuf)
-			if (rc != 0)
+			If (rc != 0)
 				Return 0, False
 			Return got, True
 		}
@@ -95,7 +95,7 @@ Namespace ehs
 		UInt_64 PeekData(UInt_64 pid, UInt_64 addr)
 		{
 			UInt_64 word, Bool fine = PeekDataOk(pid, addr)
-			if (fine == False)
+			If (fine == False)
 				Return 0
 			Return word
 		}
@@ -104,7 +104,7 @@ Namespace ehs
 		{
 			/* Raw POKE: data is the value (full 64-bit word). */
 			UInt_64 rc = Ptrace(5, pid, addr, value)
-			if (rc != 0)
+			If (rc != 0)
 				Return 1
 			Return 0
 		}
@@ -113,9 +113,9 @@ Namespace ehs
 		{
 			UInt_64 localIov = malloc(16)
 			UInt_64 remoteIov = malloc(16)
-			if (localIov == 0)
+			If (localIov == 0)
 				Return 18446744073709551615
-			if (remoteIov == 0)
+			If (remoteIov == 0)
 			{
 				free(localIov)
 				Return 18446744073709551615
@@ -136,9 +136,9 @@ Namespace ehs
 		{
 			UInt_64 localIov = malloc(16)
 			UInt_64 remoteIov = malloc(16)
-			if (localIov == 0)
+			If (localIov == 0)
 				Return 18446744073709551615
-			if (remoteIov == 0)
+			If (remoteIov == 0)
 			{
 				free(localIov)
 				Return 18446744073709551615
