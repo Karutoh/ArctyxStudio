@@ -16,6 +16,14 @@ PROJ := $(abspath ArctyxStudio.arctyx)
 OUT := $(abspath ArctyxStudio)
 
 UNAME := $(shell uname -s)
+UNAME_M := $(shell uname -m)
+ifeq ($(UNAME_M),aarch64)
+ARCH := aarch64
+else ifeq ($(UNAME_M),arm64)
+ARCH := aarch64
+else
+ARCH := x64
+endif
 ifeq ($(OS),Windows_NT)
 WINDOWS_HOST := 1
 else
@@ -37,18 +45,18 @@ all: studio
 studio: $(SRC) $(PROJ)
 ifeq ($(UNAME),Darwin)
 studio:
-	cd $(TOOLS_DIR) && ./$(TOOLS_BIN) --target macos --heap $(HEAP) $(PROJ) $(OUT).new > /tmp/arctyx_studio_build.log 2>&1 || { cat /tmp/arctyx_studio_build.log; exit 1; }
+	cd $(TOOLS_DIR) && ./$(TOOLS_BIN) --target macos --arch $(ARCH) --heap $(HEAP) $(PROJ) $(OUT).new > /tmp/arctyx_studio_build.log 2>&1 || { cat /tmp/arctyx_studio_build.log; exit 1; }
 	chmod +x $(OUT).new
 	mv -f $(OUT).new $(OUT)
 else ifeq ($(UNAME),Linux)
 studio:
 	# Write to .new then replace — ETXTBSY if the IDE is still running on $(OUT).
-	cd $(TOOLS_DIR) && ./$(TOOLS_BIN) -g --target linux --heap $(HEAP) $(PROJ) $(OUT).new > /tmp/arctyx_studio_build.log 2>&1 || { cat /tmp/arctyx_studio_build.log; exit 1; }
+	cd $(TOOLS_DIR) && ./$(TOOLS_BIN) -g --target linux --arch $(ARCH) --heap $(HEAP) $(PROJ) $(OUT).new > /tmp/arctyx_studio_build.log 2>&1 || { cat /tmp/arctyx_studio_build.log; exit 1; }
 	chmod +x $(OUT).new
 	mv -f $(OUT).new $(OUT)
 else
 studio:
-	cd $(TOOLS_DIR) && ./$(TOOLS_BIN) --target windows --heap $(HEAP) $(PROJ) > /tmp/arctyx_studio_build.log 2>&1 || { cat /tmp/arctyx_studio_build.log; exit 1; }
+	cd $(TOOLS_DIR) && ./$(TOOLS_BIN) --target windows --arch $(ARCH) --heap $(HEAP) $(PROJ) > /tmp/arctyx_studio_build.log 2>&1 || { cat /tmp/arctyx_studio_build.log; exit 1; }
 endif
 
 studio-windows: $(SRC) $(PROJ)

@@ -97,10 +97,10 @@ jobs:
           if [[ -f Arctyx/ArctyxTools ]]; then
             chmod +x Arctyx/ArctyxTools
           fi
-          mkdir -p CLionProjects
-          rm -rf CLionProjects/Arctyx
-          cp -a Arctyx CLionProjects/Arctyx
-          ls -la Arctyx CLionProjects/Arctyx
+          mkdir -p ../CLionProjects
+          rm -rf ../CLionProjects/Arctyx
+          cp -a Arctyx ../CLionProjects/Arctyx
+          ls -la Arctyx ../CLionProjects/Arctyx
 
       - name: Install Linux toolchain
         if: runner.os == 'Linux'
