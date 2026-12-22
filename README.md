@@ -16,7 +16,7 @@ Almost the entire application is written in Arctyx. Platform windowing uses the 
 
 | Dependency | Notes |
 |------------|--------|
-| [Arctyx](https://github.com/Karutoh/Arctyx) toolchain | `ArctyxTools` from a local build or a release package. Release packages already bundle a matching toolchain. |
+| [Arctyx](https://github.com/Karutoh/Arctyx) toolchain | `ArctyxTools` from a local build or an [Arctyx release](https://github.com/Karutoh/Arctyx/releases) package. |
 | Linux | Wayland compositor, `libwayland-client`, XKB |
 | Windows | Win32 (`user32`, `gdi32`, `comdlg32`). Cross-build from Linux with `--target windows` |
 | macOS | Cocoa through AppKit, Foundation, Core Graphics, and the Objective-C runtime |
@@ -31,7 +31,7 @@ Almost the entire application is written in Arctyx. Platform windowing uses the 
 - `arctyx-studio-macos-arm64.tar.gz`
 - `arctyx-studio-macos-x64.tar.gz`
 
-Each archive includes the Studio binary, assets, examples, and a matching Arctyx toolchain under `toolchain/`. Launch with `./arctyx-studio` on Linux and macOS, or `arctyx-studio.cmd` on Windows. Linux still needs a Wayland compositor plus `libwayland-client`, `libwayland-cursor`, and `libxkbcommon`.
+Each archive includes the Studio binary, assets, and examples. Launch with `./arctyx-studio` on Linux and macOS, or `arctyx-studio.cmd` on Windows. Install Arctyx separately, then point Studio at that toolchain on first launch. Linux still needs a Wayland compositor plus `libwayland-client`, `libwayland-cursor`, and `libxkbcommon`.
 
 A tag named `v*` publishes the packages. Pushes and pull requests to `main` build and test the same packages. Each CI job downloads the matching archive from the latest [Arctyx release](https://github.com/Karutoh/Arctyx/releases) and compiles Studio with that toolchain.
 
@@ -74,7 +74,7 @@ Release packages compile with `--release` and the architecture, target, heap, ou
 
 ## Usage
 
-1. Launch Studio on the host OS. On first launch, enter the Arctyx folder or `ArctyxTools` path, or leave the prompt empty to browse. Studio settings, including that toolchain path and the last project, are saved in `arctyxstudio` in the Studio root directory. Release packages that already set `ARCTYX_TOOLS` skip the prompt. Use **File → Set Arctyx Path…** to change it later.
+1. Launch Studio on the host OS. On first launch, enter the Arctyx folder or `ArctyxTools` path, or leave the prompt empty to browse. Studio settings, including that toolchain path and the last project, are saved in `arctyxstudio` in the Studio root directory. Use **File → Set Arctyx Path…** to change it later.
 2. **File → Open Project…** to load an `.arctyx` project, or open individual sources.
 3. Edit in the main pane; use **Edit → Find** (Ctrl+F) for search.
 4. **Build** / **Run** from the menu or toolbar; use the bottom console for output.

@@ -440,8 +440,15 @@ Namespace ehs
 				sp[11] = wh
 				sp[12] = wh
 			}
-			Char_8 cmd[512]
-			CopyZ(cmd, g_exe, 512)
+			Char_8 cmd[520]
+			cmd[0] = 34
+			CopyZ(cmd + 1, g_exe, 512)
+			UInt_64 cmdn = ehs::Libc::StrLen(cmd)
+			If (cmdn + 1 < 520)
+			{
+				cmd[cmdn] = 34
+				cmd[cmdn + 1] = 0
+			}
 			/* DEBUG_ONLY_THIS_PROCESS */
 			UInt_32 ok = CreateProcessA(g_exe, cmd, 0, 0, 1, 2, 0, 0, si, pi)
 			ehs::Libc::Free(si)

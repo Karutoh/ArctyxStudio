@@ -188,7 +188,7 @@ jobs:
         working-directory: .
         run: |
           set -euo pipefail
-          bash ArctyxStudio/scripts/package-release.sh ArctyxStudio Arctyx dist/arctyx-studio Arctyx
+          bash ArctyxStudio/scripts/package-release.sh ArctyxStudio dist/arctyx-studio
           mkdir -p out
           tar -C dist -czf "out/${{ matrix.archive }}" arctyx-studio
 
@@ -198,7 +198,7 @@ jobs:
         working-directory: .
         run: |
           set -euo pipefail
-          bash ArctyxStudio/scripts/package-release.sh ArctyxStudio Arctyx dist/arctyx-studio Arctyx
+          bash ArctyxStudio/scripts/package-release.sh ArctyxStudio dist/arctyx-studio
           mkdir -p out
           stage=$(cygpath -w "$PWD/dist/arctyx-studio")
           archive=$(cygpath -w "$PWD/out/${{ matrix.archive }}")

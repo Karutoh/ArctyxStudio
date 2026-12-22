@@ -907,32 +907,114 @@ Namespace ehs
 		}
 
 
-		Void AppendZCmd(Char_8 *dst, UInt_64 cap, Char_8 *src)
+		UInt_64 CmdLen(Char_8 *dst)
 		{
 			UInt_64 n = 0
-			While (n + 1 < cap)
-			{
-				If (dst[n] == 0)
-					Break
+			While (dst[n] != 0)
 				++n
+			Return n
+		}
+
+		Void AppendQuoted(Char_8 *dst, UInt_64 cap, Char_8 *src)
+		{
+			UInt_64 n = CmdLen(dst)
+			If (n != 0)
+			{
+				If (n + 1 < cap)
+				{
+					dst[n] = 32
+					++n
+				}
 			}
 			If (n + 1 < cap)
 			{
-				dst[n] = 32
+				dst[n] = 34
 				++n
 			}
 			UInt_64 i = 0
-			While (n + 1 < cap)
+			UInt_64 slashes = 0
+			While (src[i] != 0)
 			{
 				UInt_64 ch = src[i]
 				ch = ch & 255
-				dst[n] = ch
-				If (ch == 0)
-					Return
-				++n
+				If (ch == 92)
+					++slashes
+				Else
+				{
+					If (ch == 34)
+					{
+						UInt_64 k = 0
+						While (k < slashes)
+						{
+							If (n + 1 < cap)
+							{
+								dst[n] = 92
+								++n
+							}
+							If (n + 1 < cap)
+							{
+								dst[n] = 92
+								++n
+							}
+							++k
+						}
+						If (n + 1 < cap)
+						{
+							dst[n] = 92
+							++n
+						}
+						If (n + 1 < cap)
+						{
+							dst[n] = 34
+							++n
+						}
+					}
+					Else
+					{
+						UInt_64 k = 0
+						While (k < slashes)
+						{
+							If (n + 1 < cap)
+							{
+								dst[n] = 92
+								++n
+							}
+							++k
+						}
+						If (n + 1 < cap)
+						{
+							dst[n] = ch
+							++n
+						}
+					}
+					slashes = 0
+				}
 				++i
 			}
-			dst[cap - 1] = 0
+			UInt_64 t = 0
+			While (t < slashes)
+			{
+				If (n + 1 < cap)
+				{
+					dst[n] = 92
+					++n
+				}
+				If (n + 1 < cap)
+				{
+					dst[n] = 92
+					++n
+				}
+				++t
+			}
+			If (n + 1 < cap)
+			{
+				dst[n] = 34
+				++n
+			}
+			If (n < cap)
+				dst[n] = 0
+			Else
+				dst[cap - 1] = 0
 			Return
 		}
 
@@ -945,11 +1027,7 @@ Namespace ehs
 			{
 				If (a[i] == 0)
 					Return
-				Char_8 *arg = (Char_8 *)a[i]
-				If (i == 0)
-					CopyZ(dst, arg, cap)
-				Else
-					AppendZCmd(dst, cap, arg)
+				AppendQuoted(dst, cap, (Char_8 *)a[i])
 				++i
 			}
 			Return
@@ -979,8 +1057,8 @@ Namespace ehs
 			sp[10] = wh
 			sp[11] = wh
 			sp[12] = wh
-			Char_8 cmd[1024]
-			BuildCmd(cmd, 1024, argv)
+			Char_8 cmd[4096]
+			BuildCmd(cmd, 4096, argv)
 			UInt_32 ok = CreateProcessA(app, cmd, 0, 0, 1, 134217728, 0, 0, si, pi)
 			ehs::Libc::Free(si)
 			If (ok == 0)
