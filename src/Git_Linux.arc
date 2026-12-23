@@ -14,15 +14,15 @@ Namespace ehs
 			Char_8 local[] = "/usr/local/bin/git"
 			If (access(usr, 0) == 0)
 			{
-				CopyZ(g_git_bin, usr, 256)
+				g_git_bin = usr
 				Return 0
 			}
 			If (access(local, 0) == 0)
 			{
-				CopyZ(g_git_bin, local, 256)
+				g_git_bin = local
 				Return 0
 			}
-			CopyZ(g_git_bin, usr, 256)
+			g_git_bin = usr
 			Return 0
 		}
 
@@ -35,7 +35,8 @@ Namespace ehs
 			op[0] = 0
 			FindGitBin()
 			UInt_64 *a = (UInt_64 *)argv
-			a[0] = g_git_bin
+			Char_8 *binp = g_git_bin
+			a[0] = binp
 			UInt_64 pfds = ehs::Libc::Malloc(8)
 			If (pfds == 0)
 				Return 1
@@ -57,7 +58,8 @@ Namespace ehs
 				dup2(wfd, 1)
 				dup2(wfd, 2)
 				close(wfd)
-				execv(g_git_bin, argv)
+				Char_8 *binp2 = g_git_bin
+				execv(binp2, argv)
 				exit(127)
 			}
 			If (pid > 9223372036854775807)

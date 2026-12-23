@@ -2466,34 +2466,37 @@ Namespace ehs
 					UInt_64 canExp = 0
 					UInt_64 childAddr = 0
 					UInt_64 ov = OverrideTypeFor(key)
-					If (ov != WATCH_TY_DEFAULT)
+					Char_8 spec[32]
+					CopyNameCap(spec, HeapSizeSpec(key), 32)
+					UInt_64 asArr = 0
+					If (TypeNameIsArray(mtype) != 0)
+						asArr = 1
+					If (TypeNameHasStar(mtype) != 0)
 					{
-						If (TypeNameIsArray(mtype) != 0)
-							CopyZType(showTy, WatchArrayTypeAt(ov))
-						Else
-							CopyZType(showTy, WatchTypeAt(ov))
-						If (TypeNameIsArray(mtype) != 0)
-						{
-							UInt_64 viewTy = ArrayViewTy(ov, mtype)
-							FmtWatchArray(val, objAddr + off, msz, viewTy)
-						}
-						Else
-						{
-							UInt_64 rsz = msz
-							If (rsz == 0)
-								rsz = 8
-							If (rsz > 8)
-								rsz = 8
-							UInt_64 psz = BytesForTypeId(ov, rsz)
-							If (psz > rsz)
-								psz = rsz
-							If (psz == 0)
-								psz = rsz
-							CopyZType(g_type_scratch, mtype)
-							UInt_64 word = PeekBytes(objAddr + off, psz)
-							word = CastScalarWord(word, ov, rsz)
-							FmtWatchValue(val, word, ov, rsz)
-						}
+						If (spec[0] != 0)
+							asArr = 1
+					}
+					If (asArr != 0)
+					{
+						FmtMemberArray(val, showTy, objAddr, typeName, off, msz, mtype, spec, ov)
+					}
+					Elif (ov != WATCH_TY_DEFAULT)
+					{
+						CopyZType(showTy, WatchTypeAt(ov))
+						UInt_64 rsz = msz
+						If (rsz == 0)
+							rsz = 8
+						If (rsz > 8)
+							rsz = 8
+						UInt_64 psz = BytesForTypeId(ov, rsz)
+						If (psz > rsz)
+							psz = rsz
+						If (psz == 0)
+							psz = rsz
+						CopyZType(g_type_scratch, mtype)
+						UInt_64 word = PeekBytes(objAddr + off, psz)
+						word = CastScalarWord(word, ov, rsz)
+						FmtWatchValue(val, word, ov, rsz)
 					}
 					Elif (ehs::Dwarf::TypeIsStruct(mtype) != 0)
 					{
@@ -3212,6 +3215,315 @@ Namespace ehs
 			UInt_64 v = PeekBytes(rbp + g_find_off, sz)
 			g_heap_count_ok = 1
 			Return v
+		}
+
+		UInt_64 ReadMemberInt(UInt_64 objAddr, Char_8 *typeName, Char_8 *name)
+		{
+			g_heap_count_ok = 0
+			If (objAddr == 0)
+				Return 0
+			If (typeName == 0)
+				Return 0
+			If (name == 0)
+				Return 0
+			If (name[0] == 0)
+				Return 0
+			UInt_64 n = ehs::Dwarf::TypeMemberCount(typeName)
+			UInt_64 mi = 0
+			While (mi < n)
+			{
+				Char_8 mname[64]
+				Char_8 mtype[32]
+				mname[0] = 0
+				mtype[0] = 0
+				If (ehs::Dwarf::TypeMemberAt(typeName, mi, mname, 64, mtype, 32) == 0)
+				{
+					If (NameEqCap(mname, name) != 0)
+					{
+						If (TypeNameHasStar(mtype) != 0)
+							Return 0
+						If (TypeNameIsArray(mtype) != 0)
+							Return 0
+						If (ehs::Dwarf::TypeIsStruct(mtype) != 0)
+							Return 0
+						UInt_64 off = ehs::Dwarf::TypeMemberOff(typeName, mi)
+						UInt_64 msz = ehs::Dwarf::TypeMemberSize(typeName, mi)
+						If (msz == 0)
+							msz = 8
+						If (msz > 8)
+							msz = 8
+						g_heap_count_ok = 1
+						Return PeekBytes(objAddr + off, msz)
+					}
+				}
+				++mi
+			}
+			Return 0
+		}
+
+		UInt_64 WatchSpecAtEnd(Char_8 *spec, UInt_64 i)
+		{
+			If (spec == 0)
+				Return 0
+			While (i < 32)
+			{
+				If (spec[i] == 0)
+					Return 1
+				If (WatchIsSpace(spec[i]) == 0)
+					Return 0
+				++i
+			}
+			Return 1
+		}
+
+		UInt_64 FoundLocalObjAddr()
+		{
+			UInt_64 rbp = LiveFrameRbp(g_find_fr)
+			If (rbp == 0)
+				Return 0
+			UInt_64 addr = rbp + g_find_off
+			If (TypeNameHasStar(g_find_type) != 0)
+				addr = PeekBytes(addr, 8)
+			Return addr
+		}
+
+		UInt_64 ResolveMemberHeapCount(UInt_64 objAddr, Char_8 *typeName, Char_8 *spec)
+		{
+			g_heap_count_ok = 0
+			g_heap_count = 0
+			g_heap_use_var = 0
+			g_heap_deref = 0
+			g_heap_svar[0] = 0
+			If (spec == 0)
+				Return 0
+			UInt_64 i = 0
+			While (i < 32)
+			{
+				If (WatchIsSpace(spec[i]) == 0)
+					Break
+				++i
+			}
+			If (i >= 32)
+				Return 0
+			UInt_64 ch = spec[i] & 255
+			If (ch == 0)
+				Return 0
+			If (ch == 42)
+			{
+				g_heap_deref = 1
+				++i
+				While (i < 32)
+				{
+					If (WatchIsSpace(spec[i]) == 0)
+						Break
+					++i
+				}
+				If (i >= 32)
+					Return 0
+				ch = spec[i] & 255
+			}
+			If (WatchIsDigit(ch) != 0)
+			{
+				If (g_heap_deref != 0)
+					Return 0
+				UInt_64 n = 0
+				While (i < 32)
+				{
+					If (WatchIsDigit(spec[i]) == 0)
+						Break
+					UInt_64 d = (spec[i] & 255) - 48
+					If (n > 1844674407370955161)
+						Return 0
+					n = n * 10
+					If (n > 18446744073709551615 - d)
+						Return 0
+					n = n + d
+					++i
+				}
+				If (WatchSpecAtEnd(spec, i) == 0)
+					Return 0
+				g_heap_count = n
+				g_heap_count_ok = 1
+				Return n
+			}
+			If (WatchIsIdentStart(ch) == 0)
+				Return 0
+			UInt_64 s = 0
+			While (i < 32)
+			{
+				If (WatchIsIdentChar(spec[i]) == 0)
+					Break
+				If (s + 1 >= LOCAL_NAME_CAP)
+					Return 0
+				g_heap_svar[s] = spec[i]
+				++s
+				++i
+			}
+			g_heap_svar[s] = 0
+			g_heap_use_var = 1
+			While (i < 32)
+			{
+				If (WatchIsSpace(spec[i]) == 0)
+					Break
+				++i
+			}
+			/* object.member — read the integer member, not the object header. */
+			If (i < 32)
+			{
+				If ((spec[i] & 255) == 46)
+				{
+					If (g_heap_deref != 0)
+						Return 0
+					++i
+					While (i < 32)
+					{
+						If (WatchIsSpace(spec[i]) == 0)
+							Break
+						++i
+					}
+					If (i >= 32)
+						Return 0
+					If (WatchIsIdentStart(spec[i]) == 0)
+						Return 0
+					Char_8 memName[64]
+					UInt_64 ms = 0
+					While (i < 32)
+					{
+						If (WatchIsIdentChar(spec[i]) == 0)
+							Break
+						If (ms + 1 >= 64)
+							Return 0
+						memName[ms] = spec[i]
+						++ms
+						++i
+					}
+					memName[ms] = 0
+					If (WatchSpecAtEnd(spec, i) == 0)
+						Return 0
+					If (FindDwarfLocal(g_heap_svar) == 0)
+						Return 0
+					If (ehs::Dwarf::TypeIsStruct(g_find_type) == 0)
+						Return 0
+					UInt_64 oaddr = FoundLocalObjAddr()
+					If (oaddr == 0)
+						Return 0
+					Return ReadMemberInt(oaddr, g_find_type, memName)
+				}
+			}
+			If (WatchSpecAtEnd(spec, i) == 0)
+				Return 0
+			If (FindDwarfLocal(g_heap_svar) != 0)
+			{
+				If (g_heap_deref != 0)
+				{
+					If (TypeNameHasStar(g_find_type) == 0)
+						Return 0
+					UInt_64 rbp = LiveFrameRbp(g_find_fr)
+					If (rbp == 0)
+						Return 0
+					UInt_64 ptr = PeekBytes(rbp + g_find_off, 8)
+					If (ptr == 0)
+						Return 0
+					Char_8 prefix[32]
+					UInt_64 pi = 0
+					While (pi + 1 < 32)
+					{
+						UInt_64 pch = g_find_type[pi] & 255
+						If (pch == 0)
+							Break
+						If (pch == 42)
+							Break
+						prefix[pi] = pch
+						++pi
+					}
+					prefix[pi] = 0
+					UInt_64 pty = TypeIdFromName(prefix)
+					UInt_64 psz = BytesForTypeId(pty, 1)
+					If (psz == 0)
+						psz = 1
+					If (psz > 8)
+						psz = 8
+					UInt_64 dv = PeekBytes(ptr, psz)
+					g_heap_count_ok = 1
+					Return dv
+				}
+				If (TypeNameIsArray(g_find_type) != 0)
+					Return 0
+				/* Class/struct values start with a type-id word, not a count. */
+				If (ehs::Dwarf::TypeIsStruct(g_find_type) != 0)
+					Return 0
+				If (TypeNameHasStar(g_find_type) != 0)
+					Return 0
+				UInt_64 rbp2 = LiveFrameRbp(g_find_fr)
+				If (rbp2 == 0)
+					Return 0
+				UInt_64 sz = g_find_sz
+				If (sz == 0)
+					sz = 8
+				If (sz > 8)
+					sz = 8
+				UInt_64 v = PeekBytes(rbp2 + g_find_off, sz)
+				g_heap_count_ok = 1
+				Return v
+			}
+			If (g_heap_deref != 0)
+				Return 0
+			Return ReadMemberInt(objAddr, typeName, g_heap_svar)
+		}
+
+		Void FmtMemberArray(Char_8 *dst, Char_8 *showTy, UInt_64 objAddr, Char_8 *typeName, UInt_64 off, UInt_64 msz, Char_8 *mtype, Char_8 *spec, UInt_64 ov)
+		{
+			If (dst == 0)
+				Return
+			UInt_64 addr = objAddr + off
+			UInt_64 sz = msz
+			Char_8 arrTy[32]
+			CopyZType(arrTy, mtype)
+			If (TypeNameHasStar(mtype) != 0)
+			{
+				CopyHeapArrType(arrTy, mtype)
+				UInt_64 count = ResolveMemberHeapCount(objAddr, typeName, spec)
+				If (g_heap_count_ok == 0)
+				{
+					dst[0] = 45
+					dst[1] = 0
+					CopyZType(showTy, arrTy)
+					Return
+				}
+				If (count > HEAP_ARR_CAP)
+					count = HEAP_ARR_CAP
+				UInt_64 elem = ArrayElemBytes(ArrayElemTyFromName(arrTy))
+				If (elem == 0)
+					elem = 1
+				sz = count * elem
+				addr = PeekBytes(objAddr + off, 8)
+				If (addr == 0)
+				{
+					CopyNameCap(dst, g_heap_null, 128)
+					If (ov != WATCH_TY_DEFAULT)
+						CopyZType(showTy, WatchArrayTypeAt(ov))
+					Else
+						CopyZType(showTy, arrTy)
+					Return
+				}
+			}
+			If (ov != WATCH_TY_DEFAULT)
+			{
+				UInt_64 ve = ArrayElemBytes(ov)
+				If (sz == 0)
+					ov = WATCH_TY_DEFAULT
+				Elif (ve == 0)
+					ov = WATCH_TY_DEFAULT
+				Elif (sz % ve != 0)
+					ov = WATCH_TY_DEFAULT
+			}
+			If (ov == WATCH_TY_DEFAULT)
+				CopyZType(showTy, arrTy)
+			Else
+				CopyZType(showTy, WatchArrayTypeAt(ov))
+			UInt_64 viewTy = ArrayViewTy(ov, arrTy)
+			FmtWatchArray(dst, addr, sz, viewTy)
+			Return
 		}
 
 		Void AppendHeapArrayWatch(Char_8 *name, UInt_64 offBits, UInt_64 param, UInt_64 kind, UInt_64 rbp)
@@ -3994,7 +4306,65 @@ Namespace ehs
 			Return 0
 		}
 
-		/* Set display type for a flattened watch row (local or expanded member). */
+		UInt_64 WatchViewCanHeapSize(UInt_64 viewRow)
+		{
+			If (viewRow >= g_view_n)
+				Return 0
+			If (g_view_depth[viewRow] == 0)
+				Return LocalCanHeapSize(g_view_loc[viewRow])
+			If (TypeNameHasStar(ViewTypeSlot(viewRow)) != 0)
+				Return 1
+			Char_8 *spec = HeapSizeSpec(ViewKeySlot(viewRow))
+			If (spec[0] != 0)
+				Return 1
+			Return 0
+		}
+
+		Char_8 *WatchViewSizeText(UInt_64 viewRow)
+		{
+			g_sz_text[0] = 0
+			If (viewRow >= g_view_n)
+				Return g_sz_text
+			If (g_view_depth[viewRow] == 0)
+				Return WatchSizeText(g_view_loc[viewRow])
+			CopyNameCap(g_sz_text, HeapSizeSpec(ViewKeySlot(viewRow)), 32)
+			Return g_sz_text
+		}
+
+		UInt_64 WatchViewApplySize(UInt_64 viewRow, Char_8 *sizeText)
+		{
+			If (viewRow >= g_view_n)
+				Return 1
+			If (g_view_depth[viewRow] == 0)
+				Return WatchApplySize(g_view_loc[viewRow], sizeText)
+			If (WatchViewCanHeapSize(viewRow) == 0)
+				Return 1
+			Char_8 spec[32]
+			spec[0] = 0
+			UInt_64 p = 0
+			If (sizeText != 0)
+			{
+				While (sizeText[p] != 0)
+				{
+					UInt_64 ch = sizeText[p] & 255
+					If (ch == 91)
+						Break
+					If (ch == 93)
+						Break
+					If (p + 1 >= 32)
+						Break
+					spec[p] = sizeText[p]
+					++p
+				}
+			}
+			spec[p] = 0
+			SetHeapSizeSpec(ViewKeySlot(viewRow), spec)
+			RefreshLocals()
+			Char_8 ok[] = "size updated"
+			SetMsg(ok)
+			Return 0
+		}
+
 		UInt_64 WatchViewSetType(UInt_64 viewRow, UInt_64 ty)
 		{
 			If (viewRow >= g_view_n)

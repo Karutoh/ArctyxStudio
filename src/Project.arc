@@ -14,24 +14,23 @@ Namespace ehs
 		Const UInt_64 LINE_CAP = 256
 		Const UInt_64 CONSOLE_H_DEFAULT = 140
 
-		Char_8 g_proj_path[256]
-		Char_8 g_root[256]
-		Char_8 g_name[64]
-		Char_8 g_entry[256]
-		Char_8 g_output[256]
-		Char_8 g_folder[256]
-		/* FILE_MAX * PATH_CAP = 32768 */
-		Char_8 g_files[32768]
+		Str_8 g_proj_path
+		Str_8 g_root
+		Str_8 g_name
+		Str_8 g_entry
+		Str_8 g_output
+		Str_8 g_folder
+		Vector<Str_8> g_files
 		UInt_64 g_file_n = 0
-		Char_8 g_libs[4096]
+		Vector<Str_8> g_libs
 		UInt_64 g_lib_n = 0
 		/* Editor session: open tabs + active path (relative when under root). */
-		Char_8 g_opens[2048]
+		Vector<Str_8> g_opens
 		UInt_64 g_open_n = 0
-		Char_8 g_active[256]
+		Str_8 g_active
 		/* Breakpoints: path + line (OPEN_MAX-style slots). */
-		Char_8 g_bps[16384]
-		UInt_64 g_bp_lines[64]
+		Vector<Str_8> g_bps
+		Vector<UInt_64> g_bp_lines
 		UInt_64 g_bp_n = 0
 		UInt_64 g_console_h = 140
 		UInt_64 g_explorer_w = 220
@@ -58,10 +57,10 @@ Namespace ehs
 		Char_8 g_out_abs[256]
 		Char_8 g_tmp[256]
 		Char_8 g_num[32]
-		Char_8 g_arch[64]
-		Char_8 g_tgt[64]
-		Char_8 g_mode[32]
-		Char_8 g_kind[32]
+		Str_8 g_arch("x64")
+		Str_8 g_tgt("linux")
+		Str_8 g_mode("debug")
+		Str_8 g_kind("executable")
 		UInt_64 g_gui = 0
 
 		Char_8 g_kw_name[] = "name"
@@ -321,16 +320,74 @@ Namespace ehs
 			Return
 		}
 
+		Char_8 *AsCStr(Str_8 s)
+		{
+			Char_8 *p = s
+			Return p
+		}
+
 		Char_8 *FileSlot(UInt_64 i)
 		{
-			Char_8 *base = g_files
-			Return base + i * PATH_CAP
+			If (i >= g_files.Size())
+			{
+				g_tmp[0] = 0
+				Return g_tmp
+			}
+			Str_8 *slots = g_files
+			Char_8 *p = slots[i]
+			Return p
 		}
 
 		Char_8 *LibSlot(UInt_64 i)
 		{
-			Char_8 *base = g_libs
-			Return base + i * PATH_CAP
+			If (i >= g_libs.Size())
+			{
+				g_tmp[0] = 0
+				Return g_tmp
+			}
+			Str_8 *slots = g_libs
+			Char_8 *p = slots[i]
+			Return p
+		}
+
+		Void PushFile(Char_8 *rel)
+		{
+			Str_8 item
+			item = rel
+			g_files.Push(item)
+			g_file_n = g_files.Size()
+			Return
+		}
+
+		Void PushLib(Char_8 *rel)
+		{
+			Str_8 item
+			item = rel
+			g_libs.Push(item)
+			g_lib_n = g_libs.Size()
+			Return
+		}
+
+		Void SetFile(UInt_64 i, Char_8 *rel)
+		{
+			If (i >= g_files.Size())
+				Return
+			Str_8 item
+			item = rel
+			Str_8 *slots = g_files
+			slots[i] = item
+			Return
+		}
+
+		Void SetLib(UInt_64 i, Char_8 *rel)
+		{
+			If (i >= g_libs.Size())
+				Return
+			Str_8 item
+			item = rel
+			Str_8 *slots = g_libs
+			slots[i] = item
+			Return
 		}
 
 		UInt_64 PathEqI(Char_8 *a, Char_8 *b)
@@ -429,7 +486,7 @@ Namespace ehs
 		Void Relativize(Char_8 *abs, Char_8 *out, UInt_64 cap)
 		{
 			CopyZ(out, abs, cap)
-			If (g_root[0] == 0)
+			If (g_root.Len() == 0)
 				Return
 			UInt_64 rn = StrLen(g_root)
 			UInt_64 i = 0
@@ -473,14 +530,45 @@ Namespace ehs
 
 		Char_8 *OpenSlot(UInt_64 i)
 		{
-			Char_8 *base = g_opens
-			Return base + i * PATH_CAP
+			If (i >= g_opens.Size())
+			{
+				g_tmp[0] = 0
+				Return g_tmp
+			}
+			Str_8 *slots = g_opens
+			Char_8 *p = slots[i]
+			Return p
 		}
 
 		Char_8 *BpSlot(UInt_64 i)
 		{
-			Char_8 *base = g_bps
-			Return base + i * PATH_CAP
+			If (i >= g_bps.Size())
+			{
+				g_tmp[0] = 0
+				Return g_tmp
+			}
+			Str_8 *slots = g_bps
+			Char_8 *p = slots[i]
+			Return p
+		}
+
+		Void PushOpen(Char_8 *rel)
+		{
+			Str_8 item
+			item = rel
+			g_opens.Push(item)
+			g_open_n = g_opens.Size()
+			Return
+		}
+
+		Void PushBp(Char_8 *rel, UInt_64 line)
+		{
+			Str_8 item
+			item = rel
+			g_bps.Push(item)
+			g_bp_lines.Push(line)
+			g_bp_n = g_bps.Size()
+			Return
 		}
 
 		UInt_64 ParseUInt(Char_8 *s)
@@ -552,7 +640,7 @@ Namespace ehs
 				out[0] = 0
 				Return
 			}
-			UInt_64 rn = StrLen(g_root)
+			UInt_64 rn = g_root.Len()
 			If (rn == 0)
 			{
 				CopyZ(out, abs, cap)
@@ -591,9 +679,12 @@ Namespace ehs
 
 		Void ClearSession()
 		{
+			g_opens.Clear()
+			g_bps.Clear()
+			g_bp_lines.Clear()
 			g_open_n = 0
 			g_bp_n = 0
-			g_active[0] = 0
+			g_active = ""
 			g_console_h = CONSOLE_H_DEFAULT
 			g_explorer_w = 220
 			g_saw_console = 0
@@ -917,8 +1008,7 @@ Namespace ehs
 				Return
 			If (g_open_n >= OPEN_MAX)
 				Return
-			CopyZ(OpenSlot(g_open_n), rel, PATH_CAP)
-			g_open_n = g_open_n + 1
+			PushOpen(rel)
 			Return
 		}
 
@@ -926,10 +1016,10 @@ Namespace ehs
 		{
 			If (rel == 0)
 			{
-				g_active[0] = 0
+				g_active = ""
 				Return
 			}
-			CopyZ(g_active, rel, PATH_CAP)
+			g_active = rel
 			Return
 		}
 
@@ -943,9 +1033,7 @@ Namespace ehs
 				Return
 			If (g_bp_n >= BP_MAX)
 				Return
-			CopyZ(BpSlot(g_bp_n), rel, PATH_CAP)
-			g_bp_lines[g_bp_n] = line
-			g_bp_n = g_bp_n + 1
+			PushBp(rel, line)
 			Return
 		}
 
@@ -972,18 +1060,20 @@ Namespace ehs
 				g_abs[0] = 0
 				Return g_abs
 			}
-			Join(g_abs, PATH_CAP, g_root, rel)
+			Char_8 *rootp = g_root
+			Join(g_abs, PATH_CAP, rootp, rel)
 			Return g_abs
 		}
 
 		Char_8 *ActiveRel()
 		{
-			Return g_active
+			Char_8 *p = g_active
+			Return p
 		}
 
 		Char_8 *ActiveAbs()
 		{
-			If (g_active[0] == 0)
+			If (g_active.Len() == 0)
 			{
 				g_abs[0] = 0
 				Return g_abs
@@ -1023,35 +1113,25 @@ Namespace ehs
 		{
 			If (i >= g_bp_n)
 				Return 0
-			Return g_bp_lines[i]
+			UInt_64 *lines = g_bp_lines
+			Return lines[i]
 		}
 
 		Void Clear()
 		{
-			g_proj_path[0] = 0
-			g_root[0] = 0
-			g_name[0] = 0
-			g_entry[0] = 0
-			g_output[0] = 0
-			g_folder[0] = 0
-			g_arch[0] = 120
-			g_arch[1] = 54
-			g_arch[2] = 52
-			g_arch[3] = 0
-			g_tgt[0] = 108
-			g_tgt[1] = 105
-			g_tgt[2] = 110
-			g_tgt[3] = 117
-			g_tgt[4] = 120
-			g_tgt[5] = 0
-			g_mode[0] = 100
-			g_mode[1] = 101
-			g_mode[2] = 98
-			g_mode[3] = 117
-			g_mode[4] = 103
-			g_mode[5] = 0
-			CopyZ(g_kind, g_kind_exe, 32)
+			g_proj_path = ""
+			g_root = ""
+			g_name = ""
+			g_entry = ""
+			g_output = ""
+			g_folder = ""
+			g_arch = "x64"
+			g_tgt = "linux"
+			g_mode = "debug"
+			g_kind = g_kind_exe
 			g_gui = 0
+			g_files.Clear()
+			g_libs.Clear()
 			g_file_n = 0
 			g_lib_n = 0
 			ClearSession()
@@ -1067,24 +1147,30 @@ Namespace ehs
 
 		Char_8 *Path()
 		{
-			Return g_proj_path
+			Char_8 *p = g_proj_path
+			Return p
 		}
 
 		Char_8 *Root()
 		{
-			Return g_root
+			Char_8 *p = g_root
+			Return p
 		}
 
 		Char_8 *Name()
 		{
-			If (g_name[0] != 0)
-				Return g_name
+			If (g_name.Len() != 0)
+			{
+				Char_8 *p = g_name
+				Return p
+			}
 			Return g_folder_dot
 		}
 
 		Char_8 *EntryRel()
 		{
-			Return g_entry
+			Char_8 *p = g_entry
+			Return p
 		}
 
 		Char_8 *EntryAbs()
@@ -1094,7 +1180,7 @@ Namespace ehs
 				g_abs[0] = 0
 				Return g_abs
 			}
-			If (g_entry[0] == 0)
+			If (g_entry.Len() == 0)
 			{
 				g_abs[0] = 0
 				Return g_abs
@@ -1105,7 +1191,8 @@ Namespace ehs
 
 		Char_8 *OutputRel()
 		{
-			Return g_output
+			Char_8 *p = g_output
+			Return p
 		}
 
 		Char_8 *OutputAbs()
@@ -1115,7 +1202,7 @@ Namespace ehs
 				g_out_abs[0] = 0
 				Return g_out_abs
 			}
-			If (g_output[0] == 0)
+			If (g_output.Len() == 0)
 			{
 				g_out_abs[0] = 0
 				Return g_out_abs
@@ -1169,7 +1256,7 @@ Namespace ehs
 
 		Void EnsureEntryListed()
 		{
-			If (g_entry[0] == 0)
+			If (g_entry.Len() == 0)
 				Return
 			UInt_64 i = 0
 			While (i < g_file_n)
@@ -1180,8 +1267,7 @@ Namespace ehs
 			}
 			If (g_file_n >= FILE_MAX)
 				Return
-			CopyZ(FileSlot(g_file_n), g_entry, PATH_CAP)
-			g_file_n = g_file_n + 1
+			PushFile(g_entry)
 			Return
 		}
 
@@ -1205,8 +1291,7 @@ Namespace ehs
 			}
 			If (g_file_n >= FILE_MAX)
 				Return 1
-			CopyZ(FileSlot(g_file_n), rel, PATH_CAP)
-			g_file_n = g_file_n + 1
+			PushFile(rel)
 			g_dirty = 1
 			Return 0
 		}
@@ -1222,13 +1307,8 @@ Namespace ehs
 			{
 				If (StrEq(FileSlot(i), rel) != 0)
 				{
-					UInt_64 j = i
-					While (j + 1 < g_file_n)
-					{
-						CopyZ(FileSlot(j), FileSlot(j + 1), PATH_CAP)
-						++j
-					}
-					g_file_n = g_file_n - 1
+					g_files.Erase(i)
+					g_file_n = g_files.Size()
 					g_dirty = 1
 					Return
 				}
@@ -1250,7 +1330,7 @@ Namespace ehs
 			{
 				If (StrEq(FileSlot(i), oldRel) != 0)
 				{
-					CopyZ(FileSlot(i), newRel, PATH_CAP)
+					SetFile(i, newRel)
 					g_dirty = 1
 					Return
 				}
@@ -1306,8 +1386,7 @@ Namespace ehs
 			}
 			If (g_lib_n >= LIB_MAX)
 				Return 1
-			CopyZ(LibSlot(g_lib_n), stored, PATH_CAP)
-			g_lib_n = g_lib_n + 1
+			PushLib(stored)
 			g_dirty = 1
 			Return 0
 		}
@@ -1324,13 +1403,8 @@ Namespace ehs
 				Join(g_tmp, PATH_CAP, g_root, LibSlot(i))
 				If (PathEqI(g_tmp, abs) != 0)
 				{
-					UInt_64 j = i
-					While (j + 1 < g_lib_n)
-					{
-						CopyZ(LibSlot(j), LibSlot(j + 1), PATH_CAP)
-						++j
-					}
-					g_lib_n = g_lib_n - 1
+					g_libs.Erase(i)
+					g_lib_n = g_libs.Size()
 					g_dirty = 1
 					Return 0
 				}
@@ -1378,11 +1452,8 @@ Namespace ehs
 			{
 				If (EndsWith(FileSlot(i), g_dot_arctyx) != 0)
 				{
-					UInt_64 last = g_file_n - 1
-					If (i != last)
-						CopyZ(FileSlot(i), FileSlot(last), PATH_CAP)
-					FileSlot(last)[0] = 0
-					g_file_n = last
+					g_files.Erase(i)
+					g_file_n = g_files.Size()
 					Continue
 				}
 				++i
@@ -1393,18 +1464,19 @@ Namespace ehs
 		/* Basename of the loaded .arctyx (for explorer label). */
 		Char_8 *PathBase()
 		{
-			UInt_64 n = StrLen(g_proj_path)
+			Char_8 *path = g_proj_path
+			UInt_64 n = StrLen(path)
 			UInt_64 cut = 0
 			UInt_64 j = 0
 			While (j < n)
 			{
-				UInt_64 ch = g_proj_path[j]
+				UInt_64 ch = path[j]
 				ch = ch & 255
 				If (IsSep(ch) != 0)
 					cut = j + 1
 				++j
 			}
-			Return g_proj_path + cut
+			Return path + cut
 		}
 
 		Void ApplyKind(Char_8 *kind)
@@ -1421,7 +1493,7 @@ Namespace ehs
 				ehs::Build::SetKindAt(2)
 			Else
 				ehs::Build::SetKindAt(0)
-			CopyZ(g_kind, ehs::Build::KindKey(), 32)
+			g_kind = ehs::Build::KindKey()
 			Return
 		}
 
@@ -1445,7 +1517,7 @@ Namespace ehs
 				ehs::Build::SetModeAt(1)
 			Else
 				ehs::Build::SetModeAt(0)
-			CopyZ(g_mode, ehs::Build::Mode(), 32)
+			g_mode = ehs::Build::Mode()
 			ApplyKind(g_kind)
 			ehs::Build::SetGui(g_gui)
 			Return
@@ -1513,19 +1585,19 @@ Namespace ehs
 			Char_8 *key = g_line
 			Char_8 *val = g_line + eq + 1
 			If (StrEq(key, g_kw_name) != 0)
-				CopyZ(g_name, val, NAME_CAP)
+				g_name = val
 			Elif (StrEq(key, g_kw_entry) != 0)
-				CopyZ(g_entry, val, PATH_CAP)
+				g_entry = val
 			Elif (StrEq(key, g_kw_output) != 0)
-				CopyZ(g_output, val, PATH_CAP)
+				g_output = val
 			Elif (StrEq(key, g_kw_arch) != 0)
-				CopyZ(g_arch, val, 64)
+				g_arch = val
 			Elif (StrEq(key, g_kw_target) != 0)
-				CopyZ(g_tgt, val, 64)
+				g_tgt = val
 			Elif (StrEq(key, g_kw_mode) != 0)
-				CopyZ(g_mode, val, 32)
+				g_mode = val
 			Elif (StrEq(key, g_kw_kind) != 0)
-				CopyZ(g_kind, val, 32)
+				g_kind = val
 			Elif (StrEq(key, g_kw_gui) != 0)
 			{
 				g_gui = 0
@@ -1533,22 +1605,16 @@ Namespace ehs
 					g_gui = 1
 			}
 			Elif (StrEq(key, g_kw_folder) != 0)
-				CopyZ(g_folder, val, PATH_CAP)
+				g_folder = val
 			Elif (StrEq(key, g_kw_file) != 0)
 			{
 				If (g_file_n < FILE_MAX)
-				{
-					CopyZ(FileSlot(g_file_n), val, PATH_CAP)
-					g_file_n = g_file_n + 1
-				}
+					PushFile(val)
 			}
 			Elif (StrEq(key, g_kw_library) != 0)
 			{
 				If (g_lib_n < LIB_MAX)
-				{
-					CopyZ(LibSlot(g_lib_n), val, PATH_CAP)
-					g_lib_n = g_lib_n + 1
-				}
+					PushLib(val)
 			}
 			Elif (StrEq(key, g_kw_console) != 0)
 			{
@@ -1661,8 +1727,9 @@ Namespace ehs
 			If (fp == 0)
 				Return 1
 			Clear()
-			CopyZ(g_proj_path, path, PATH_CAP)
-			Dirname(path, g_root, PATH_CAP)
+			g_proj_path = path
+			Dirname(path, g_tmp, PATH_CAP)
+			g_root = g_tmp
 			While (1)
 			{
 				UInt_64 got = fgets(g_line, LINE_CAP, fp)
@@ -1682,8 +1749,8 @@ Namespace ehs
 			ApplyBuild(g_arch, g_tgt, g_mode)
 			StripManifestFromFiles()
 			EnsureEntryListed()
-			If (g_folder[0] == 0)
-				CopyZ(g_folder, g_folder_dot, PATH_CAP)
+			If (g_folder.Len() == 0)
+				g_folder = g_folder_dot
 			chdir(g_root)
 			g_loaded = 1
 			g_dirty = 0
@@ -1714,7 +1781,9 @@ Namespace ehs
 		{
 			Char_8 *dest = path
 			If (dest == 0)
+			{
 				dest = g_proj_path
+			}
 			If (dest[0] == 0)
 				Return 1
 			CopyZ(g_tmp, dest, PATH_CAP)
@@ -1745,16 +1814,16 @@ Namespace ehs
 			WriteKV(fp, g_kw_arch, ehs::Build::Arch())
 			WriteKV(fp, g_kw_target, ehs::Build::Target())
 			WriteKV(fp, g_kw_mode, ehs::Build::Mode())
-			CopyZ(g_mode, ehs::Build::Mode(), 32)
+			g_mode = ehs::Build::Mode()
 			WriteKV(fp, g_kw_kind, ehs::Build::KindKey())
-			CopyZ(g_kind, ehs::Build::KindKey(), 32)
+			g_kind = ehs::Build::KindKey()
 			g_gui = ehs::Build::Gui()
 			If (g_gui != 0)
 			{
 				Char_8 one[] = "1"
 				WriteKV(fp, g_kw_gui, one)
 			}
-			If (g_folder[0] == 0)
+			If (g_folder.Len() == 0)
 				WriteKV(fp, g_kw_folder, g_folder_dot)
 			Else
 				WriteKV(fp, g_kw_folder, g_folder)
@@ -1805,7 +1874,7 @@ Namespace ehs
 				WriteKV(fp, g_kw_open, OpenSlot(i))
 				++i
 			}
-			If (g_active[0] != 0)
+			If (g_active.Len() != 0)
 				WriteKV(fp, g_kw_active, g_active)
 			i = 0
 			While (i < g_bp_n)
@@ -1813,14 +1882,15 @@ Namespace ehs
 				CopyZ(g_line, BpSlot(i), LINE_CAP)
 				Char_8 colon[] = ":"
 				AppendZ(g_line, LINE_CAP, colon)
-				FormatUInt(g_num, 32, g_bp_lines[i])
+				FormatUInt(g_num, 32, BpLine(i))
 				AppendZ(g_line, LINE_CAP, g_num)
 				WriteKV(fp, g_kw_bp, g_line)
 				++i
 			}
 			fclose(fp)
-			CopyZ(g_proj_path, g_tmp, PATH_CAP)
-			Dirname(g_tmp, g_root, PATH_CAP)
+			g_proj_path = g_tmp
+			Dirname(g_tmp, g_abs, PATH_CAP)
+			g_root = g_abs
 			g_loaded = 1
 			g_dirty = 0
 			Remember()
@@ -1885,28 +1955,30 @@ Namespace ehs
 					Return 1
 			}
 			Clear()
-			CopyZ(g_root, g_tmp, PATH_CAP)
-			CopyZ(g_name, name, NAME_CAP)
-			Join(g_proj_path, PATH_CAP, g_root, name)
-			UInt_64 n = StrLen(g_proj_path)
+			g_root = g_tmp
+			g_name = name
+			Join(g_abs, PATH_CAP, g_root, name)
+			UInt_64 n = StrLen(g_abs)
 			If (n + 8 < PATH_CAP)
 			{
-				g_proj_path[n] = 46
-				g_proj_path[n + 1] = 97
-				g_proj_path[n + 2] = 114
-				g_proj_path[n + 3] = 99
-				g_proj_path[n + 4] = 116
-				g_proj_path[n + 5] = 121
-				g_proj_path[n + 6] = 120
-				g_proj_path[n + 7] = 0
+				g_abs[n] = 46
+				g_abs[n + 1] = 97
+				g_abs[n + 2] = 114
+				g_abs[n + 3] = 99
+				g_abs[n + 4] = 116
+				g_abs[n + 5] = 121
+				g_abs[n + 6] = 120
+				g_abs[n + 7] = 0
 			}
-			CopyZ(g_entry, g_main_arc, PATH_CAP)
-			CopyZ(g_output, name, PATH_CAP)
-			CopyZ(g_folder, g_folder_dot, PATH_CAP)
+			g_proj_path = g_abs
+			g_entry = g_main_arc
+			g_output = name
+			g_folder = g_folder_dot
+			g_files.Clear()
 			g_file_n = 0
-			CopyZ(FileSlot(0), g_main_arc, PATH_CAP)
-			g_file_n = 1
+			PushFile(g_main_arc)
 			/* Seed session so ApplyProject opens Main.arc once for new projects. */
+			g_opens.Clear()
 			g_open_n = 0
 			AddOpen(g_main_arc)
 			SetActiveRel(g_main_arc)
@@ -1920,7 +1992,7 @@ Namespace ehs
 			g_loaded = 1
 			g_dirty = 1
 			ehs::Build::SetKindAt(0)
-			CopyZ(g_kind, ehs::Build::KindKey(), 32)
+			g_kind = ehs::Build::KindKey()
 			If (Save(0) != 0)
 				Return 1
 			Return 0
@@ -1930,7 +2002,7 @@ Namespace ehs
 		{
 			If (g_loaded == 0)
 				Return
-			If (g_proj_path[0] == 0)
+			If (g_proj_path.Len() == 0)
 				Return
 			If (IsAbs(g_proj_path) != 0)
 				CopyZ(g_abs, g_proj_path, PATH_CAP)

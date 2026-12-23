@@ -17,6 +17,7 @@ Almost the entire application is written in Arctyx. Platform windowing uses the 
 | Dependency | Notes |
 |------------|--------|
 | [Arctyx](https://github.com/Karutoh/Arctyx) toolchain | `ArctyxTools` from a local build or an [Arctyx release](https://github.com/Karutoh/Arctyx/releases) package. |
+| ASL | Shared library for `Console`, `Str`, and `Vector`. Local builds use `ArctyxProjects/ASL`. This repository also vendors the ASL sources in `ASL/`. |
 | Linux | Wayland compositor, `libwayland-client`, XKB |
 | Windows | Win32 (`user32`, `gdi32`, `comdlg32`). Cross-build from Linux with `--target windows` |
 | macOS | Cocoa through AppKit, Foundation, Core Graphics, and the Objective-C runtime |
@@ -31,9 +32,9 @@ Almost the entire application is written in Arctyx. Platform windowing uses the 
 - `arctyx-studio-macos-arm64.tar.gz`
 - `arctyx-studio-macos-x64.tar.gz`
 
-Each archive includes the Studio binary, assets, and examples. Launch with `./arctyx-studio` on Linux and macOS, or `arctyx-studio.cmd` on Windows. Install Arctyx separately, then point Studio at that toolchain on first launch. Linux still needs a Wayland compositor plus `libwayland-client`, `libwayland-cursor`, and `libxkbcommon`.
+Each archive includes the Studio binary, the ASL shared library, ASL sources, assets, and examples. Launch with `./arctyx-studio` on Linux and macOS, or `arctyx-studio.cmd` on Windows. Install Arctyx separately, then point Studio at that toolchain on first launch. Linux still needs a Wayland compositor plus `libwayland-client`, `libwayland-cursor`, and `libxkbcommon`.
 
-A tag named `v*` publishes the packages. Pushes and pull requests to `main` build and test the same packages. Each CI job downloads the matching archive from the latest [Arctyx release](https://github.com/Karutoh/Arctyx/releases) and compiles Studio with that toolchain.
+A tag named `v*` publishes the packages. Pushes and pull requests to `main` build and test the same packages. Each CI job downloads the matching archive from the [Arctyx v1.1.3 release](https://github.com/Karutoh/Arctyx/releases/tag/v1.1.3), builds ASL, and compiles Studio with that toolchain.
 
 Local layout:
 
@@ -41,6 +42,7 @@ Local layout:
 CLionProjects/
   Arctyx/                 # language + ArctyxTools
 ArctyxProjects/
+  ASL/                    # Console, Str, Vector
   ArctyxStudio/           # this repository
 ```
 
@@ -93,6 +95,7 @@ src/*_MacOS.arc           Cocoa window, build, debugger
 src/Debug_*.arc           Debugger OS helpers for Linux, Windows, and macOS
 src/Dwarf.arc             DWARF 4 reader for ELF, PE, and Mach-O
 src/Cocoa_MacOS.arc       Cocoa window, dialogs, and framebuffer present
+ASL/                      Vendored Console, Str, and Vector sources
 assets/                   Bitmap fonts
 examples/                 Sample Arctyx sources
 ArctyxStudio.arctyx       Studio’s own project manifest

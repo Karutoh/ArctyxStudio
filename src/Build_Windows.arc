@@ -16,13 +16,14 @@ Namespace ehs
 {
 	Namespace Build
 	{
-		Char_8 g_arch[16]
-		Char_8 g_target[16]
-		Char_8 g_tools[512]
-		Char_8 g_heap[512]
-		Char_8 g_out[512]
+		Str_8 g_arch("x64")
+		Str_8 g_target("windows")
+		Str_8 g_tools
+		Str_8 g_heap
+		Str_8 g_out
 		/* One-shot override used by project builds (PreferOut). */
-		Char_8 g_prefer_out[512]
+		Str_8 g_prefer_out
+		Char_8 g_pathbuf[512]
 		UInt_64 g_debug = 1
 		UInt_64 g_gui = 0
 		/* 0 executable, 1 static library, 2 shared library */
@@ -52,7 +53,7 @@ Namespace ehs
 		Char_8 g_flag_lib[] = "--library"
 		Char_8 g_flag_shared[] = "--shared"
 		Char_8 g_flag_o[] = "-o"
-		Char_8 g_links[4096]
+		Vector<Str_8> g_links
 		UInt_64 g_link_n = 0
 		Char_8 g_link_tmp[512]
 		Char_8 g_link_dst[512]
@@ -102,17 +103,54 @@ Namespace ehs
 			Return
 		}
 
+		Char_8 *ArchC()
+		{
+			Char_8 *p = g_arch
+			Return p
+		}
+
+		Char_8 *TargetC()
+		{
+			Char_8 *p = g_target
+			Return p
+		}
+
+		Char_8 *ToolsC()
+		{
+			Char_8 *p = g_tools
+			Return p
+		}
+
+		Char_8 *HeapC()
+		{
+			Char_8 *p = g_heap
+			Return p
+		}
+
+		Char_8 *OutC()
+		{
+			Char_8 *p = g_out
+			Return p
+		}
+
+		Char_8 *PreferC()
+		{
+			Char_8 *p = g_prefer_out
+			Return p
+		}
+
 		Void SetDefaults()
 		{
-			CopyZ(g_arch, g_arch_x64, 16)
-			CopyZ(g_target, g_tgt_win, 16)
-			g_tools[0] = 0
-			g_heap[0] = 0
-			g_out[0] = 0
-			g_prefer_out[0] = 0
+			g_arch = g_arch_x64
+			g_target = g_tgt_win
+			g_tools = ""
+			g_heap = ""
+			g_out = ""
+			g_prefer_out = ""
 			g_debug = 1
 			g_gui = 0
 			g_kind = 0
+			g_links.Clear()
 			g_link_n = 0
 			g_ready = 1
 			g_locked = 0
@@ -243,26 +281,16 @@ Namespace ehs
 		Void PreferOut(Char_8 *path)
 		{
 			Ensure()
-			g_prefer_out[0] = 0
+			g_prefer_out = ""
 			If (path == 0)
 				Return
-			UInt_64 i = 0
-			While (i + 1 < 512)
-			{
-				UInt_64 ch = path[i]
-				ch = ch & 255
-				g_prefer_out[i] = ch
-				If (ch == 0)
-					Return
-				++i
-			}
-			g_prefer_out[511] = 0
+			g_prefer_out = path
 			Return
 		}
 
 		Char_8 *LastExe()
 		{
-			Return g_out
+			Return OutC()
 		}
 
 		UInt_64 HasExit()
@@ -353,13 +381,13 @@ Namespace ehs
 		Char_8 *Arch()
 		{
 			Ensure()
-			Return g_arch
+			Return ArchC()
 		}
 
 		Char_8 *Target()
 		{
 			Ensure()
-			Return g_target
+			Return TargetC()
 		}
 
 		UInt_64 ArchCount()
@@ -391,14 +419,14 @@ Namespace ehs
 		Void SetArchAt(UInt_64 i)
 		{
 			Ensure()
-			CopyZ(g_arch, ArchAt(i), 16)
+			g_arch = ArchAt(i)
 			Return
 		}
 
 		Void SetTargetAt(UInt_64 i)
 		{
 			Ensure()
-			CopyZ(g_target, TargetAt(i), 16)
+			g_target = TargetAt(i)
 			Return
 		}
 
@@ -491,10 +519,11 @@ Namespace ehs
 			Ensure()
 			If (g_kind != 0)
 				Return 0
+			Char_8 *tp = TargetC()
 			UInt_64 i = 0
 			While (i < 16)
 			{
-				UInt_64 ca = g_target[i]
+				UInt_64 ca = tp[i]
 				ca = ca & 255
 				UInt_64 cb = g_tgt_win[i]
 				cb = cb & 255
@@ -556,13 +585,20 @@ Namespace ehs
 
 		Char_8 *LinkSlot(UInt_64 i)
 		{
-			Char_8 *base = g_links
-			Return base + i * 256
+			If (i >= g_links.Size())
+			{
+				g_pathbuf[0] = 0
+				Return g_pathbuf
+			}
+			Str_8 *slots = g_links
+			Char_8 *p = slots[i]
+			Return p
 		}
 
 		Void ClearLinks()
 		{
 			Ensure()
+			g_links.Clear()
 			g_link_n = 0
 			Return
 		}
@@ -576,8 +612,10 @@ Namespace ehs
 				Return
 			If (g_link_n >= 16)
 				Return
-			CopyZ(LinkSlot(g_link_n), path, 256)
-			g_link_n = g_link_n + 1
+			Str_8 item
+			item = path
+			g_links.Push(item)
+			g_link_n = g_links.Size()
 			Return
 		}
 
@@ -628,7 +666,7 @@ Namespace ehs
 
 		Void DirnameOut(Char_8 *out, UInt_64 cap)
 		{
-			CopyZ(out, g_out, cap)
+			CopyZ(out, OutC(), cap)
 			UInt_64 n = ehs::Libc::StrLen(out)
 			While (n != 0)
 			{
@@ -737,9 +775,10 @@ Namespace ehs
 
 		Void AppendOutExt(Char_8 *ext)
 		{
-			If (EndsWithZ(g_out, ext) != 0)
+			If (EndsWithZ(OutC(), ext) != 0)
 				Return
-			UInt_64 n = ehs::Libc::StrLen(g_out)
+			CopyZ(g_pathbuf, OutC(), 512)
+			UInt_64 n = ehs::Libc::StrLen(g_pathbuf)
 			UInt_64 m = ehs::Libc::StrLen(ext)
 			If (n + m + 1 >= 512)
 				Return
@@ -748,10 +787,11 @@ Namespace ehs
 			{
 				UInt_64 ch = ext[i]
 				ch = ch & 255
-				g_out[n + i] = ch
+				g_pathbuf[n + i] = ch
 				++i
 			}
-			g_out[n + m] = 0
+			g_pathbuf[n + m] = 0
+			g_out = g_pathbuf
 			Return
 		}
 
@@ -767,9 +807,9 @@ Namespace ehs
 				Return
 			Char_8 win[] = "windows"
 			Char_8 mac[] = "macos"
-			If (ehs::Libc::StrCmp(g_target, win) == 0)
+			If (ehs::Libc::StrCmp(TargetC(), win) == 0)
 				AppendOutExt(g_ext_dll)
-			Elif (ehs::Libc::StrCmp(g_target, mac) == 0)
+			Elif (ehs::Libc::StrCmp(TargetC(), mac) == 0)
 				AppendOutExt(g_ext_dylib)
 			Else
 				AppendOutExt(g_ext_so)
@@ -779,8 +819,14 @@ Namespace ehs
 		Void LockPaths(Char_8 *tools, Char_8 *heap)
 		{
 			Ensure()
-			CopyZ(g_tools, tools, 512)
-			CopyZ(g_heap, heap, 512)
+			If (tools == 0)
+				g_tools = ""
+			Else
+				g_tools = tools
+			If (heap == 0)
+				g_heap = ""
+			Else
+				g_heap = heap
 			g_locked = 1
 			Return
 		}
@@ -794,31 +840,11 @@ Namespace ehs
 			Char_8 *e = getenv(env)
 			If (e != 0)
 			{
-				UInt_64 i = 0
-				While (i + 1 < 512)
-				{
-					UInt_64 ch = e[i]
-					ch = ch & 255
-					g_tools[i] = ch
-					If (ch == 0)
-						Return
-					++i
-				}
-				g_tools[511] = 0
+				g_tools = e
 				Return
 			}
 			Char_8 def[] = "ArctyxTools.exe"
-			UInt_64 j = 0
-			While (j + 1 < 512)
-			{
-				UInt_64 ch2 = def[j]
-				ch2 = ch2 & 255
-				g_tools[j] = ch2
-				If (ch2 == 0)
-					Return
-				++j
-			}
-			g_tools[511] = 0
+			g_tools = def
 			Return
 		}
 
@@ -831,31 +857,11 @@ Namespace ehs
 			Char_8 *e = getenv(env)
 			If (e != 0)
 			{
-				UInt_64 i = 0
-				While (i + 1 < 512)
-				{
-					UInt_64 ch = e[i]
-					ch = ch & 255
-					g_heap[i] = ch
-					If (ch == 0)
-						Return
-					++i
-				}
-				g_heap[511] = 0
+				g_heap = e
 				Return
 			}
 			Char_8 def[] = "Heap"
-			UInt_64 j = 0
-			While (j + 1 < 512)
-			{
-				UInt_64 ch2 = def[j]
-				ch2 = ch2 & 255
-				g_heap[j] = ch2
-				If (ch2 == 0)
-					Return
-				++j
-			}
-			g_heap[511] = 0
+			g_heap = def
 			Return
 		}
 
@@ -867,7 +873,7 @@ Namespace ehs
 			{
 				UInt_64 ch = src[i]
 				ch = ch & 255
-				g_out[i] = ch
+				g_pathbuf[i] = ch
 				If (ch == 0)
 					Break
 				If (ch == 46)
@@ -875,29 +881,30 @@ Namespace ehs
 				++i
 			}
 			If (lastDot != 18446744073709551615)
-				g_out[lastDot] = 0
+				g_pathbuf[lastDot] = 0
 			Else
 			{
 				/* append .out */
-				UInt_64 n = ehs::Libc::StrLen(g_out)
+				UInt_64 n = ehs::Libc::StrLen(g_pathbuf)
 				If (n + 5 < 512)
 				{
-					g_out[n] = 46
-					g_out[n + 1] = 111
-					g_out[n + 2] = 117
-					g_out[n + 3] = 116
-					g_out[n + 4] = 0
+					g_pathbuf[n] = 46
+					g_pathbuf[n + 1] = 111
+					g_pathbuf[n + 2] = 117
+					g_pathbuf[n + 3] = 116
+					g_pathbuf[n + 4] = 0
 				}
 			}
+			g_out = g_pathbuf
 			Return
 		}
 
 		Void ResolveOut(Char_8 *src)
 		{
-			If (g_prefer_out[0] != 0)
+			If (g_prefer_out.Len() != 0)
 			{
-				CopyZ(g_out, g_prefer_out, 512)
-				g_prefer_out[0] = 0
+				g_out = PreferC()
+				g_prefer_out = ""
 				ApplyKindOut()
 				Return
 			}
@@ -1161,7 +1168,7 @@ Namespace ehs
 			ehs::BuildLog::AppendZ(g_msg_comp)
 			ehs::BuildLog::AppendZ(src)
 			ehs::BuildLog::AppendZ(g_msg_arrow)
-			ehs::BuildLog::AppendZ(g_out)
+			ehs::BuildLog::AppendZ(OutC())
 			ehs::BuildLog::AppendZ(g_msg_comp_end)
 
 			/* argv: tools, -g|--release, [--gui|--console], --executable|--library|--shared, --arch, arch, --target, target, --heap, heap, -o, out, [lib]*, src, NULL */
@@ -1170,7 +1177,7 @@ Namespace ehs
 				Return 1
 			UInt_64 *a = (UInt_64 *)argv
 			UInt_64 i = 0
-			a[i] = g_tools
+			a[i] = ToolsC()
 			++i
 			If (g_debug != 0)
 			{
@@ -1212,19 +1219,19 @@ Namespace ehs
 			}
 			a[i] = g_flag_arch
 			++i
-			a[i] = g_arch
+			a[i] = ArchC()
 			++i
 			a[i] = g_flag_tgt
 			++i
-			a[i] = g_target
+			a[i] = TargetC()
 			++i
 			a[i] = g_flag_heap
 			++i
-			a[i] = g_heap
+			a[i] = HeapC()
 			++i
 			a[i] = g_flag_o
 			++i
-			a[i] = g_out
+			a[i] = OutC()
 			++i
 			UInt_64 li = 0
 			While (li < g_link_n)
@@ -1237,11 +1244,11 @@ Namespace ehs
 			++i
 			a[i] = 0
 
-			UInt_64 rc = RunCapture(g_tools, argv)
+			UInt_64 rc = RunCapture(ToolsC(), argv)
 			ehs::Libc::Free(argv)
 			If (rc == 0)
 			{
-				chmod(g_out, 493)
+				chmod(OutC(), 493)
 				CopySharedLinks()
 				ehs::BuildLog::AppendZ(g_msg_ok)
 			}
@@ -1322,13 +1329,13 @@ Namespace ehs
 			If (g_kind == 0)
 			{
 				Char_8 win[] = "windows"
-				If (ehs::Libc::StrCmp(g_target, win) == 0)
+				If (ehs::Libc::StrCmp(TargetC(), win) == 0)
 					AppendOutExt(g_ext_exe)
 			}
 			ehs::BuildLog::AppendZ(g_msg_comp)
 			ehs::BuildLog::AppendZ(path)
 			ehs::BuildLog::AppendZ(g_msg_arrow)
-			ehs::BuildLog::AppendZ(g_out)
+			ehs::BuildLog::AppendZ(OutC())
 			ehs::BuildLog::AppendZ(g_msg_comp_end)
 
 			/* argv: tools, -g|--release, [--gui|--console], --executable|--library|--shared, --arch, arch, --target, target, --heap, heap, -o, out, [lib]*, project.arctyx, NULL */
@@ -1337,7 +1344,7 @@ Namespace ehs
 				Return 1
 			UInt_64 *a = (UInt_64 *)argv
 			UInt_64 i = 0
-			a[i] = g_tools
+			a[i] = ToolsC()
 			++i
 			If (g_debug != 0)
 			{
@@ -1379,19 +1386,19 @@ Namespace ehs
 			}
 			a[i] = g_flag_arch
 			++i
-			a[i] = g_arch
+			a[i] = ArchC()
 			++i
 			a[i] = g_flag_tgt
 			++i
-			a[i] = g_target
+			a[i] = TargetC()
 			++i
 			a[i] = g_flag_heap
 			++i
-			a[i] = g_heap
+			a[i] = HeapC()
 			++i
 			a[i] = g_flag_o
 			++i
-			a[i] = g_out
+			a[i] = OutC()
 			++i
 			UInt_64 li = 0
 			While (li < g_link_n)
@@ -1404,11 +1411,11 @@ Namespace ehs
 			++i
 			a[i] = 0
 
-			UInt_64 rc = RunCapture(g_tools, argv)
+			UInt_64 rc = RunCapture(ToolsC(), argv)
 			ehs::Libc::Free(argv)
 			If (rc == 0)
 			{
-				chmod(g_out, 493)
+				chmod(OutC(), 493)
 				CopySharedLinks()
 				ehs::BuildLog::AppendZ(g_msg_ok)
 			}
@@ -1536,12 +1543,20 @@ Namespace ehs
 		{
 			If (g_run_on != 0)
 				KillRun()
-			If (g_prefer_out[0] != 0)
+			If (g_prefer_out.Len() != 0)
 			{
-				CopyZ(g_out, g_prefer_out, 512)
-				g_prefer_out[0] = 0
+				g_out = PreferC()
+				g_prefer_out = ""
 			}
-			If (g_out[0] == 0)
+			If (g_kind == 0)
+			{
+				Char_8 win[] = "windows"
+				If (ehs::Libc::StrCmp(TargetC(), win) == 0)
+					AppendOutExt(g_ext_exe)
+			}
+			Else
+				ApplyKindOut()
+			If (g_out.Len() == 0)
 			{
 				ehs::OutLog::AppendZ(g_msg_no_out)
 				Return 1
@@ -1550,7 +1565,7 @@ Namespace ehs
 			ehs::OutLog::Clear()
 			g_has_exit = 0
 			ehs::OutLog::AppendZ(g_msg_run)
-			ehs::OutLog::AppendZ(g_out)
+			ehs::OutLog::AppendZ(OutC())
 			ehs::OutLog::AppendZ(g_msg_nl)
 
 			UInt_64 pfds = ehs::Libc::Malloc(8)
@@ -1576,14 +1591,14 @@ Namespace ehs
 				Return 1
 			}
 			UInt_64 *a = (UInt_64 *)argv
-			a[0] = g_out
+			a[0] = OutC()
 			a[1] = 0
-			UInt_64 proc = SpawnPiped(g_out, argv, rfd, wfd)
+			UInt_64 proc = SpawnPiped(OutC(), argv, rfd, wfd)
 			If (proc == 0)
 			{
 				/* Try with .exe when the project output omitted it. */
 				Char_8 exe[520]
-				CopyZ(exe, g_out, 512)
+				CopyZ(exe, OutC(), 512)
 				UInt_64 n = ehs::Libc::StrLen(exe)
 				If (n + 5 < 520)
 				{

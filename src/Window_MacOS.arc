@@ -1,5 +1,4 @@
 /* Cocoa software-framebuffer window. */
-#include "../../../CLionProjects/Arctyx/std/Console.arc"
 #include "Libc.arc"
 #include "Cocoa.arc"
 #include "Xkb.arc"
@@ -337,10 +336,15 @@ Namespace ehs
 				ehs::Buffer::InsertNewline()
 				Return
 			}
-			/* XKB_KEY_Tab — InsertChar already accepts '\t' (display expands to TAB_STOP). */
-			If (sym == 65289)
+			/* XKB_KEY_Tab / ISO_Left_Tab. Multi-line selection indents or unindents every selected line. */
+			If (sym == 65289 || sym == 65056)
 			{
-				ehs::Buffer::InsertChar(9)
+				If (sym == 65056 || ehs::Xkb::ShiftDown() != 0)
+					ehs::Buffer::UnindentLines()
+				Elif (ehs::Buffer::SelSpansLines() != 0)
+					ehs::Buffer::IndentLines()
+				Else
+					ehs::Buffer::InsertChar(9)
 				Return
 			}
 			UInt_64 shift = ehs::Xkb::ShiftDown()
@@ -445,8 +449,7 @@ Namespace ehs
 			UInt_64 rc = ehs::Cocoa::Open(title, ow, oh)
 			If (rc != 0)
 			{
-				Char_8 fail[] = "Cocoa window failed"
-				ehs::Console::WriteLn(fail, 19)
+				Console::WriteLn("Cocoa window failed")
 				Return 1
 			}
 			SyncSize()

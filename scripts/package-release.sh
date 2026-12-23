@@ -41,6 +41,13 @@ copy_if_exists "$studio_dir/assets/." "$stage_dir/assets/"
 copy_if_exists "$studio_dir/examples/." "$stage_dir/examples/"
 copy_if_exists "$studio_dir/README.md" "$stage_dir/"
 copy_if_exists "$studio_dir/LICENSE" "$stage_dir/"
+copy_if_exists "$studio_dir/ASL.dll" "$stage_dir/"
+copy_if_exists "$studio_dir/ASL.so" "$stage_dir/"
+copy_if_exists "$studio_dir/ASL.dylib" "$stage_dir/"
+if [[ -d $studio_dir/ASL ]]; then
+	mkdir -p "$stage_dir/ASL"
+	copy_if_exists "$studio_dir/ASL/." "$stage_dir/ASL/"
+fi
 
 if [[ -f $stage_dir/ArctyxStudio.exe ]]; then
 	cat > "$stage_dir/arctyx-studio.cmd" <<'EOF'

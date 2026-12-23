@@ -4,14 +4,15 @@
 		Const UInt_64 DIFF_CAP = 16384
 		Const UInt_64 MSG_CAP = 256
 
-		Char_8 g_root[256]
-		Char_8 g_branch[128]
-		Char_8 g_note[256]
+		Str_8 g_root
+		Str_8 g_branch
+		Str_8 g_note
 		Char_8 g_msg[256]
 		Char_8 g_diff[16384]
-		Char_8 g_paths[32768]
+		Vector<Str_8> g_paths
 		Char_8 g_xy[384]
-		Char_8 g_git_bin[256]
+		Str_8 g_git_bin("git")
+		Char_8 g_path_tmp[256]
 		Char_8 g_cmd[1024]
 		Char_8 g_arg[512]
 		UInt_64 g_file_n = 0
@@ -98,14 +99,25 @@
 
 		Void SetNote(Char_8 *s)
 		{
-			CopyZ(g_note, s, 256)
+			If (s == 0)
+			{
+				g_note = ""
+				Return
+			}
+			g_note = s
 			Return
 		}
 
 		Char_8 *PathSlot(UInt_64 i)
 		{
-			Char_8 *base = g_paths
-			Return base + i * PATH_CAP
+			If (i >= g_paths.Size())
+			{
+				g_path_tmp[0] = 0
+				Return g_path_tmp
+			}
+			Str_8 *slots = g_paths
+			Char_8 *p = slots[i]
+			Return p
 		}
 
 		Char_8 *XySlot(UInt_64 i)
@@ -116,6 +128,7 @@
 
 		Void ClearFiles()
 		{
+			g_paths.Clear()
 			g_file_n = 0
 			g_sel = 0
 			Return
@@ -178,9 +191,9 @@
 
 		UInt_64 GitBin()
 		{
-			If (g_git_bin[0] != 0)
+			If (g_git_bin.Len() != 0)
 				Return 0
-			CopyZ(g_git_bin, g_git_name, 256)
+			g_git_bin = g_git_name
 			Return 0
 		}
 

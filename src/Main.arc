@@ -1,18 +1,15 @@
-#include "../../../CLionProjects/Arctyx/std/Console.arc"
 #include "Window.arc"
 #include "Ui.arc"
 #include "Setup.arc"
 
 UInt_8 Main(Const Char_8 *args)
 {
-	Char_8 hello[] = "Arctyx Studio"
-	ehs::Console::WriteLn(hello, 13)
+	Console::WriteLn("Arctyx Studio")
 
 	UInt_64 setupRc = ehs::Setup::Ensure()
 	If (setupRc != 0)
 	{
-		Char_8 failSetup[] = "Arctyx path is required"
-		ehs::Console::WriteLn(failSetup, 23)
+		Console::WriteLn("Arctyx path is required")
 		Return 1
 	}
 
@@ -20,22 +17,19 @@ UInt_8 Main(Const Char_8 *args)
 	UInt_64 rc = ehs::Window::Open(title, 960, 600)
 	If (rc != 0)
 	{
-		Char_8 fail[] = "ehs::Window::Open failed"
-		ehs::Console::WriteLn(fail, 24)
+		Console::WriteLn("ehs::Window::Open failed")
 		Return 1
 	}
 
 	UInt_64 uiRc = ehs::Ui::Load()
 	If (uiRc != 0)
 	{
-		Char_8 fail2[] = "ehs::Ui::Load failed"
-		ehs::Console::WriteLn(fail2, 20)
+		Console::WriteLn("ehs::Ui::Load failed")
 		ehs::Window::Close()
 		Return 1
 	}
 
-	Char_8 tip[] = "Edit, Build, Run - close window to exit"
-	ehs::Console::WriteLn(tip, 39)
+	Console::WriteLn("Edit, Build, Run - close window to exit")
 
 	ehs::Ui::Render()
 	ehs::Window::Present()

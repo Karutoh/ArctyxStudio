@@ -8,11 +8,11 @@ Namespace ehs
 	Namespace Setup
 	{
 		Const UInt_64 PATH_CAP = 512
-		Char_8 g_user[512]
-		Char_8 g_tools[512]
-		Char_8 g_heap[512]
+		Str_8 g_user
+		Str_8 g_tools
+		Str_8 g_heap
 		Char_8 g_tmp[512]
-		Char_8 g_cfg[512]
+		Str_8 g_cfg
 		Char_8 g_dir[512]
 		UInt_64 g_ready = 0
 
@@ -43,8 +43,8 @@ Namespace ehs
 		Const UInt_64 KEY_MAX = 16
 		Const UInt_64 KEY_CAP = 32
 		Const UInt_64 VAL_CAP = 512
-		Char_8 g_keys[512]
-		Char_8 g_vals[8192]
+		Vector<Str_8> g_keys
+		Vector<Str_8> g_vals
 		UInt_64 g_key_n = 0
 		Char_8 g_line[512]
 		Char_8 g_pathbuf[4096]
@@ -338,14 +338,26 @@ Namespace ehs
 
 		Char_8 *KeySlot(UInt_64 i)
 		{
-			Char_8 *base = g_keys
-			Return base + i * KEY_CAP
+			If (i >= g_keys.Size())
+			{
+				g_tmp[0] = 0
+				Return g_tmp
+			}
+			Str_8 *slots = g_keys
+			Char_8 *p = slots[i]
+			Return p
 		}
 
 		Char_8 *ValSlot(UInt_64 i)
 		{
-			Char_8 *base = g_vals
-			Return base + i * VAL_CAP
+			If (i >= g_vals.Size())
+			{
+				g_tmp[0] = 0
+				Return g_tmp
+			}
+			Str_8 *slots = g_vals
+			Char_8 *p = slots[i]
+			Return p
 		}
 
 		UInt_64 FindKey(Char_8 *key)
@@ -367,11 +379,19 @@ Namespace ehs
 			{
 				If (g_key_n >= KEY_MAX)
 					Return
-				i = g_key_n
-				++g_key_n
-				CopyZ(KeySlot(i), key, KEY_CAP)
+				Str_8 k
+				k = key
+				Str_8 v
+				v = val
+				g_keys.Push(k)
+				g_vals.Push(v)
+				g_key_n = g_keys.Size()
+				Return
 			}
-			CopyZ(ValSlot(i), val, VAL_CAP)
+			Str_8 item
+			item = val
+			Str_8 *slots = g_vals
+			slots[i] = item
 			Return
 		}
 
@@ -548,25 +568,31 @@ Namespace ehs
 
 		UInt_64 Resolve(Char_8 *path)
 		{
-			g_tools[0] = 0
-			g_heap[0] = 0
+			g_tools = ""
+			g_heap = ""
 			If (path == 0)
 				Return 1
-			CopyZ(g_cfg, path, PATH_CAP)
-			TrimPath(g_cfg)
-			If (g_cfg[0] == 0)
+			CopyZ(g_tmp, path, PATH_CAP)
+			TrimPath(g_tmp)
+			g_cfg = g_tmp
+			If (g_cfg.Len() == 0)
 				Return 1
-			If (FindToolsInDir(g_cfg, g_tools, PATH_CAP) == 0)
+			Char_8 *cfgp = g_cfg
+			If (FindToolsInDir(cfgp, g_tmp, PATH_CAP) == 0)
 			{
-				If (Exists(g_cfg) == 0)
+				If (Exists(cfgp) == 0)
 					Return 1
-				If (LooksLikeTools(g_cfg) == 0)
+				If (LooksLikeTools(cfgp) == 0)
 					Return 1
-				CopyZ(g_tools, g_cfg, PATH_CAP)
+				g_tools = cfgp
 			}
-			If (FindHeapNear(g_tools, g_heap, PATH_CAP) == 0)
+			Else
+				g_tools = g_tmp
+			Char_8 *toolsp = g_tools
+			If (FindHeapNear(toolsp, g_tmp, PATH_CAP) == 0)
 				Return 1
-			CopyZ(g_user, g_cfg, PATH_CAP)
+			g_heap = g_tmp
+			g_user = cfgp
 			Return 0
 		}
 
@@ -584,40 +610,50 @@ Namespace ehs
 
 		UInt_64 LoadStudioSaved()
 		{
-			ConfigPath(g_cfg, PATH_CAP)
-			If (g_cfg[0] == 0)
+			ConfigPath(g_tmp, PATH_CAP)
+			g_cfg = g_tmp
+			If (g_cfg.Len() == 0)
 				Return 1
-			If (LoadFile(g_cfg) != 0)
+			Char_8 *cfgp = g_cfg
+			If (LoadFile(cfgp) != 0)
 				Return 1
-			g_user[0] = 0
-			GetKey(g_k_path, g_user, PATH_CAP)
-			If (g_user[0] != 0)
+			g_user = ""
+			GetKey(g_k_path, g_tmp, PATH_CAP)
+			g_user = g_tmp
+			If (g_user.Len() != 0)
 			{
-				If (Resolve(g_user) == 0)
+				Char_8 *userp = g_user
+				If (Resolve(userp) == 0)
 					Return 0
 			}
-			Dirname(g_cfg, g_dir, PATH_CAP)
+			cfgp = g_cfg
+			Dirname(cfgp, g_dir, PATH_CAP)
 			If (Resolve(g_dir) == 0)
 				Return 0
+			g_keys.Clear()
+			g_vals.Clear()
 			g_key_n = 0
 			Return 1
 		}
 
 		Void DeleteMigratedToolsCfg()
 		{
-			If (g_tools[0] == 0)
+			If (g_tools.Len() == 0)
 				Return
-			Dirname(g_tools, g_dir, PATH_CAP)
+			Char_8 *toolsp = g_tools
+			Dirname(toolsp, g_dir, PATH_CAP)
 			If (g_dir[0] == 0)
 				Return
-			Join(g_tmp, PATH_CAP, g_dir, g_cfg_name)
-			ConfigPath(g_cfg, PATH_CAP)
-			If (g_cfg[0] == 0)
+			Join(g_probe, PATH_CAP, g_dir, g_cfg_name)
+			ConfigPath(g_tmp, PATH_CAP)
+			g_cfg = g_tmp
+			If (g_cfg.Len() == 0)
 				Return
-			If (StrEq(g_tmp, g_cfg) != 0)
+			Char_8 *cfgp = g_cfg
+			If (StrEq(g_probe, cfgp) != 0)
 				Return
-			If (Exists(g_tmp) != 0)
-				unlink(g_tmp)
+			If (Exists(g_probe) != 0)
+				unlink(g_probe)
 			Return
 		}
 
@@ -638,6 +674,8 @@ Namespace ehs
 			UInt_64 fp = fopen(path, modeR)
 			If (fp == 0)
 				Return 1
+			g_keys.Clear()
+			g_vals.Clear()
 			g_key_n = 0
 			While (fgets(g_line, 512, fp) != 0)
 			{
@@ -675,13 +713,15 @@ Namespace ehs
 		UInt_64 ReadOldLine(Char_8 *rel, Char_8 *out, UInt_64 cap)
 		{
 			out[0] = 0
-			HomeJoin(g_cfg, PATH_CAP, rel)
-			If (g_cfg[0] == 0)
+			HomeJoin(g_tmp, PATH_CAP, rel)
+			g_cfg = g_tmp
+			If (g_cfg.Len() == 0)
 				Return 1
-			If (Exists(g_cfg) == 0)
+			Char_8 *cfgp = g_cfg
+			If (Exists(cfgp) == 0)
 				Return 1
 			Char_8 modeR[] = "r"
-			UInt_64 fp = fopen(g_cfg, modeR)
+			UInt_64 fp = fopen(cfgp, modeR)
 			If (fp == 0)
 				Return 1
 			fgets(out, cap, fp)
@@ -696,18 +736,20 @@ Namespace ehs
 		{
 			If (HasKey(g_k_last) == 0)
 			{
-				If (ReadOldLine(g_old_last, g_user, PATH_CAP) == 0)
-					SetKey(g_k_last, g_user)
+				If (ReadOldLine(g_old_last, g_tmp, PATH_CAP) == 0)
+					SetKey(g_k_last, g_tmp)
 			}
 			If (HasKey(g_k_w) != 0)
 				Return
-			HomeJoin(g_cfg, PATH_CAP, g_old_win)
-			If (g_cfg[0] == 0)
+			HomeJoin(g_tmp, PATH_CAP, g_old_win)
+			g_cfg = g_tmp
+			If (g_cfg.Len() == 0)
 				Return
-			If (Exists(g_cfg) == 0)
+			Char_8 *cfgp = g_cfg
+			If (Exists(cfgp) == 0)
 				Return
 			Char_8 modeR[] = "r"
-			UInt_64 fp = fopen(g_cfg, modeR)
+			UInt_64 fp = fopen(cfgp, modeR)
 			If (fp == 0)
 				Return
 			While (fgets(g_line, 512, fp) != 0)
@@ -739,15 +781,27 @@ Namespace ehs
 
 		Void DeleteOld()
 		{
-			HomeJoin(g_cfg, PATH_CAP, g_old_path)
-			If (g_cfg[0] != 0)
-				unlink(g_cfg)
-			HomeJoin(g_cfg, PATH_CAP, g_old_last)
-			If (g_cfg[0] != 0)
-				unlink(g_cfg)
-			HomeJoin(g_cfg, PATH_CAP, g_old_win)
-			If (g_cfg[0] != 0)
-				unlink(g_cfg)
+			HomeJoin(g_tmp, PATH_CAP, g_old_path)
+			g_cfg = g_tmp
+			If (g_cfg.Len() != 0)
+			{
+				Char_8 *cfgp = g_cfg
+				unlink(cfgp)
+			}
+			HomeJoin(g_tmp, PATH_CAP, g_old_last)
+			g_cfg = g_tmp
+			If (g_cfg.Len() != 0)
+			{
+				Char_8 *cfgp2 = g_cfg
+				unlink(cfgp2)
+			}
+			HomeJoin(g_tmp, PATH_CAP, g_old_win)
+			g_cfg = g_tmp
+			If (g_cfg.Len() != 0)
+			{
+				Char_8 *cfgp3 = g_cfg
+				unlink(cfgp3)
+			}
 			Return
 		}
 
@@ -757,18 +811,24 @@ Namespace ehs
 				Return 1
 			If (dir[0] == 0)
 				Return 1
-			Join(g_cfg, PATH_CAP, dir, g_cfg_name)
-			If (LoadFile(g_cfg) != 0)
+			Join(g_tmp, PATH_CAP, dir, g_cfg_name)
+			g_cfg = g_tmp
+			Char_8 *cfgp = g_cfg
+			If (LoadFile(cfgp) != 0)
 				Return 1
-			g_user[0] = 0
-			GetKey(g_k_path, g_user, PATH_CAP)
-			If (g_user[0] != 0)
+			g_user = ""
+			GetKey(g_k_path, g_tmp, PATH_CAP)
+			g_user = g_tmp
+			If (g_user.Len() != 0)
 			{
-				If (Resolve(g_user) == 0)
+				Char_8 *userp = g_user
+				If (Resolve(userp) == 0)
 					Return 0
 			}
 			If (Resolve(dir) == 0)
 				Return 0
+			g_keys.Clear()
+			g_vals.Clear()
 			g_key_n = 0
 			Return 1
 		}
@@ -841,6 +901,8 @@ Namespace ehs
 
 		UInt_64 LoadSaved()
 		{
+			g_keys.Clear()
+			g_vals.Clear()
 			g_key_n = 0
 			If (LoadStudioSaved() == 0)
 				Return 0
@@ -878,9 +940,11 @@ Namespace ehs
 			}
 			If (LoadSavedFromPathEnv() == 0)
 				Return 0
-			If (ReadOldLine(g_old_path, g_user, PATH_CAP) != 0)
+			If (ReadOldLine(g_old_path, g_tmp, PATH_CAP) != 0)
 				Return 1
-			If (Resolve(g_user) != 0)
+			g_user = g_tmp
+			Char_8 *userp = g_user
+			If (Resolve(userp) != 0)
 				Return 1
 			MigrateOldSession()
 			Return 0
@@ -888,14 +952,17 @@ Namespace ehs
 
 		Void Save()
 		{
-			If (g_tools[0] == 0)
+			If (g_tools.Len() == 0)
 				Return
-			SetKey(g_k_path, g_tools)
-			ConfigPath(g_cfg, PATH_CAP)
-			If (g_cfg[0] == 0)
+			Char_8 *toolsp = g_tools
+			SetKey(g_k_path, toolsp)
+			ConfigPath(g_tmp, PATH_CAP)
+			g_cfg = g_tmp
+			If (g_cfg.Len() == 0)
 				Return
 			Char_8 modeW[] = "w"
-			UInt_64 fp = fopen(g_cfg, modeW)
+			Char_8 *cfgp = g_cfg
+			UInt_64 fp = fopen(cfgp, modeW)
 			If (fp == 0)
 				Return
 			UInt_64 i = 0
@@ -1071,7 +1138,9 @@ Namespace ehs
 			ehs::Build::Ensure()
 			If (g_ready != 0)
 			{
-				ehs::Build::LockPaths(g_tools, g_heap)
+				Char_8 *toolsp = g_tools
+				Char_8 *heapp = g_heap
+				ehs::Build::LockPaths(toolsp, heapp)
 				Return 0
 			}
 			Char_8 envTools[512]
@@ -1081,16 +1150,21 @@ Namespace ehs
 				{
 					If (LoadStudioSaved() != 0)
 					{
-						Dirname(g_tools, g_dir, PATH_CAP)
+						Char_8 *toolsp = g_tools
+						Dirname(toolsp, g_dir, PATH_CAP)
 						If (LoadSavedFromDir(g_dir) != 0)
 						{
+							g_keys.Clear()
+							g_vals.Clear()
 							g_key_n = 0
 							MigrateOldSession()
 						}
 					}
 					Resolve(envTools)
 					Save()
-					ehs::Build::LockPaths(g_tools, g_heap)
+					Char_8 *toolsp2 = g_tools
+					Char_8 *heapp = g_heap
+					ehs::Build::LockPaths(toolsp2, heapp)
 					g_ready = 1
 					Return 0
 				}
@@ -1098,7 +1172,9 @@ Namespace ehs
 			If (LoadSaved() == 0)
 			{
 				Save()
-				ehs::Build::LockPaths(g_tools, g_heap)
+				Char_8 *toolsp = g_tools
+				Char_8 *heapp = g_heap
+				ehs::Build::LockPaths(toolsp, heapp)
 				g_ready = 1
 				Return 0
 			}
@@ -1106,7 +1182,9 @@ Namespace ehs
 				Return 1
 			MigrateOldSession()
 			Save()
-			ehs::Build::LockPaths(g_tools, g_heap)
+			Char_8 *toolsp3 = g_tools
+			Char_8 *heapp3 = g_heap
+			ehs::Build::LockPaths(toolsp3, heapp3)
 			g_ready = 1
 			Return 0
 		}
@@ -1117,13 +1195,17 @@ Namespace ehs
 			ConfigPath(oldCfg, 512)
 			If (Prompt() != 0)
 				Return 1
-			ConfigPath(g_cfg, PATH_CAP)
+			ConfigPath(g_tmp, PATH_CAP)
+			g_cfg = g_tmp
 			If (oldCfg[0] != 0)
 			{
-				If (StrEq(oldCfg, g_cfg) == 0)
+				Char_8 *cfgp = g_cfg
+				If (StrEq(oldCfg, cfgp) == 0)
 					unlink(oldCfg)
 			}
-			ehs::Build::LockPaths(g_tools, g_heap)
+			Char_8 *toolsp = g_tools
+			Char_8 *heapp = g_heap
+			ehs::Build::LockPaths(toolsp, heapp)
 			g_ready = 1
 			Return 0
 		}

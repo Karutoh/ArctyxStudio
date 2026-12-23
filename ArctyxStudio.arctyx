@@ -74,6 +74,7 @@ file=src/XdgShell_Linux.arc
 file=src/Xkb_Linux.arc
 file=src/Xkb_MacOS.arc
 file=src/Xkb_Windows.arc
+library=../ASL/ASL.dll
 bot_console=1
 bot_build=1
 bot_debug=1

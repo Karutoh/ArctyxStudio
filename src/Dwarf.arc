@@ -1769,6 +1769,9 @@ Namespace ehs
 			UInt_64 best = 0
 			UInt_64 bestDist = 4294967295
 			UInt_64 have = 0
+			UInt_64 next = 0
+			UInt_64 nextDist = 4294967295
+			UInt_64 haveNext = 0
 			i = 0
 			While (i < g_nrows)
 			{
@@ -1777,7 +1780,20 @@ Namespace ehs
 					UInt_64 rl = RowLine(i)
 					UInt_64 dist = 0
 					If (rl >= line)
+					{
 						dist = rl - line
+						If (haveNext == 0)
+						{
+							next = i
+							nextDist = dist
+							haveNext = 1
+						}
+						Elif (dist < nextDist)
+						{
+							next = i
+							nextDist = dist
+						}
+					}
 					Else
 						dist = line - rl
 					If (have == 0)
@@ -1794,6 +1810,8 @@ Namespace ehs
 				}
 				++i
 			}
+			If (haveNext != 0)
+				Return 0, RowAddr(next)
 			If (have == 0)
 				Return 1, 0
 			Return 0, RowAddr(best)

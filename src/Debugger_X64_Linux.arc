@@ -3276,6 +3276,21 @@ Namespace ehs
 			Return WatchSetType(WatchViewLocal(viewRow), ty)
 		}
 
+		UInt_64 WatchViewCanHeapSize(UInt_64 viewRow)
+		{
+			Return LocalCanHeapSize(WatchViewLocal(viewRow))
+		}
+
+		Char_8 *WatchViewSizeText(UInt_64 viewRow)
+		{
+			Return WatchSizeText(WatchViewLocal(viewRow))
+		}
+
+		UInt_64 WatchViewApplySize(UInt_64 viewRow, Char_8 *sizeText)
+		{
+			Return WatchApplySize(WatchViewLocal(viewRow), sizeText)
+		}
+
 		UInt_64 LocalIsParam(UInt_64 i)
 		{
 			If (i >= g_local_n)

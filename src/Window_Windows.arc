@@ -1,5 +1,4 @@
 /* Win32 software-framebuffer window for Arctyx Studio. */
-#include "../../../CLionProjects/Arctyx/std/Console.arc"
 #include "Libc.arc"
 #include "Xkb.arc"
 #include "Buffer.arc"
@@ -524,10 +523,15 @@ Namespace ehs
 				ehs::Buffer::InsertNewline()
 				Return
 			}
-			/* XKB_KEY_Tab — InsertChar already accepts '\t' (display expands to TAB_STOP). */
-			If (sym == 65289)
+			/* XKB_KEY_Tab / ISO_Left_Tab. Multi-line selection indents or unindents every selected line. */
+			If (sym == 65289 || sym == 65056)
 			{
-				ehs::Buffer::InsertChar(9)
+				If (sym == 65056 || ehs::Xkb::ShiftDown() != 0)
+					ehs::Buffer::UnindentLines()
+				Elif (ehs::Buffer::SelSpansLines() != 0)
+					ehs::Buffer::IndentLines()
+				Else
+					ehs::Buffer::InsertChar(9)
 				Return
 			}
 			UInt_64 shift = ehs::Xkb::ShiftDown()
@@ -1084,8 +1088,7 @@ Namespace ehs
 			g_hwnd = CreateWindowExA(0, cls, title, 13565952, g_pos_x, g_pos_y, g_width, g_height, 0, 0, inst, 0)
 			If (g_hwnd == 0)
 			{
-				Char_8 err[] = "CreateWindow failed"
-				ehs::Console::WriteLn(err, 19)
+				Console::WriteLn("CreateWindow failed")
 				Return 1
 			}
 			UInt_64 margins = malloc(16)

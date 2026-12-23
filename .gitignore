@@ -5,6 +5,12 @@
 /ArctyxStudio.exe
 /ArctyxStudio-macos
 *.exe
+/ASL.dll
+/ASL.so
+/ASL.dylib
+/ASL/*.dll
+/ASL/*.so
+/ASL/*.dylib
 /Arctyx Studio
 /Arctyx Studio.new
 /Arctyx Studio.old

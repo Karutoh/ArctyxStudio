@@ -1,5 +1,4 @@
 /* Pure-Arctyx Wayland xdg-shell window (no libarctyx_studio.so). */
-#include "../../../CLionProjects/Arctyx/std/Console.arc"
 #include "Libc.arc"
 #include "Wayland.arc"
 #include "XdgShell.arc"
@@ -1052,10 +1051,15 @@ Namespace ehs
 				ehs::Buffer::InsertNewline()
 				Return
 			}
-			/* XKB_KEY_Tab — InsertChar already accepts '\t' (display expands to TAB_STOP). */
-			If (sym == 65289)
+			/* XKB_KEY_Tab / ISO_Left_Tab. Multi-line selection indents or unindents every selected line. */
+			If (sym == 65289 || sym == 65056)
 			{
-				ehs::Buffer::InsertChar(9)
+				If (sym == 65056 || ehs::Xkb::ShiftDown() != 0)
+					ehs::Buffer::UnindentLines()
+				Elif (ehs::Buffer::SelSpansLines() != 0)
+					ehs::Buffer::IndentLines()
+				Else
+					ehs::Buffer::InsertChar(9)
 				Return
 			}
 			UInt_64 shift = ehs::Xkb::ShiftDown()
@@ -1597,8 +1601,7 @@ Namespace ehs
 			g_display = ehs::Wayland::Connect(0)
 			If (g_display == 0)
 			{
-				Char_8 err[] = "Wayland connect failed"
-				ehs::Console::WriteLn(err, 22)
+				Console::WriteLn("Wayland connect failed")
 				Return 1
 			}
 			g_registry = ehs::Wayland::GetRegistry(g_display)
@@ -1629,8 +1632,7 @@ Namespace ehs
 
 			If (g_compositor == 0)
 			{
-				Char_8 err2[] = "Missing compositor/shm/xdg_wm_base"
-				ehs::Console::WriteLn(err2, 34)
+				Console::WriteLn("Missing compositor/shm/xdg_wm_base")
 				Return 1
 			}
 			If (g_shm == 0)

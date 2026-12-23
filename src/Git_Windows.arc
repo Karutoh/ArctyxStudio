@@ -21,20 +21,20 @@ Namespace ehs
 			Char_8 c[] = "C:\\Program Files (x86)\\Git\\cmd\\git.exe"
 			If (access(a, 0) == 0)
 			{
-				CopyZ(g_git_bin, a, 256)
+				g_git_bin = a
 				Return 0
 			}
 			If (access(b, 0) == 0)
 			{
-				CopyZ(g_git_bin, b, 256)
+				g_git_bin = b
 				Return 0
 			}
 			If (access(c, 0) == 0)
 			{
-				CopyZ(g_git_bin, c, 256)
+				g_git_bin = c
 				Return 0
 			}
-			CopyZ(g_git_bin, g_git_name, 256)
+			g_git_bin = g_git_name
 			Return 0
 		}
 
@@ -157,7 +157,8 @@ Namespace ehs
 			g_cmd[0] = 0
 			FindGitBin()
 			UInt_64 *a = (UInt_64 *)argv
-			a[0] = g_git_bin
+			Char_8 *binp = g_git_bin
+			a[0] = binp
 			UInt_64 ai = 0
 			While (ai < 16)
 			{

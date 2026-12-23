@@ -226,7 +226,7 @@ Namespace ehs
 		UInt_64 g_ex_dirty = 1
 		UInt_64 g_ex_kind[96]
 		UInt_64 g_ex_depth[96]
-		Char_8 g_ex_paths[24576]
+		Vector<Str_8> g_ex_paths
 		Char_8 g_ex_tmp_names[3072]
 		UInt_64 g_ex_tmp_kind[48]
 		UInt_64 g_ex_tmp_n = 0
@@ -251,7 +251,7 @@ Namespace ehs
 		/* Dropdown row height — must exceed FONT_H with visible pad. */
 		UInt_64 MENU_ITEM_H = 34
 		Char_8 g_linebuf[256]
-		Char_8 g_tab_paths[4096]
+		Vector<Str_8> g_tab_paths
 		/* Stable label storage — locals expire; TextW/StrLen need live pointers. */
 		Char_8 g_ml_file[] = "File"
 		Char_8 g_ml_edit[] = "Edit"
@@ -1277,9 +1277,32 @@ Namespace ehs
 
 		Char_8 *TabPath(UInt_64 i)
 		{
-			Char_8 *base = g_tab_paths
-			UInt_64 off = i * TAB_PATH_CAP
-			Return base + off
+			If (i >= g_tab_paths.Size())
+			{
+				g_path_buf[0] = 0
+				Return g_path_buf
+			}
+			Str_8 *slots = g_tab_paths
+			Char_8 *p = slots[i]
+			Return p
+		}
+
+		Void SetTabPath(UInt_64 i, Char_8 *path)
+		{
+			Str_8 item
+			If (path == 0)
+				item = ""
+			Else
+				item = path
+			While (g_tab_paths.Size() <= i)
+			{
+				Str_8 empty
+				empty = ""
+				g_tab_paths.Push(empty)
+			}
+			Str_8 *slots = g_tab_paths
+			slots[i] = item
+			Return
 		}
 
 		Char_8 *TabTitle(UInt_64 i)
@@ -1391,6 +1414,7 @@ Namespace ehs
 			ehs::FindBar::Blur()
 			If (g_tab_count <= 1)
 			{
+				g_tab_paths.Clear()
 				g_tab_count = 0
 				g_active_tab = 0
 				If (ehs::Buffer::Modified() != 0)
@@ -1402,12 +1426,7 @@ Namespace ehs
 				PersistProjectSession()
 				Return
 			}
-			UInt_64 i = idx
-			While (i + 1 < g_tab_count)
-			{
-				CopyZ(TabPath(i), TabPath(i + 1), TAB_PATH_CAP)
-				++i
-			}
+			g_tab_paths.Erase(idx)
 			g_tab_count = g_tab_count - 1
 			If (g_active_tab == idx)
 			{
@@ -1475,11 +1494,11 @@ Namespace ehs
 			}
 			If (g_tab_count >= TAB_MAX)
 			{
-				CopyZ(TabPath(g_active_tab), path, TAB_PATH_CAP)
+				SetTabPath(g_active_tab, path)
 				ActivateTab(g_active_tab)
 				Return
 			}
-			CopyZ(TabPath(g_tab_count), path, TAB_PATH_CAP)
+			SetTabPath(g_tab_count, path)
 			g_tab_count = g_tab_count + 1
 			ActivateTab(g_tab_count - 1)
 			Return
@@ -1500,6 +1519,7 @@ Namespace ehs
 			ehs::FindBar::Clear()
 			ehs::FindBar::Close()
 			g_ui_ready = 1
+			g_tab_paths.Clear()
 			g_tab_count = 0
 			g_active_tab = 0
 			g_tab_drag = 0
@@ -1520,12 +1540,16 @@ Namespace ehs
 			g_ex_w = EX_DEFAULT_W
 			g_ex_drag = 0
 			If (ehs::Project::LoadLast() == 0)
+			{
 				ApplyProject()
+			}
 			Else
 			{
 				Char_8 defProj[] = "ArctyxStudio.arctyx"
 				If (ehs::Project::Load(defProj) == 0)
+				{
 					ApplyProject()
+				}
 				Else
 				{
 					ehs::Buffer::Clear()
@@ -1541,8 +1565,14 @@ Namespace ehs
 
 		Char_8 *ExPathSlot(UInt_64 i)
 		{
-			UInt_64 base = (UInt_64)g_ex_paths
-			Return (Char_8 *)(base + i * EX_PATH_CAP)
+			If (i >= g_ex_paths.Size())
+			{
+				g_path_buf[0] = 0
+				Return g_path_buf
+			}
+			Str_8 *slots = g_ex_paths
+			Char_8 *p = slots[i]
+			Return p
 		}
 
 		Char_8 *ExTmpName(UInt_64 i)
@@ -1744,7 +1774,9 @@ Namespace ehs
 		{
 			If (g_ex_n >= EX_MAX)
 				Return
-			CopyZ(ExPathSlot(g_ex_n), rel, EX_PATH_CAP)
+			Str_8 item
+			item = rel
+			g_ex_paths.Push(item)
 			g_ex_kind[g_ex_n] = kind
 			g_ex_depth[g_ex_n] = depth
 			g_ex_n = g_ex_n + 1
@@ -1838,6 +1870,7 @@ Namespace ehs
 
 		Void RebuildExplorer()
 		{
+			g_ex_paths.Clear()
 			g_ex_n = 0
 			g_ex_dirty = 0
 			If (ehs::Project::Loaded() == 0)
@@ -2284,6 +2317,7 @@ Namespace ehs
 		Void ApplyProject()
 		{
 			g_session_lock = 1
+			g_tab_paths.Clear()
 			g_tab_count = 0
 			/* Force ActivateTab to Load even when the new tab index is 0. */
 			g_active_tab = DD_NONE
@@ -3048,6 +3082,30 @@ Namespace ehs
 			Return 10 * CHAR_W
 		}
 
+		/* FillRect ignores SetClip, so scrolled size boxes must be clipped here. */
+		Void DrawWatchHScrollRect(UInt_64 originX, UInt_64 y, UInt_64 rw, UInt_64 rh, UInt_64 color, UInt_64 clipL, UInt_64 clipR)
+		{
+			If (rw == 0)
+				Return
+			If (rh == 0)
+				Return
+			UInt_64 originR = originX + rw
+			If (originR <= g_watch_hscroll)
+				Return
+			UInt_64 drawL = clipL
+			If (originX >= g_watch_hscroll)
+				drawL = originX - g_watch_hscroll
+			UInt_64 drawR = originR - g_watch_hscroll
+			If (drawL < clipL)
+				drawL = clipL
+			If (drawR > clipR)
+				drawR = clipR
+			If (drawR <= drawL)
+				Return
+			ehs::Draw::FillRect(drawL, y, drawR - drawL, rh, color)
+			Return
+		}
+
 		UInt_64 WatchContentMaxW()
 		{
 			UInt_64 cw = CHAR_W
@@ -3059,11 +3117,8 @@ Namespace ehs
 				UInt_64 li = ehs::Debugger::WatchViewLocal(i)
 				UInt_64 nw = 2 + TextW(ehs::Debugger::WatchViewName(i))
 				nw = nw + ehs::Debugger::WatchViewDepth(i) * 2 * cw
-				If (ehs::Debugger::WatchViewDepth(i) == 0)
-				{
-					If (ehs::Debugger::LocalCanHeapSize(li) != 0)
-						nw = WatchSizeColX() + WatchSizeColW() + 2
-				}
+				If (ehs::Debugger::WatchViewCanHeapSize(i) != 0)
+					nw = WatchSizeColX() + WatchSizeColW() + 2
 				If (nw > maxw)
 					maxw = nw
 				UInt_64 tw = WatchTypeColX() + TextW(ehs::Debugger::WatchViewType(i)) + cw
@@ -5090,38 +5145,26 @@ Namespace ehs
 					Elif (depth != 0)
 						nameX = nameX + 2 * CHAR_W
 					ehs::Draw::DrawTextHScroll(nameX, ry, ehs::Debugger::WatchViewName(row), g_watch_hscroll)
-					If (depth == 0)
+					If (ehs::Debugger::WatchViewCanHeapSize(row) != 0)
 					{
-						If (ehs::Debugger::LocalCanHeapSize(li) != 0)
-						{
 						UInt_64 sizeOrigin = listX0 + WatchSizeColX()
 						UInt_64 sw = WatchSizeColW()
 						UInt_64 sface = COL_INPUT
 						If (ehs::WatchSizeBar::Focused() != 0)
 						{
-							If (ehs::WatchSizeBar::Index() == li)
+							If (ehs::WatchSizeBar::Index() == row)
 								sface = COL_BTN
 						}
-						UInt_64 boxL = sizeOrigin
 						UInt_64 boxW = sw - 2
-						If (boxL >= g_watch_hscroll)
-						{
-							ehs::Draw::FillRect(boxL - g_watch_hscroll, ry + 2, boxW, LINE_H - 4, sface)
-						}
-						Elif (boxL + boxW > g_watch_hscroll)
-						{
-							UInt_64 cut = g_watch_hscroll - boxL
-							If (cut < boxW)
-								ehs::Draw::FillRect(listX0, ry + 2, boxW - cut, LINE_H - 4, sface)
-						}
+						DrawWatchHScrollRect(sizeOrigin, ry + 2, boxW, LINE_H - 4, sface, listX0, listR)
 						ehs::Draw::SetBrush(COL_MUTED)
 						Char_8 obr[] = "["
 						Char_8 cbr[] = "]"
 						ehs::Draw::DrawTextHScroll(sizeOrigin + 2, ry, obr, g_watch_hscroll)
-						Char_8 *szTxt = ehs::Debugger::WatchSizeText(li)
+						Char_8 *szTxt = ehs::Debugger::WatchViewSizeText(row)
 						If (ehs::WatchSizeBar::Focused() != 0)
 						{
-							If (ehs::WatchSizeBar::Index() == li)
+							If (ehs::WatchSizeBar::Index() == row)
 								szTxt = ehs::WatchSizeBar::Text()
 						}
 						ehs::Draw::SetBrush(COL_TEXT)
@@ -5130,16 +5173,14 @@ Namespace ehs
 						ehs::Draw::DrawTextHScroll(sizeOrigin + sw - 2 - CHAR_W, ry, cbr, g_watch_hscroll)
 						If (ehs::WatchSizeBar::Focused() != 0)
 						{
-							If (ehs::WatchSizeBar::Index() == li)
+							If (ehs::WatchSizeBar::Index() == row)
 							{
 								If (g_caret_visible != 0)
 								{
 									UInt_64 caretOrigin = sizeOrigin + 2 + CHAR_W + ehs::WatchSizeBar::Cursor() * CHAR_W
-									If (caretOrigin >= g_watch_hscroll)
-										ehs::Draw::FillRect(caretOrigin - g_watch_hscroll, ry + 4, 2, FONT_H - 4, COL_WHITE)
+									DrawWatchHScrollRect(caretOrigin, ry + 4, 2, FONT_H - 4, COL_WHITE, listX0, listR)
 								}
 							}
-						}
 						}
 					}
 					ehs::Draw::SetBrush(COL_ACCENT)
@@ -6688,7 +6729,7 @@ Namespace ehs
 				UInt_64 i = from
 				While (i < to)
 				{
-					CopyZ(TabPath(i), TabPath(i + 1), TAB_PATH_CAP)
+					SetTabPath(i, TabPath(i + 1))
 					g_tab_vis_x[i] = g_tab_vis_x[i + 1]
 					++i
 				}
@@ -6698,12 +6739,12 @@ Namespace ehs
 				UInt_64 i = from
 				While (i > to)
 				{
-					CopyZ(TabPath(i), TabPath(i - 1), TAB_PATH_CAP)
+					SetTabPath(i, TabPath(i - 1))
 					g_tab_vis_x[i] = g_tab_vis_x[i - 1]
 					--i
 				}
 			}
-			CopyZ(TabPath(to), hold, TAB_PATH_CAP)
+			SetTabPath(to, hold)
 			g_tab_vis_x[to] = holdX
 			If (g_active_tab == from)
 				g_active_tab = to
@@ -7483,10 +7524,7 @@ Namespace ehs
 			UInt_64 row = g_watch_vscroll + rel / g_dbg_watch_h
 			If (row >= ln)
 				Return DD_NONE
-			If (ehs::Debugger::WatchViewDepth(row) != 0)
-				Return DD_NONE
-			UInt_64 wi = ehs::Debugger::WatchViewLocal(row)
-			If (ehs::Debugger::LocalCanHeapSize(wi) == 0)
+			If (ehs::Debugger::WatchViewCanHeapSize(row) == 0)
 				Return DD_NONE
 			UInt_64 origin = g_watch_list_x0 + WatchSizeColX()
 			UInt_64 contentX = mx + g_watch_hscroll
@@ -7494,7 +7532,7 @@ Namespace ehs
 				Return DD_NONE
 			If (contentX >= origin + WatchSizeColW())
 				Return DD_NONE
-			Return wi
+			Return row
 		}
 
 		UInt_64 HitWatchNameCol(UInt_64 mx, UInt_64 my)
@@ -7573,13 +7611,13 @@ Namespace ehs
 					/* New File always has a tab — open untitled if none left. */
 					If (g_tab_count == 0)
 					{
-						CopyZ(TabPath(0), g_untitled, TAB_PATH_CAP)
+						SetTabPath(0, g_untitled)
 						g_tab_count = 1
 						g_active_tab = 0
 					}
 					ehs::Buffer::Clear()
 					ehs::Buffer::SetPath(g_untitled)
-					CopyZ(TabPath(g_active_tab), g_untitled, TAB_PATH_CAP)
+					SetTabPath(g_active_tab, g_untitled)
 					g_status_kind = 0
 					ehs::Window::MarkDirty()
 					PersistProjectSession()
@@ -7957,7 +7995,7 @@ Namespace ehs
 						++r
 					}
 					next[511] = 0
-					CopyZ(TabPath(i), next, TAB_PATH_CAP)
+					SetTabPath(i, next)
 					If (i == g_active_tab)
 						ehs::Buffer::SetPath(TabPath(i))
 				}
@@ -9278,7 +9316,7 @@ Namespace ehs
 		{
 			If (ehs::WatchSizeBar::Focused() == 0)
 				Return
-			ehs::Debugger::WatchApplySize(ehs::WatchSizeBar::Index(), ehs::WatchSizeBar::Text())
+			ehs::Debugger::WatchViewApplySize(ehs::WatchSizeBar::Index(), ehs::WatchSizeBar::Text())
 			ehs::WatchSizeBar::Blur()
 			ehs::Window::MarkDirty()
 			Return
@@ -14643,24 +14681,24 @@ Namespace ehs
 						ehs::Window::MarkDirty()
 						Return
 					}
-					If (ehs::Debugger::WatchViewDepth(row) != 0)
-					{
-						ehs::Window::MarkDirty()
-						Return
-					}
 					UInt_64 szHit = HitWatchSizeCol(mx, my)
 					If (szHit != DD_NONE)
 					{
 						ehs::FindBar::Blur()
 						ehs::WatchBar::Blur()
-						ehs::WatchSizeBar::SetText(ehs::Debugger::WatchSizeText(wi))
-						ehs::WatchSizeBar::Focus(wi)
+						ehs::WatchSizeBar::SetText(ehs::Debugger::WatchViewSizeText(szHit))
+						ehs::WatchSizeBar::Focus(szHit)
 						UInt_64 spos = 0
 						UInt_64 sizeOrigin = g_watch_list_x0 + WatchSizeColX()
 						UInt_64 contentX = mx + g_watch_hscroll
 						If (contentX > sizeOrigin + 2 + CHAR_W)
 							spos = (contentX - (sizeOrigin + 2 + CHAR_W)) / CHAR_W
 						ehs::WatchSizeBar::SetCursor(spos)
+						ehs::Window::MarkDirty()
+						Return
+					}
+					If (ehs::Debugger::WatchViewDepth(row) != 0)
+					{
 						ehs::Window::MarkDirty()
 						Return
 					}

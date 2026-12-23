@@ -93,7 +93,8 @@
 				Return 1
 			UInt_64 *a = (UInt_64 *)argv
 			GitBin()
-			a[0] = g_git_bin
+			Char_8 *binp = g_git_bin
+			a[0] = binp
 			a[1] = a1
 			a[2] = 0
 			UInt_64 rc = RunGitArgv(argv)
@@ -109,9 +110,11 @@
 				Return 1
 			UInt_64 *a = (UInt_64 *)argv
 			GitBin()
-			a[0] = g_git_bin
+			Char_8 *binp = g_git_bin
+			Char_8 *rootp = g_root
+			a[0] = binp
 			a[1] = g_dash_c
-			a[2] = g_root
+			a[2] = rootp
 			UInt_64 n = 3
 			If (a1 != 0)
 			{
@@ -147,9 +150,11 @@
 				Return 1
 			UInt_64 *a = (UInt_64 *)argv
 			GitBin()
-			a[0] = g_git_bin
+			Char_8 *binp = g_git_bin
+			Char_8 *rootp = g_root
+			a[0] = binp
 			a[1] = g_dash_c
-			a[2] = g_root
+			a[2] = rootp
 			a[3] = g_diff_cmd
 			UInt_64 n = 4
 			If (cached != 0)
@@ -172,7 +177,8 @@
 
 		Void JoinRoot(Char_8 *dst, UInt_64 cap, Char_8 *rel)
 		{
-			CopyZ(dst, g_root, cap)
+			Char_8 *rootp = g_root
+			CopyZ(dst, rootp, cap)
 			UInt_64 n = StrLen(dst)
 			If (n != 0)
 			{
@@ -215,9 +221,11 @@
 				Return 1
 			UInt_64 *a = (UInt_64 *)argv
 			GitBin()
-			a[0] = g_git_bin
+			Char_8 *binp = g_git_bin
+			Char_8 *rootp = g_root
+			a[0] = binp
 			a[1] = g_dash_c
-			a[2] = g_root
+			a[2] = rootp
 			a[3] = g_diff_cmd
 			a[4] = g_no_color
 			a[5] = g_no_index
@@ -347,7 +355,7 @@
 				}
 				If (found != 0)
 					src = arrow + 4
-				Char_8 *dst = PathSlot(g_file_n)
+				Char_8 *dst = g_path_tmp
 				UInt_64 n = 0
 				If (src < line1)
 				{
@@ -370,7 +378,12 @@
 				}
 				dst[n] = 0
 				If (n != 0)
-					g_file_n = g_file_n + 1
+				{
+					Str_8 item
+					item = dst
+					g_paths.Push(item)
+					g_file_n = g_paths.Size()
+				}
 			}
 			If (g_sel >= g_file_n)
 			{
@@ -444,8 +457,8 @@
 		UInt_64 FindRepo(Char_8 *start)
 		{
 			g_is_repo = 0
-			g_root[0] = 0
-			g_branch[0] = 0
+			g_root = ""
+			g_branch = ""
 			If (start == 0)
 			{
 				SetNote(g_note_norepo)
@@ -456,28 +469,28 @@
 				SetNote(g_note_norepo)
 				Return 1
 			}
-			CopyZ(g_root, start, 256)
+			g_root = start
 			UInt_64 rc = RunGitRepo(g_rev_parse, g_show_top, 0, 0)
 			If (rc != 0)
 			{
-				g_root[0] = 0
+				g_root = ""
 				SetNote(g_note_norepo)
 				Return 1
 			}
 			TrimOut()
 			If (g_out_n == 0)
 			{
-				g_root[0] = 0
+				g_root = ""
 				SetNote(g_note_norepo)
 				Return 1
 			}
-			CopyZ(g_root, (Char_8 *)g_out, 256)
+			g_root = (Char_8 *)g_out
 			g_is_repo = 1
 			rc = RunGitRepo(g_branch_cmd, g_show_cur, 0, 0)
 			If (rc == 0)
 			{
 				TrimOut()
-				CopyZ(g_branch, (Char_8 *)g_out, 128)
+				g_branch = (Char_8 *)g_out
 			}
 			Return 0
 		}
@@ -516,7 +529,7 @@
 			Char_8 *start = g_root
 			If (ehs::Project::Loaded() != 0)
 				start = ehs::Project::Root()
-			Elif (g_root[0] == 0)
+			Elif (g_root.Len() == 0)
 			{
 				getcwd(cwd, 256)
 				start = cwd
@@ -543,18 +556,18 @@
 				SetNote(g_note_norepo)
 				Return 1
 			}
-			CopyZ(g_root, start, 256)
+			g_root = start
 			UInt_64 rc = RunGitRepo(g_init, 0, 0, 0)
 			If (rc != 0)
 			{
 				If (g_out_n != 0)
 				{
 					TrimOut()
-					CopyZ(g_note, (Char_8 *)g_out, 256)
+					g_note = (Char_8 *)g_out
 				}
 				Else
 					SetNote(g_note_norepo)
-				g_root[0] = 0
+				g_root = ""
 				g_is_repo = 0
 				Return rc
 			}
@@ -596,12 +609,14 @@
 
 		Char_8 *Branch()
 		{
-			Return g_branch
+			Char_8 *p = g_branch
+			Return p
 		}
 
 		Char_8 *Note()
 		{
-			Return g_note
+			Char_8 *p = g_note
+			Return p
 		}
 
 		Char_8 *Diff()
@@ -611,7 +626,8 @@
 
 		Char_8 *Root()
 		{
-			Return g_root
+			Char_8 *p = g_root
+			Return p
 		}
 
 		UInt_64 IsRepo()
@@ -669,7 +685,7 @@
 			If (g_out_n != 0)
 			{
 				TrimOut()
-				CopyZ(g_note, (Char_8 *)g_out, 256)
+				g_note = (Char_8 *)g_out
 			}
 			Refresh()
 			Return rc
@@ -683,7 +699,7 @@
 			If (g_out_n != 0)
 			{
 				TrimOut()
-				CopyZ(g_note, (Char_8 *)g_out, 256)
+				g_note = (Char_8 *)g_out
 			}
 			Refresh()
 			Return rc
@@ -703,9 +719,11 @@
 				Return 1
 			UInt_64 *a = (UInt_64 *)argv
 			GitBin()
-			a[0] = g_git_bin
+			Char_8 *binp = g_git_bin
+			Char_8 *rootp = g_root
+			a[0] = binp
 			a[1] = g_dash_c
-			a[2] = g_root
+			a[2] = rootp
 			a[3] = g_commit
 			a[4] = g_dash_m
 			a[5] = g_msg
@@ -722,7 +740,7 @@
 			Elif (g_out_n != 0)
 			{
 				TrimOut()
-				CopyZ(g_note, (Char_8 *)g_out, 256)
+				g_note = (Char_8 *)g_out
 			}
 			Refresh()
 			Return rc

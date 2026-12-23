@@ -87,7 +87,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p Arctyx dist-arctyx
-          gh release download -R Karutoh/Arctyx -p "${{ matrix.arctyx_archive }}" -D dist-arctyx
+          gh release download v1.1.3 -R Karutoh/Arctyx -p "${{ matrix.arctyx_archive }}" -D dist-arctyx
           if [[ "${{ matrix.arctyx_archive }}" == *.zip ]]; then
             py=python3
             command -v python3 >/dev/null 2>&1 || py=python
@@ -149,16 +149,33 @@ jobs:
           if [[ -f "$arctyx/ArctyxTools.exe" ]]; then
             tools="$arctyx/ArctyxTools.exe"
           fi
-          args=(--release --executable --arch "${{ matrix.arch }}" --target "${{ matrix.target }}" --heap "$heap")
+          asl_dir="$(cd .. && pwd)/ASL"
+          if [[ ! -f "$asl_dir/ASL.arctyx" ]]; then
+            mkdir -p "$asl_dir"
+            cp -a ASL/. "$asl_dir/"
+          fi
+          asl_lib="$asl_dir/ASL.so"
+          if [[ "${{ matrix.target }}" == "windows" ]]; then
+            asl_lib="$asl_dir/ASL.dll"
+          elif [[ "${{ matrix.target }}" == "macos" ]]; then
+            asl_lib="$asl_dir/ASL.dylib"
+          fi
+          "$tools" --release --shared --arch "${{ matrix.arch }}" --target "${{ matrix.target }}" --heap "$heap" -o "$asl_lib" "$asl_dir/ASL.arctyx" > asl_build.log 2>&1 || {
+            cat asl_build.log
+            exit 1
+          }
+          args=(--release --executable --arch "${{ matrix.arch }}" --target "${{ matrix.target }}" --heap "$heap" --link "$asl_lib")
           if [[ "${{ matrix.gui }}" == "true" ]]; then
             args+=(--gui)
           else
             args+=(--console)
           fi
           "$tools" "${args[@]}" -o "${{ matrix.output }}" ArctyxStudio.arctyx > arctyx_studio_build.log 2>&1 || {
+            cat asl_build.log
             cat arctyx_studio_build.log
             exit 1
           }
+          cp -a "$asl_lib" .
 
       - name: Smoke test
         if: matrix.windows == false

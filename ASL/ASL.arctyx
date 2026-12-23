@@ -1,0 +1,9 @@
+# ASL shared library
+version=1
+name=ASL
+entry=Main.arc
+output=ASL
+arch=x64
+target=windows
+mode=release
+kind=shared

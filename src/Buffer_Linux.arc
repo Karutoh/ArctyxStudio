@@ -22,7 +22,7 @@ Namespace ehs
 		/* Visible text rows / cols — set by the editor each paint. */
 		UInt_64 g_view_lines = 1
 		UInt_64 g_view_cols = 1
-		Char_8 g_path[512]
+		Str_8 g_path
 		UInt_64 g_ready = 0
 		/* Last disk snapshot while waiting for an external write to settle. */
 		UInt_64 g_disk = 0
@@ -318,7 +318,7 @@ Namespace ehs
 			g_modified = 0
 			g_scroll = 0
 			g_hscroll = 0
-			g_path[0] = 0
+			g_path = ""
 			If (EnsureHistHeaps() != 0)
 				Return 1
 			g_h_n = 0
@@ -379,6 +379,265 @@ Namespace ehs
 			g_anchor = 0
 			g_cursor = g_len
 			EnsureCursorVisible()
+			Return
+		}
+
+		UInt_64 SelSpansLines()
+		{
+			If (HasSel() == 0)
+				Return 0
+			If (g_data == 0)
+				Return 0
+			UInt_64 a = SelStart()
+			UInt_64 b = SelEnd()
+			Char_8 *p = (Char_8 *)g_data
+			While (a < b)
+			{
+				UInt_64 ch = p[a]
+				ch = ch & 255
+				If (ch == 10)
+					Return 1
+				a = a + 1
+			}
+			Return 0
+		}
+
+		UInt_64 SelBlockLast()
+		{
+			If (HasSel() == 0)
+				Return g_cursor
+			UInt_64 b = SelEnd()
+			If (b > SelStart())
+			{
+				If (b > 0)
+				{
+					Char_8 *p = (Char_8 *)g_data
+					UInt_64 ch = p[b - 1]
+					ch = ch & 255
+					If (ch == 10)
+						b = b - 1
+				}
+			}
+			Return b
+		}
+
+		UInt_64 UnindentWidth(UInt_64 lineStart)
+		{
+			If (g_data == 0)
+				Return 0
+			If (lineStart >= g_len)
+				Return 0
+			Char_8 *p = (Char_8 *)g_data
+			UInt_64 ch = p[lineStart]
+			ch = ch & 255
+			If (ch == 9)
+				Return 1
+			UInt_64 n = 0
+			While (n < TAB_STOP)
+			{
+				If (lineStart + n >= g_len)
+					Break
+				UInt_64 sp = p[lineStart + n]
+				sp = sp & 255
+				If (sp != 32)
+					Break
+				n = n + 1
+			}
+			Return n
+		}
+
+		UInt_64 ShiftAfterIndent(UInt_64 pos, UInt_64 start, UInt_64 lastStart)
+		{
+			If (pos < start)
+				Return pos
+			UInt_64 added = 0
+			UInt_64 line = start
+			While (line <= lastStart)
+			{
+				If (line <= pos)
+					added = added + 1
+				UInt_64 le = LineEnd(line)
+				If (le >= g_len)
+					Break
+				line = le + 1
+			}
+			Return pos + added
+		}
+
+		UInt_64 ShiftAfterUnindent(UInt_64 pos, UInt_64 start, UInt_64 lastStart)
+		{
+			If (pos < start)
+				Return pos
+			UInt_64 line = start
+			While (line <= lastStart)
+			{
+				UInt_64 width = UnindentWidth(line)
+				If (pos > line)
+				{
+					If (pos < line + width)
+						pos = line
+					Else
+						pos = pos - width
+				}
+				UInt_64 le = LineEnd(line)
+				If (le >= g_len)
+					Break
+				line = le + 1
+			}
+			Return pos
+		}
+
+		Void IndentLines()
+		{
+			If (g_data == 0)
+				Return
+			UInt_64 hadSel = HasSel()
+			UInt_64 oldA = g_anchor
+			UInt_64 oldC = g_cursor
+			UInt_64 first = g_cursor
+			If (hadSel != 0)
+				first = SelStart()
+			UInt_64 last = SelBlockLast()
+			UInt_64 start = LineStart(first)
+			UInt_64 lastStart = LineStart(last)
+			UInt_64 blockEnd = LineEnd(last)
+			UInt_64 oldLen = blockEnd - start
+			UInt_64 nLines = 0
+			UInt_64 line = start
+			While (line <= lastStart)
+			{
+				nLines = nLines + 1
+				UInt_64 le = LineEnd(line)
+				If (le >= g_len)
+					Break
+				line = le + 1
+			}
+			UInt_64 newLen = oldLen + nLines
+			UInt_64 buf = ehs::Libc::Malloc(newLen + 1)
+			If (buf == 0)
+				Return
+			Char_8 *src = (Char_8 *)g_data
+			Char_8 *dst = (Char_8 *)buf
+			UInt_64 si = start
+			UInt_64 di = 0
+			UInt_64 atLine = 1
+			While (si < blockEnd)
+			{
+				If (atLine != 0)
+				{
+					dst[di] = 9
+					di = di + 1
+					atLine = 0
+				}
+				UInt_64 ch = src[si]
+				ch = ch & 255
+				dst[di] = ch
+				di = di + 1
+				si = si + 1
+				If (ch == 10)
+					atLine = 1
+			}
+			If (atLine != 0)
+			{
+				If (blockEnd == start)
+				{
+					dst[di] = 9
+					di = di + 1
+				}
+				Elif (blockEnd > start)
+				{
+					UInt_64 prev = src[blockEnd - 1]
+					prev = prev & 255
+					If (prev == 10)
+					{
+						dst[di] = 9
+						di = di + 1
+					}
+				}
+			}
+			dst[di] = 0
+			UInt_64 newA = ShiftAfterIndent(oldA, start, lastStart)
+			UInt_64 newC = ShiftAfterIndent(oldC, start, lastStart)
+			If (Replace(start, oldLen, dst, di) == 0)
+			{
+				g_anchor = newA
+				g_cursor = newC
+				If (hadSel == 0)
+					g_anchor = g_cursor
+				EnsureCursorVisible()
+			}
+			ehs::Libc::Free(buf)
+			Return
+		}
+
+		Void UnindentLines()
+		{
+			If (g_data == 0)
+				Return
+			UInt_64 hadSel = HasSel()
+			UInt_64 oldA = g_anchor
+			UInt_64 oldC = g_cursor
+			UInt_64 first = g_cursor
+			If (hadSel != 0)
+				first = SelStart()
+			UInt_64 last = SelBlockLast()
+			UInt_64 start = LineStart(first)
+			UInt_64 lastStart = LineStart(last)
+			UInt_64 blockEnd = LineEnd(last)
+			UInt_64 oldLen = blockEnd - start
+			UInt_64 removed = 0
+			UInt_64 line = start
+			While (line <= lastStart)
+			{
+				removed = removed + UnindentWidth(line)
+				UInt_64 le = LineEnd(line)
+				If (le >= g_len)
+					Break
+				line = le + 1
+			}
+			If (removed == 0)
+				Return
+			UInt_64 newLen = oldLen - removed
+			UInt_64 buf = ehs::Libc::Malloc(newLen + 1)
+			If (buf == 0)
+				Return
+			Char_8 *src = (Char_8 *)g_data
+			Char_8 *dst = (Char_8 *)buf
+			UInt_64 si = start
+			UInt_64 di = 0
+			line = start
+			While (line <= lastStart)
+			{
+				UInt_64 width = UnindentWidth(line)
+				UInt_64 le = LineEnd(line)
+				si = line + width
+				While (si < le)
+				{
+					dst[di] = src[si]
+					di = di + 1
+					si = si + 1
+				}
+				If (le < blockEnd)
+				{
+					dst[di] = 10
+					di = di + 1
+				}
+				If (le >= g_len)
+					Break
+				line = le + 1
+			}
+			dst[di] = 0
+			UInt_64 newA = ShiftAfterUnindent(oldA, start, lastStart)
+			UInt_64 newC = ShiftAfterUnindent(oldC, start, lastStart)
+			If (Replace(start, oldLen, dst, di) == 0)
+			{
+				g_anchor = newA
+				g_cursor = newC
+				If (hadSel == 0)
+					g_anchor = g_cursor
+				EnsureCursorVisible()
+			}
+			ehs::Libc::Free(buf)
 			Return
 		}
 
@@ -761,7 +1020,8 @@ Namespace ehs
 
 		Char_8 *Path()
 		{
-			Return g_path
+			Char_8 *p = g_path
+			Return p
 		}
 
 		Void HistFreeAt(UInt_64 i)
@@ -928,31 +1188,22 @@ Namespace ehs
 		{
 			If (path == 0)
 			{
-				g_path[0] = 0
+				g_path = ""
 				Return
 			}
-			UInt_64 i = 0
-			While (i + 1 < PATH_CAP)
-			{
-				UInt_64 ch = path[i]
-				ch = ch & 255
-				g_path[i] = ch
-				If (ch == 0)
-					Return
-				++i
-			}
-			g_path[PATH_CAP - 1] = 0
+			g_path = path
 			Return
 		}
 
 		UInt_64 Save()
 		{
-			If (g_path[0] == 0)
+			If (g_path.Len() == 0)
 				Return 1
 			UInt_64 flags = ehs::Libc::O_WRONLY
 			flags = flags + ehs::Libc::O_CREAT
 			flags = flags + ehs::Libc::O_TRUNC
-			UInt_64 fd = ehs::Libc::OpenFile(g_path, flags, 420)
+			Char_8 *pathp = g_path
+			UInt_64 fd = ehs::Libc::OpenFile(pathp, flags, 420)
 			If (fd > 9223372036854775807)
 				Return 1
 			UInt_64 n = write(fd, g_data, g_len)
@@ -992,7 +1243,7 @@ Namespace ehs
 			Char_8 *p = (Char_8 *)g_data
 			p[g_len] = 0
 			g_modified = 1
-			If (g_path[0] != 0)
+			If (g_path.Len() != 0)
 				Save()
 			Return 0
 		}
@@ -1568,13 +1819,14 @@ Namespace ehs
 		/* 1 if the open file changed on disk and the editor now shows that text. */
 		UInt_64 ReloadFromDisk()
 		{
-			If (g_path[0] == 0)
+			If (g_path.Len() == 0)
 				Return 0
 			If (Init() != 0)
 				Return 0
 			If (EnsureDiskBufs() != 0)
 				Return 0
-			UInt_64 fd = ehs::Libc::OpenFile(g_path, ehs::Libc::O_RDONLY, 0)
+			Char_8 *pathp = g_path
+			UInt_64 fd = ehs::Libc::OpenFile(pathp, ehs::Libc::O_RDONLY, 0)
 			If (fd > 9223372036854775807)
 				Return 0
 			UInt_64 n = read(fd, g_disk, CAP - 1)
