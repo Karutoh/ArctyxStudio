@@ -333,6 +333,16 @@ Namespace ehs
 				dst[18] = 8
 			Return g_dirent_linux
 		}
+
+		UInt_64 HostLinux()
+		{
+			Return 0
+		}
+
+		UInt_64 HostMac()
+		{
+			Return 1
+		}
 	}
 }
 

@@ -181,6 +181,8 @@ Namespace ehs
 			ch = ch & 255
 			If (ch == 47)
 				Return 1
+			If (ehs::Libc::HostLinux() != 0)
+				Return 0
 			If (ch == 92)
 				Return 1
 			Return 0
@@ -194,6 +196,12 @@ Namespace ehs
 			c0 = c0 & 255
 			If (c0 == 0)
 				Return 0
+			If (ehs::Libc::HostLinux() != 0)
+			{
+				If (c0 == 47)
+					Return 1
+				Return 0
+			}
 			If (IsSep(c0) != 0)
 				Return 1
 			UInt_64 c1 = path[1]
@@ -232,14 +240,17 @@ Namespace ehs
 						Return
 					}
 					/* Keep the slash on a drive root such as C:\ */
-					If (i == 2)
+					If (ehs::Libc::HostLinux() == 0)
 					{
-						UInt_64 c1 = out[1]
-						c1 = c1 & 255
-						If (c1 == 58)
+						If (i == 2)
 						{
-							out[3] = 0
-							Return
+							UInt_64 c1 = out[1]
+							c1 = c1 & 255
+							If (c1 == 58)
+							{
+								out[3] = 0
+								Return
+							}
 						}
 					}
 					out[i] = 0

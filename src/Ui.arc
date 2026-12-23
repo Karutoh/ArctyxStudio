@@ -177,6 +177,7 @@ Namespace ehs
 		Char_8 g_cx_del[] = "Delete"
 		Char_8 g_cx_path[] = "Copy Path"
 		Char_8 g_cx_reveal[] = "Reveal in Explorer"
+		Char_8 g_cx_reveal_linux[] = "Reveal in File Manager"
 		Char_8 g_cx_delmsg[] = "Delete this item?"
 		/* Swallow the double-click that follows a menu/dropdown press. */
 		UInt_64 g_eat_ov_dbl = 0
@@ -328,6 +329,9 @@ Namespace ehs
 		Char_8 g_cmd_arctyx_gh[] = "start \"\" \"https://github.com/Karutoh/Arctyx\""
 		Char_8 g_cmd_github[] = "start \"\" \"https://github.com/Karutoh/ArctyxStudio\""
 		Char_8 g_cmd_wiki[] = "start \"\" \"https://github.com/Karutoh/Arctyx/wiki\""
+		Char_8 g_cmd_arctyx_gh_linux[] = "xdg-open 'https://github.com/Karutoh/Arctyx' >/dev/null 2>&1 &"
+		Char_8 g_cmd_github_linux[] = "xdg-open 'https://github.com/Karutoh/ArctyxStudio' >/dev/null 2>&1 &"
+		Char_8 g_cmd_wiki_linux[] = "xdg-open 'https://github.com/Karutoh/Arctyx/wiki' >/dev/null 2>&1 &"
 		Char_8 g_pt_console[] = "Console"
 		Char_8 g_pt_build[] = "Build"
 		Char_8 g_pt_debugger[] = "Debugger"
@@ -7706,12 +7710,24 @@ Namespace ehs
 			}
 			Elif (menu == 4)
 			{
-				If (item == 0)
-					system(g_cmd_arctyx_gh)
-				Elif (item == 1)
-					system(g_cmd_wiki)
-				Elif (item == 2)
-					system(g_cmd_github)
+				If (ehs::Libc::HostLinux() != 0)
+				{
+					If (item == 0)
+						system(g_cmd_arctyx_gh_linux)
+					Elif (item == 1)
+						system(g_cmd_wiki_linux)
+					Elif (item == 2)
+						system(g_cmd_github_linux)
+				}
+				Else
+				{
+					If (item == 0)
+						system(g_cmd_arctyx_gh)
+					Elif (item == 1)
+						system(g_cmd_wiki)
+					Elif (item == 2)
+						system(g_cmd_github)
+				}
 			}
 			g_menu = 0
 			ehs::Window::MarkDirty()
@@ -7757,7 +7773,7 @@ Namespace ehs
 					Return g_cx_del
 				If (row == 3)
 					Return g_cx_path
-				Return g_cx_reveal
+				Return CtxRevealLabel()
 			}
 			If (g_ctx == 3)
 			{
@@ -7771,7 +7787,7 @@ Namespace ehs
 					Return g_cx_del
 				If (row == 4)
 					Return g_cx_path
-				Return g_cx_reveal
+				Return CtxRevealLabel()
 			}
 			If (g_ctx == 4)
 			{
@@ -7781,11 +7797,11 @@ Namespace ehs
 					Return g_cx_newd
 				If (row == 2)
 					Return g_cx_path
-				Return g_cx_reveal
+				Return CtxRevealLabel()
 			}
 			If (row == 0)
 				Return g_cx_path
-			Return g_cx_reveal
+			Return CtxRevealLabel()
 		}
 
 		UInt_64 CtxItemChars(UInt_64 row)
@@ -8061,8 +8077,20 @@ Namespace ehs
 			Return
 		}
 
+		Char_8 *CtxRevealLabel()
+		{
+			If (ehs::Libc::HostLinux() != 0)
+				Return g_cx_reveal_linux
+			Return g_cx_reveal
+		}
+
 		Void CtxReveal()
 		{
+			If (ehs::Libc::HostLinux() != 0)
+			{
+				CtxRevealLinux()
+				Return
+			}
 			Char_8 cmd[640]
 			Char_8 pre[] = "explorer /select,\""
 			UInt_64 n = 0
@@ -8077,6 +8105,46 @@ Namespace ehs
 				If (n + 3 >= 640)
 					Break
 				cmd[n] = g_ctx_abs[i]
+				++n
+				++i
+			}
+			cmd[n] = 34
+			++n
+			cmd[n] = 0
+			system(cmd)
+			Return
+		}
+
+		Void CtxRevealLinux()
+		{
+			Char_8 cmd[640]
+			Char_8 pre[] = "xdg-open \""
+			UInt_64 n = 0
+			While (pre[n] != 0)
+			{
+				cmd[n] = pre[n]
+				++n
+			}
+			Char_8 parent[512]
+			CopyZ(parent, g_ctx_abs, 512)
+			UInt_64 last = 0
+			UInt_64 i = 0
+			While (parent[i] != 0)
+			{
+				UInt_64 ch = parent[i]
+				ch = ch & 255
+				If (ch == 47)
+					last = i
+				++i
+			}
+			If (last != 0)
+				parent[last] = 0
+			i = 0
+			While (parent[i] != 0)
+			{
+				If (n + 3 >= 640)
+					Break
+				cmd[n] = parent[i]
 				++n
 				++i
 			}

@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 GLYPHS_H = ROOT / "native/linux/font_glyphs.h"
 OUT_BIN = ROOT / "assets/font_hack.bin"
-OUT_ARC = ROOT / "src/FontData_Linux.arc"
+OUT_ARC = ROOT / "src/FontData.arc"
 CELL_W, CELL_H, CELL_BYTES, COUNT = 12, 26, 312, 95
 DATA_BYTES = COUNT * CELL_BYTES
 

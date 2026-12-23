@@ -158,6 +158,16 @@ Namespace ehs
 			closedir(dir)
 			Return
 		}
+
+		UInt_64 HostLinux()
+		{
+			Return 1
+		}
+
+		UInt_64 HostMac()
+		{
+			Return 0
+		}
 	}
 }
 
