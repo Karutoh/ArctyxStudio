@@ -24,13 +24,13 @@ Class Str<T>
 			data[i] = src[i]
 	}
 	
-	Str(Const UInt_64 newLen)
+	Str(Const UInt_64 &newLen)
 	{
 		len = newLen
 		data = New T[newLen + 1];
 	}
 	
-	Str(Const UInt_64 srcLen, Const T *src)
+	Str(Const UInt_64 &srcLen, Const T *src)
 	{
 		len = srcLen;
 		data = New T[len + 1];
@@ -39,53 +39,61 @@ Class Str<T>
 			data[i] = src[i]
 	}
 	
-	Str(Const Str<T> *src)
+	Str(Const Str<T> &src)
 	{
-		len = src->len
-		data = New T[len + 1];
-		
-		For (UInt_64 i = 0; i < len + 1; ++i)
-			data[i] = src->data[i]
-	}
-	
-	Str(Move Str<T> *src)
-	{
-		len = src->len
-		data = src->data
-		
-		src->len = 0
-		src->data = Null
-	}
-	
-	Void =(Const Str<T> *src)
-	{
-		If (this == src)
-			Return
-		
-		DelArr data
-		len = src->len
-		data = New T[len + 1]
-		
-		If (src->data)
+		If (src.len)
 		{
+			len = src.len
+			data = New T[len + 1]
+			
 			For (UInt_64 i = 0; i < len + 1; ++i)
-				data[i] = src->data[i]
+				data[i] = src.data[i]
 		}
 		Else
-			data[0] = 0
+		{
+			len = 0
+			data = Null
+		}
 	}
 	
-	Void =(Move Str<T> *src)
+	Str(Mv Str<T> &src)
+	{
+		len = src.len
+		data = src.data
+		
+		src.len = 0
+		src.data = Null
+	}
+	
+	Void =(Const Str<T> &src)
+	{
+		If (src.len)
+		{
+			len = src.len
+			DelArr data
+			data = New T[len + 1]
+			
+			For (UInt_64 i = 0; i < len + 1; ++i)
+				data[i] = src.data[i]
+		}
+		Else
+		{
+			len = 0
+			data = Null
+		}
+	}
+	
+	Void =(Mv Str<T> &src)
 	{
 		If (this == src)
 			Return
 		
 		DelArr data
-		len = src->len
-		data = src->data
+		len = src.len
+		data = src.data
 		
-		src->len = 0
-		src->data = Null
+		src.len = 0
+		src.data = Null
 	}
 
 	UInt_64 Len() Const
@@ -93,7 +101,7 @@ Class Str<T>
 		Return len
 	}
 
-	T *()
+	T *() Const
 	{
 		Return data
 	}
@@ -143,7 +151,7 @@ Class Str<T>
 	}
 }
 
-Str<T> +<T>(Const T* left, Const Str<T> right)
+Str<T> +<T>(Const T* left, Const Str<T> &right)
 {
 	Const UInt_64 leftLen = Str<T>::GetLen(left)
 	
@@ -154,21 +162,6 @@ Str<T> +<T>(Const T* left, Const Str<T> right)
 		
 	For (UInt_64 i = 0; i < right.Len() + 1; ++i)
 		result[i + leftLen] = right[i]
-		
-	Return result
-}
-
-Str<T> +<T>(Const T* left, Const Str<T> *right)
-{
-	Const UInt_64 leftLen = Str<T>::GetLen(left)
-	
-	Str<T> result(leftLen + right->Len())
-	
-	For (UInt_64 i = 0; i < leftLen; ++i)
-		result[i] = left[i]
-		
-	For (UInt_64 i = 0; i < right->Len() + 1; ++i)
-		result[i + leftLen] = (*right)[i]
 		
 	Return result
 }

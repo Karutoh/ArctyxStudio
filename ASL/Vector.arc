@@ -14,13 +14,13 @@ Class Vector<T>
 		data = Null
 	}
 	
-	Vector(Const UInt_64 newSize)
+	Vector(Const UInt_64 &newSize)
 	{
 		size = newSize
 		data = New T[size]
 	}
 	
-	Vector(Const T *in, Const UInt_64 inSize)
+	Vector(Const T *in, Const UInt_64 &inSize)
 	{
 		size = inSize
 		data = New T[size]
@@ -29,16 +29,7 @@ Class Vector<T>
 			data[i] = in[i]
 	}
 	
-	Vector(Const Vector<T> *src)
-	{
-		size = src->size
-		data = New T[size]
-		
-		For (UInt_64 i = 0; i < size; ++i)
-			data[i] = src->data[i]
-	}
-	
-	Vector(Const Vector<T> src)
+	Vector(Const Vector<T> &src)
 	{
 		size = src.size
 		data = New T[size]
@@ -47,34 +38,16 @@ Class Vector<T>
 			data[i] = src.data[i]
 	}
 	
-	Vector(Move Vector<T> *src)
+	Vector(Mv Vector<T> &src)
 	{
-		size = src->size
-		data = src->data
+		size = src.size
+		data = src.data
 		
-		src->size = 0
-		src->data = Null
+		src.size = 0
+		src.data = Null
 	}
 	
-	Void =(Const Vector<T> *src)
-	{
-		If (this == src)
-			Return
-		
-		DelArr data
-		size = src->size
-		If (size)
-		{
-			data = New T[size]
-			
-			For (UInt_64 i = 0; i < size; ++i)
-				data[i] = src->data[i]
-		}
-		Else
-			data = Null
-	}
-	
-	Void =(Const Vector<T> src)
+	Void =(Const Vector<T> &src)
 	{
 		DelArr data
 		size = src.size
@@ -89,19 +62,19 @@ Class Vector<T>
 			data = Null
 	}
 	
-	Void =(Move Vector<T> *src)
+	Void =(Mv Vector<T> &src)
 	{
 		If (this == src)
 			Return
 			
-		size = src->size
-		data = src->data
+		size = src.size
+		data = src.data
 		
-		src->size = 0
-		src->data = Null
+		src.size = 0
+		src.data = Null
 	}
 	
-	T *()
+	T *() Const
 	{
 		Return data
 	}
@@ -118,7 +91,7 @@ Class Vector<T>
 		size = 0
 	}
 	
-	Void Erase(UInt_64 at)
+	Void Erase(Const UInt_64 &at)
 	{
 		If (at >= size)
 			Return
@@ -149,7 +122,7 @@ Class Vector<T>
 		DelArr oldData
 	}
 	
-	Void Push(T in)
+	Void Push(T &in)
 	{
 		If (size)
 		{

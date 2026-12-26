@@ -739,7 +739,7 @@ Namespace ehs
 			Char_8 k23[] = "Alias"
 			Char_8 k24[] = "Priv"
 			Char_8 k25[] = "Prot"
-			Char_8 k26[] = "Move"
+			Char_8 k26[] = "Mv"
 			Char_8 k27[] = "this"
 			Char_8 t0[] = "Void"
 			Char_8 t1[] = "Bool"
@@ -3158,9 +3158,9 @@ Namespace ehs
 
 		Void ClampWatchScroll()
 		{
-			UInt_64 mv = WatchMaxVScroll()
-			If (g_watch_vscroll > mv)
-				g_watch_vscroll = mv
+			UInt_64 maxv = WatchMaxVScroll()
+			If (g_watch_vscroll > maxv)
+				g_watch_vscroll = maxv
 			UInt_64 mh = WatchMaxHScroll()
 			If (g_watch_hscroll > mh)
 				g_watch_hscroll = mh
@@ -3357,9 +3357,9 @@ Namespace ehs
 
 		Void ClampStackScroll()
 		{
-			UInt_64 mv = StackMaxVScroll()
-			If (g_stack_vscroll > mv)
-				g_stack_vscroll = mv
+			UInt_64 maxv = StackMaxVScroll()
+			If (g_stack_vscroll > maxv)
+				g_stack_vscroll = maxv
 			UInt_64 mh = StackMaxHScroll()
 			If (g_stack_hscroll > mh)
 				g_stack_hscroll = mh
@@ -3586,9 +3586,9 @@ Namespace ehs
 
 		Void ClampBpScroll()
 		{
-			UInt_64 mv = BpMaxVScroll()
-			If (g_bp_vscroll > mv)
-				g_bp_vscroll = mv
+			UInt_64 maxv = BpMaxVScroll()
+			If (g_bp_vscroll > maxv)
+				g_bp_vscroll = maxv
 			UInt_64 mh = BpMaxHScroll()
 			If (g_bp_hscroll > mh)
 				g_bp_hscroll = mh
@@ -3817,9 +3817,9 @@ Namespace ehs
 
 		Void ClampConScroll()
 		{
-			UInt_64 mv = ConMaxVScroll()
-			If (g_con_vscroll > mv)
-				g_con_vscroll = mv
+			UInt_64 maxv = ConMaxVScroll()
+			If (g_con_vscroll > maxv)
+				g_con_vscroll = maxv
 			UInt_64 mh = ConMaxHScroll()
 			If (g_con_hscroll > mh)
 				g_con_hscroll = mh
@@ -3828,8 +3828,8 @@ Namespace ehs
 
 		Void ConUpdateFollow()
 		{
-			UInt_64 mv = ConMaxVScroll()
-			If (g_con_vscroll >= mv)
+			UInt_64 maxv = ConMaxVScroll()
+			If (g_con_vscroll >= maxv)
 				g_con_follow = 1
 			Else
 				g_con_follow = 0
@@ -11764,9 +11764,9 @@ Namespace ehs
 
 		Void ClampDepScroll()
 		{
-			UInt_64 mv = DepMaxVScroll()
-			If (g_dep_scroll > mv)
-				g_dep_scroll = mv
+			UInt_64 maxv = DepMaxVScroll()
+			If (g_dep_scroll > maxv)
+				g_dep_scroll = maxv
 			UInt_64 mh = DepMaxHScroll()
 			If (g_dep_hscroll > mh)
 				g_dep_hscroll = mh
@@ -11994,9 +11994,9 @@ Namespace ehs
 
 		Void ClampExScroll()
 		{
-			UInt_64 mv = ExMaxVScroll()
-			If (g_ex_scroll > mv)
-				g_ex_scroll = mv
+			UInt_64 maxv = ExMaxVScroll()
+			If (g_ex_scroll > maxv)
+				g_ex_scroll = maxv
 			UInt_64 mh = ExMaxHScroll()
 			If (g_ex_hscroll > mh)
 				g_ex_hscroll = mh

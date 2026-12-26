@@ -484,13 +484,15 @@
 				SetNote(g_note_norepo)
 				Return 1
 			}
-			g_root = (Char_8 *)g_out
+			Char_8 *rootOut = (Char_8 *)g_out
+			g_root = rootOut
 			g_is_repo = 1
 			rc = RunGitRepo(g_branch_cmd, g_show_cur, 0, 0)
 			If (rc == 0)
 			{
 				TrimOut()
-				g_branch = (Char_8 *)g_out
+				Char_8 *branchOut = (Char_8 *)g_out
+				g_branch = branchOut
 			}
 			Return 0
 		}
@@ -563,7 +565,8 @@
 				If (g_out_n != 0)
 				{
 					TrimOut()
-					g_note = (Char_8 *)g_out
+					Char_8 *initOut = (Char_8 *)g_out
+					g_note = initOut
 				}
 				Else
 					SetNote(g_note_norepo)
@@ -685,7 +688,8 @@
 			If (g_out_n != 0)
 			{
 				TrimOut()
-				g_note = (Char_8 *)g_out
+				Char_8 *pullOut = (Char_8 *)g_out
+				g_note = pullOut
 			}
 			Refresh()
 			Return rc
@@ -699,7 +703,8 @@
 			If (g_out_n != 0)
 			{
 				TrimOut()
-				g_note = (Char_8 *)g_out
+				Char_8 *pushOut = (Char_8 *)g_out
+				g_note = pushOut
 			}
 			Refresh()
 			Return rc
@@ -740,7 +745,8 @@
 			Elif (g_out_n != 0)
 			{
 				TrimOut()
-				g_note = (Char_8 *)g_out
+				Char_8 *commitOut = (Char_8 *)g_out
+				g_note = commitOut
 			}
 			Refresh()
 			Return rc
