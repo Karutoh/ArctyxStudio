@@ -34,7 +34,7 @@ Almost the entire application is written in Arctyx. Platform windowing uses the 
 
 Each archive includes the Studio binary, the ASL shared library, ASL sources, assets, and examples. Launch with `./arctyx-studio` on Linux and macOS, or `arctyx-studio.cmd` on Windows. Install Arctyx separately, then point Studio at that toolchain on first launch. Linux still needs a Wayland compositor plus `libwayland-client`, `libwayland-cursor`, and `libxkbcommon`.
 
-A tag named `v*` publishes the packages. Pushes and pull requests to `main` build and test the same packages. Each CI job downloads the matching archive from the [Arctyx v1.1.3 release](https://github.com/Karutoh/Arctyx/releases/tag/v1.1.3), builds ASL, and compiles Studio with that toolchain.
+A tag named `v*` publishes the packages. Pushes and pull requests to `main` build and test the same packages. Each CI job downloads the matching archive from the [Arctyx v1.2.0 release](https://github.com/Karutoh/Arctyx/releases/tag/v1.2.0), builds ASL, and compiles Studio with that toolchain.
 
 Local layout:
 

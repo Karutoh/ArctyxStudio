@@ -87,7 +87,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p Arctyx dist-arctyx
-          gh release download v1.1.3 -R Karutoh/Arctyx -p "${{ matrix.arctyx_archive }}" -D dist-arctyx
+          gh release download v1.2.0 -R Karutoh/Arctyx -p "${{ matrix.arctyx_archive }}" -D dist-arctyx
           if [[ "${{ matrix.arctyx_archive }}" == *.zip ]]; then
             py=python3
             command -v python3 >/dev/null 2>&1 || py=python
