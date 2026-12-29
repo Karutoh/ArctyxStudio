@@ -1,0 +1,290 @@
+/* Polymorphic Studio widget base. Derived widgets override Draw / input. */
+#include "Draw.actx"
+#include "Window.actx"
+
+Const UInt_64 COMP_CHAR_W = 12
+Const UInt_64 COMP_FONT_H = 26
+Const UInt_64 COMP_PAD = 8
+Const UInt_64 COMP_BAR_H = 32
+Const UInt_64 COMP_KID_MAX = 256
+
+Const UInt_64 COMP_COL_BG = 4279834905
+Const UInt_64 COMP_COL_MENU = 4280427042
+Const UInt_64 COMP_COL_TEXT = 4293190884
+Const UInt_64 COMP_COL_WHITE = 4294967295
+Const UInt_64 COMP_COL_ACCENT = 4280391419
+Const UInt_64 COMP_COL_BORDER = 4282137660
+Const UInt_64 COMP_COL_MUTED = 4288256409
+Const UInt_64 COMP_COL_BTN = 4282269250
+Const UInt_64 COMP_COL_INPUT = 4279572370
+Const UInt_64 COMP_COL_HOVER = 4278798193
+Const UInt_64 COMP_COL_CLOSE = 4293226787
+Const UInt_64 COMP_COL_MARK = 4294960640
+Const UInt_64 COMP_COL_SEL = 4280702792
+Const UInt_64 COMP_COL_CONSOLE = 4279374354
+Const UInt_64 COMP_COL_TAB_IDLE = 4280624422
+Const UInt_64 COMP_COL_TAB_ACTIVE = 4279834905
+
+UInt_64 gCompCaret = 1
+
+UInt_64 CompTextY(UInt_64 barY, UInt_64 barH)
+{
+	UInt_64 off = barH - COMP_FONT_H
+	off = off / 2
+	Return barY + off
+}
+
+UInt_64 CompTextW(Char_8 *s)
+{
+	If (s == 0)
+		Return 0
+	UInt_64 n = 0
+	While (s[n] != 0)
+		++n
+	Return n * COMP_CHAR_W
+}
+
+Class Component
+{
+	UInt_64 x
+	UInt_64 y
+	UInt_64 w
+	UInt_64 h
+	UInt_64 vis
+	UInt_64 hot
+	UInt_64 focused
+	UInt_64 kidN
+	Component *kids[256]
+	Component *parent
+
+	Component()
+	{
+		this->x = 0
+		this->y = 0
+		this->w = 0
+		this->h = 0
+		this->vis = 1
+		this->hot = 0
+		this->focused = 0
+		this->kidN = 0
+		this->parent = Null
+		UInt_64 i = 0
+		While (i < COMP_KID_MAX)
+		{
+			this->kids[i] = Null
+			++i
+		}
+	}
+
+	~Component()
+	{
+	}
+
+	Void Place(UInt_64 nx, UInt_64 ny, UInt_64 nw, UInt_64 nh)
+	{
+		this->x = nx
+		this->y = ny
+		this->w = nw
+		this->h = nh
+		Return
+	}
+
+	Void Add(Component *c)
+	{
+		If (c == Null)
+			Return
+		If (this->kidN >= COMP_KID_MAX)
+			Return
+		this->kids[this->kidN] = c
+		this->kidN = this->kidN + 1
+		c->parent = this
+		Return
+	}
+
+	Virt UInt_64 Hit(UInt_64 mx, UInt_64 my)
+	{
+		If (this->vis == 0)
+			Return 0
+		If (this->w == 0)
+			Return 0
+		If (this->h == 0)
+			Return 0
+		If (mx < this->x)
+			Return 0
+		If (mx >= this->x + this->w)
+			Return 0
+		If (my < this->y)
+			Return 0
+		If (my >= this->y + this->h)
+			Return 0
+		Return 1
+	}
+
+	Virt Component *HitDeep(UInt_64 mx, UInt_64 my)
+	{
+		If (this->Hit(mx, my) == 0)
+			Return Null
+		UInt_64 i = this->kidN
+		While (i > 0)
+		{
+			i = i - 1
+			If (this->kids[i] != Null)
+			{
+				Component *hit = this->kids[i]->HitDeep(mx, my)
+				If (hit != Null)
+					Return hit
+			}
+		}
+		Return this
+	}
+
+	Virt Void Layout()
+	{
+		Return
+	}
+
+	Virt Void Draw()
+	{
+		If (this->vis == 0)
+			Return
+		UInt_64 i = 0
+		While (i < this->kidN)
+		{
+			If (this->kids[i] != Null)
+				this->kids[i]->Draw()
+			++i
+		}
+		Return
+	}
+
+	Virt Void Focus()
+	{
+		this->focused = 1
+		Return
+	}
+
+	Virt Void Blur()
+	{
+		this->focused = 0
+		Return
+	}
+
+	Virt UInt_64 Focused()
+	{
+		Return this->focused
+	}
+
+	Virt UInt_64 OnClick(UInt_64 mx, UInt_64 my, UInt_64 dbl)
+	{
+		UInt_64 i = this->kidN
+		While (i > 0)
+		{
+			i = i - 1
+			If (this->kids[i] != Null)
+			{
+				If (this->kids[i]->OnClick(mx, my, dbl) != 0)
+					Return 1
+			}
+		}
+		Return 0
+	}
+
+	Virt UInt_64 OnDrag(UInt_64 mx, UInt_64 my)
+	{
+		UInt_64 i = 0
+		While (i < this->kidN)
+		{
+			If (this->kids[i] != Null)
+			{
+				If (this->kids[i]->OnDrag(mx, my) != 0)
+					Return 1
+			}
+			++i
+		}
+		Return 0
+	}
+
+	Virt UInt_64 OnWheel(UInt_64 mx, UInt_64 my, UInt_64 down, UInt_64 up)
+	{
+		UInt_64 i = this->kidN
+		While (i > 0)
+		{
+			i = i - 1
+			If (this->kids[i] != Null)
+			{
+				If (this->kids[i]->OnWheel(mx, my, down, up) != 0)
+					Return 1
+			}
+		}
+		Return 0
+	}
+
+	Virt UInt_64 OnWheelH(UInt_64 mx, UInt_64 my, UInt_64 right, UInt_64 left)
+	{
+		UInt_64 i = this->kidN
+		While (i > 0)
+		{
+			i = i - 1
+			If (this->kids[i] != Null)
+			{
+				If (this->kids[i]->OnWheelH(mx, my, right, left) != 0)
+					Return 1
+			}
+		}
+		Return 0
+	}
+
+	Virt UInt_64 OnKey(UInt_64 sym, UInt_64 utf, UInt_64 shift)
+	{
+		Return 0
+	}
+
+	Virt UInt_64 OnCtrl(UInt_64 sym, UInt_64 shift)
+	{
+		Return 0
+	}
+
+	Virt Void Hover(UInt_64 mx, UInt_64 my)
+	{
+		If (this->Hit(mx, my) != 0)
+			this->hot = 1
+		Else
+			this->hot = 0
+		UInt_64 i = 0
+		While (i < this->kidN)
+		{
+			If (this->kids[i] != Null)
+				this->kids[i]->Hover(mx, my)
+			++i
+		}
+		Return
+	}
+}
+
+Component *gFocusComp = Null
+
+Void CompSetFocus(Component *c)
+{
+	If (gFocusComp != Null)
+	{
+		If (gFocusComp != c)
+			gFocusComp->Blur()
+	}
+	gFocusComp = c
+	If (c != Null)
+		c->Focus()
+	Return
+}
+
+Void CompClearFocus()
+{
+	If (gFocusComp != Null)
+		gFocusComp->Blur()
+	gFocusComp = Null
+	Return
+}
+
+Component *CompFocus()
+{
+	Return gFocusComp
+}

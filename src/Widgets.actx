@@ -1,0 +1,641 @@
+/* Reusable Button, CheckBox, Label, and Panel widgets. */
+#include "Component.actx"
+#include "Window.actx"
+
+Class Button : Component
+{
+	Char_8 *label
+	UInt_64 face
+	UInt_64 faceHot
+	UInt_64 facePress
+	UInt_64 textCol
+	UInt_64 clicked
+	UInt_64 leftPad
+	UInt_64 chev
+	Char_8 *chevLab
+	UInt_64 idleOnly
+
+	Button()
+	{
+		this->label = Null
+		this->face = COMP_COL_BTN
+		this->faceHot = COMP_COL_HOVER
+		this->facePress = COMP_COL_ACCENT
+		this->textCol = COMP_COL_WHITE
+		this->clicked = 0
+		this->leftPad = 0
+		this->chev = 0
+		this->chevLab = Null
+		this->idleOnly = 0
+	}
+
+	Void SetLabel(Char_8 *s)
+	{
+		this->label = s
+		Return
+	}
+
+	UInt_64 TakeClick()
+	{
+		UInt_64 c = this->clicked
+		this->clicked = 0
+		Return c
+	}
+
+	UInt_64 OnClick(UInt_64 mx, UInt_64 my, UInt_64 dbl)
+	{
+		If (this->Hit(mx, my) == 0)
+			Return 0
+		this->clicked = 1
+		Return 1
+	}
+
+	Void Draw()
+	{
+		If (this->vis == 0)
+			Return
+		If (this->w == 0)
+			Return
+		UInt_64 faceCol = this->face
+		If (this->idleOnly == 0)
+		{
+			If (this->hot != 0)
+			{
+				If (ehs::Window::MouseButtons() != 0)
+					faceCol = this->facePress
+				Else
+					faceCol = this->faceHot
+			}
+		}
+		ehs::Draw::FillRect(this->x, this->y, this->w, this->h, faceCol)
+		UInt_64 ty = CompTextY(this->y, this->h)
+		If (this->label != Null)
+		{
+			ehs::Draw::SetBrush(this->textCol)
+			UInt_64 tw = CompTextW(this->label)
+			UInt_64 tx = this->x + 6
+			If (this->leftPad != 0)
+				tx = this->x + this->leftPad
+			ElIf (this->w > tw)
+				tx = this->x + (this->w - tw) / 2
+			ehs::Draw::DrawText(tx, ty, this->label)
+		}
+		If (this->chev != 0)
+		{
+			If (this->chevLab != Null)
+			{
+				ehs::Draw::SetBrush(this->textCol)
+				UInt_64 pad = 12
+				If (this->leftPad != 0)
+					pad = this->leftPad
+				ehs::Draw::DrawText(this->x + this->w - pad - COMP_CHAR_W, ty, this->chevLab)
+			}
+		}
+		Return
+	}
+}
+
+Class CheckBox : Component
+{
+	Char_8 *label
+	UInt_64 checked
+
+	CheckBox()
+	{
+		this->label = Null
+		this->checked = 0
+	}
+
+	Void SetLabel(Char_8 *s)
+	{
+		this->label = s
+		Return
+	}
+
+	UInt_64 Checked()
+	{
+		Return this->checked
+	}
+
+	Void SetChecked(UInt_64 v)
+	{
+		this->checked = v
+		Return
+	}
+
+	Void Toggle()
+	{
+		If (this->checked != 0)
+			this->checked = 0
+		Else
+			this->checked = 1
+		Return
+	}
+
+	UInt_64 OnClick(UInt_64 mx, UInt_64 my, UInt_64 dbl)
+	{
+		If (this->Hit(mx, my) == 0)
+			Return 0
+		this->Toggle()
+		Return 1
+	}
+
+	Void Draw()
+	{
+		If (this->vis == 0)
+			Return
+		UInt_64 ckSz = this->h - 10
+		If (ckSz < 14)
+			ckSz = 14
+		UInt_64 ckX = this->x
+		UInt_64 ckY = this->y + (this->h - ckSz) / 2
+		UInt_64 ckFace = COMP_COL_CONSOLE
+		If (this->checked == 1)
+			ckFace = COMP_COL_MARK
+		ElIf (this->hot != 0)
+			ckFace = COMP_COL_HOVER
+		ehs::Draw::FillRect(ckX, ckY, ckSz, ckSz, ckFace)
+		ehs::Draw::HLine(ckX, ckY, ckSz, COMP_COL_MUTED)
+		ehs::Draw::HLine(ckX, ckY + ckSz - 1, ckSz, COMP_COL_MUTED)
+		ehs::Draw::VLine(ckX, ckY, ckSz, COMP_COL_MUTED)
+		ehs::Draw::VLine(ckX + ckSz - 1, ckY, ckSz, COMP_COL_MUTED)
+		If (this->checked == 1)
+		{
+			ehs::Draw::SetBrush(COMP_COL_BG)
+			UInt_64 x0 = ckX + 3
+			UInt_64 y0 = ckY + ckSz / 2
+			ehs::Draw::FillRect(x0, y0, 3, 2, COMP_COL_BG)
+			ehs::Draw::FillRect(x0 + 2, y0 - 4, 2, 6, COMP_COL_BG)
+		}
+		If (this->label != Null)
+		{
+			ehs::Draw::SetBrush(COMP_COL_MUTED)
+			If (this->checked == 1)
+				ehs::Draw::SetBrush(COMP_COL_MARK)
+			ElIf (this->hot != 0)
+				ehs::Draw::SetBrush(COMP_COL_TEXT)
+			ehs::Draw::DrawText(ckX + ckSz + 4, CompTextY(this->y, this->h), this->label)
+		}
+		Return
+	}
+}
+
+Class Label : Component
+{
+	Char_8 *text
+	UInt_64 textCol
+
+	Label()
+	{
+		this->text = Null
+		this->textCol = COMP_COL_MUTED
+	}
+
+	Void SetText(Char_8 *s)
+	{
+		this->text = s
+		Return
+	}
+
+	Void Draw()
+	{
+		If (this->vis == 0)
+			Return
+		If (this->text == Null)
+			Return
+		ehs::Draw::SetBrush(this->textCol)
+		ehs::Draw::DrawText(this->x, CompTextY(this->y, this->h), this->text)
+		Return
+	}
+}
+
+Class Panel : Component
+{
+	UInt_64 face
+	UInt_64 border
+
+	Panel()
+	{
+		this->face = COMP_COL_MENU
+		this->border = 1
+	}
+
+	Void Draw()
+	{
+		If (this->vis == 0)
+			Return
+		If (this->w != 0)
+		{
+			If (this->h != 0)
+			{
+				ehs::Draw::FillRect(this->x, this->y, this->w, this->h, this->face)
+				If (this->border != 0)
+					ehs::Draw::HLine(this->x, this->y + this->h - 1, this->w, COMP_COL_BORDER)
+			}
+		}
+		UInt_64 i = 0
+		While (i < this->kidN)
+		{
+			If (this->kids[i] != Null)
+				this->kids[i]->Draw()
+			++i
+		}
+		Return
+	}
+}
+
+Class ScrollBar : Component
+{
+	UInt_64 vert
+	UInt_64 view
+	UInt_64 rows
+	UInt_64 scroll
+	UInt_64 maxScroll
+	UInt_64 drag
+	UInt_64 grab
+	UInt_64 inset
+
+	ScrollBar()
+	{
+		this->vert = 1
+		this->view = 1
+		this->rows = 1
+		this->scroll = 0
+		this->maxScroll = 0
+		this->drag = 0
+		this->grab = 0
+		this->inset = 2
+	}
+
+	UInt_64 Track()
+	{
+		If (this->vert == 0)
+			Return this->w
+		Return this->h
+	}
+
+	UInt_64 ThumbSize()
+	{
+		UInt_64 track = this->Track()
+		UInt_64 thumb = track
+		If (this->rows != 0)
+			thumb = track * this->view / this->rows
+		If (thumb < 20)
+			thumb = 20
+		If (thumb > track)
+			thumb = track
+		If (this->maxScroll != 0)
+		{
+			If (thumb >= track)
+			{
+				If (track > 0)
+					thumb = track - 1
+			}
+		}
+		Return thumb
+	}
+
+	UInt_64 ThumbPos()
+	{
+		If (this->maxScroll == 0)
+			Return 0
+		UInt_64 track = this->Track()
+		UInt_64 thumb = this->ThumbSize()
+		UInt_64 travel = 0
+		If (track > thumb)
+			travel = track - thumb
+		Return travel * this->scroll / this->maxScroll
+	}
+
+	UInt_64 ThumbStart()
+	{
+		If (this->vert == 0)
+			Return this->x + this->ThumbPos()
+		Return this->y + this->ThumbPos()
+	}
+
+	UInt_64 OnTrack(UInt_64 mx, UInt_64 my)
+	{
+		UInt_64 pos = my
+		If (this->vert == 0)
+			pos = mx
+		UInt_64 start = this->ThumbStart()
+		If (pos < start)
+			Return 1
+		If (pos >= start + this->ThumbSize())
+			Return 2
+		Return 3
+	}
+
+	Void Draw()
+	{
+		If (this->vis == 0)
+			Return
+		If (this->maxScroll == 0)
+			Return
+		ehs::Draw::FillRect(this->x, this->y, this->w, this->h, 4281545523)
+		UInt_64 thumb = this->ThumbSize()
+		UInt_64 pos = this->ThumbPos()
+		UInt_64 col = 4286545791
+		If (this->hot != 0)
+			col = 4290032820
+		If (this->drag != 0)
+			col = 4290032820
+		UInt_64 inset = this->inset
+		If (this->vert != 0)
+			ehs::Draw::FillRect(this->x + inset, this->y + pos, this->w - inset * 2, thumb, col)
+		Else
+			ehs::Draw::FillRect(this->x + pos, this->y + inset, thumb, this->h - inset * 2, col)
+		Return
+	}
+
+	UInt_64 OnClick(UInt_64 mx, UInt_64 my, UInt_64 dbl)
+	{
+		If (this->Hit(mx, my) == 0)
+			Return 0
+		UInt_64 side = this->OnTrack(mx, my)
+		If (side == 3)
+		{
+			UInt_64 pos = my
+			If (this->vert == 0)
+				pos = mx
+			this->grab = pos - this->ThumbStart()
+			this->drag = 1
+		}
+		Return side
+	}
+
+	UInt_64 DragTo(UInt_64 mx, UInt_64 my)
+	{
+		If (this->drag == 0)
+			Return this->scroll
+		UInt_64 pos = my
+		UInt_64 origin = this->y
+		If (this->vert == 0)
+		{
+			pos = mx
+			origin = this->x
+		}
+		UInt_64 thumb = this->ThumbSize()
+		UInt_64 track = this->Track()
+		UInt_64 range = 0
+		If (track > thumb)
+			range = track - thumb
+		UInt_64 rel = 0
+		If (pos > this->grab + origin)
+			rel = pos - this->grab - origin
+		If (rel > range)
+			rel = range
+		UInt_64 next = 0
+		If (range != 0)
+		{
+			If (this->maxScroll != 0)
+				next = (rel * this->maxScroll) / range
+		}
+		If (next > this->maxScroll)
+			next = this->maxScroll
+		this->scroll = next
+		Return next
+	}
+
+	UInt_64 OnDrag(UInt_64 mx, UInt_64 my)
+	{
+		If (this->drag == 0)
+			Return 0
+		this->DragTo(mx, my)
+		Return 1
+	}
+
+	Void EndDrag()
+	{
+		this->drag = 0
+		Return
+	}
+}
+
+/* File / bottom-panel tab chip with a close affordance. */
+Class TabChip : Component
+{
+	Char_8 *title
+	Char_8 *closeLab
+	UInt_64 active
+	UInt_64 closeHot
+	UInt_64 closeW
+	UInt_64 padX
+	UInt_64 accent
+	UInt_64 insetTop
+	UInt_64 faceIdle
+	UInt_64 faceActive
+	UInt_64 faceHot
+	UInt_64 textIdle
+	UInt_64 textActive
+	UInt_64 closeCol
+	UInt_64 closeHotCol
+	UInt_64 closeFill
+
+	TabChip()
+	{
+		this->title = Null
+		this->closeLab = Null
+		this->active = 0
+		this->closeHot = 0
+		this->closeW = 18
+		this->padX = 14
+		this->accent = 1
+		this->insetTop = 0
+		this->closeFill = 1
+		this->faceIdle = COMP_COL_TAB_IDLE
+		this->faceActive = COMP_COL_TAB_ACTIVE
+		this->faceHot = COMP_COL_BTN
+		this->textIdle = COMP_COL_MUTED
+		this->textActive = COMP_COL_WHITE
+		this->closeCol = COMP_COL_MUTED
+		this->closeHotCol = COMP_COL_CLOSE
+	}
+
+	Void SetTitle(Char_8 *s)
+	{
+		this->title = s
+		Return
+	}
+
+	UInt_64 CloseX()
+	{
+		Return this->x + this->w - this->padX - this->closeW
+	}
+
+	UInt_64 HitClose(UInt_64 mx, UInt_64 my)
+	{
+		If (this->Hit(mx, my) == 0)
+			Return 0
+		UInt_64 cx = this->CloseX()
+		If (mx < cx)
+			Return 0
+		If (mx >= cx + this->closeW)
+			Return 0
+		Return 1
+	}
+
+	Void Draw()
+	{
+		If (this->vis == 0)
+			Return
+		If (this->w == 0)
+			Return
+		UInt_64 top = this->y + this->insetTop
+		UInt_64 th = this->h - this->insetTop
+		If (this->accent != 0)
+		{
+			If (th > 0)
+				th = th - 1
+		}
+		UInt_64 face = this->faceIdle
+		If (this->active != 0)
+			face = this->faceActive
+		ElIf (this->hot != 0)
+			face = this->faceHot
+		ehs::Draw::FillRect(this->x, top, this->w, th, face)
+		If (this->accent != 0)
+		{
+			If (this->active != 0)
+				ehs::Draw::FillRect(this->x, this->y + this->h - 2, this->w, 2, COMP_COL_ACCENT)
+		}
+		UInt_64 ty = CompTextY(this->y, this->h)
+		If (this->title != Null)
+		{
+			If (this->active != 0)
+				ehs::Draw::SetBrush(this->textActive)
+			Else
+				ehs::Draw::SetBrush(this->textIdle)
+			ehs::Draw::DrawText(this->x + this->padX, ty, this->title)
+		}
+		If (this->closeLab != Null)
+		{
+			UInt_64 cx = this->CloseX()
+			If (this->closeHot != 0)
+			{
+				If (this->closeFill != 0)
+				{
+					UInt_64 inset = 4
+					UInt_64 ch = this->h - inset * 2
+					If (ehs::Window::MouseButtons() != 0)
+						ehs::Draw::FillRect(cx, this->y + inset, this->closeW, ch, this->closeHotCol)
+					Else
+						ehs::Draw::FillRect(cx, this->y + inset, this->closeW, ch, this->faceHot)
+					ehs::Draw::SetBrush(COMP_COL_WHITE)
+				}
+				Else
+					ehs::Draw::SetBrush(this->closeHotCol)
+			}
+			ElIf (this->active != 0)
+				ehs::Draw::SetBrush(this->textActive)
+			Else
+				ehs::Draw::SetBrush(this->closeCol)
+			UInt_64 xx = cx + (this->closeW - COMP_CHAR_W) / 2
+			ehs::Draw::DrawText(xx, ty, this->closeLab)
+		}
+		Return
+	}
+}
+
+/* Overlay list (menus, context rows) drawn as one reusable panel. */
+Class DropList : Component
+{
+	UInt_64 rowH
+	UInt_64 hotRow
+	UInt_64 count
+
+	DropList()
+	{
+		this->rowH = 32
+		this->hotRow = 18446744073709551615
+		this->count = 0
+	}
+
+	UInt_64 RowAt(UInt_64 mx, UInt_64 my)
+	{
+		If (this->Hit(mx, my) == 0)
+			Return 18446744073709551615
+		If (this->rowH == 0)
+			Return 18446744073709551615
+		UInt_64 row = (my - this->y) / this->rowH
+		If (row >= this->count)
+			Return 18446744073709551615
+		Return row
+	}
+
+	Void DrawFrame()
+	{
+		If (this->vis == 0)
+			Return
+		If (this->w == 0)
+			Return
+		ehs::Draw::FillRect(this->x, this->y, this->w, this->h, COMP_COL_MENU)
+		ehs::Draw::HLine(this->x, this->y, this->w, COMP_COL_BORDER)
+		ehs::Draw::HLine(this->x, this->y + this->h - 1, this->w, COMP_COL_BORDER)
+		ehs::Draw::VLine(this->x, this->y, this->h, COMP_COL_BORDER)
+		ehs::Draw::VLine(this->x + this->w - 1, this->y, this->h, COMP_COL_BORDER)
+		Return
+	}
+}
+
+/* Explorer new-file / new-folder chip with the page or folder glyph. */
+Class AddChip : Button
+{
+	UInt_64 folder
+	UInt_64 addId
+
+	AddChip()
+	{
+		this->folder = 0
+		this->addId = 0
+		this->face = COMP_COL_BTN
+		this->faceHot = 4280954158
+		this->facePress = COMP_COL_ACCENT
+		this->idleOnly = 0
+		this->vis = 0
+	}
+
+	Void Draw()
+	{
+		If (this->vis == 0)
+			Return
+		If (this->w == 0)
+			Return
+		UInt_64 faceCol = this->face
+		If (this->hot != 0)
+		{
+			If (ehs::Window::MouseButtons() != 0)
+				faceCol = this->facePress
+			Else
+				faceCol = this->faceHot
+		}
+		ehs::Draw::FillRect(this->x, this->y, this->w, this->h, faceCol)
+		UInt_64 icon = COMP_COL_WHITE
+		UInt_64 plus = faceCol
+		If (this->folder != 0)
+		{
+			ehs::Draw::FillRect(this->x + 3, this->y + 4, 7, 2, icon)
+			ehs::Draw::FillRect(this->x + 3, this->y + 6, this->w - 6, this->h - 10, icon)
+			UInt_64 cx = this->x + this->w / 2
+			UInt_64 cy = this->y + this->h / 2 + 1
+			ehs::Draw::FillRect(cx - 3, cy - 1, 7, 2, plus)
+			ehs::Draw::FillRect(cx - 1, cy - 3, 2, 7, plus)
+			Return
+		}
+		UInt_64 pageW = this->w - 6
+		UInt_64 pageH = this->h - 8
+		UInt_64 px = this->x + 3
+		UInt_64 py = this->y + 4
+		UInt_64 fold = 4
+		ehs::Draw::FillRect(px, py, pageW, pageH, icon)
+		ehs::Draw::FillRect(px + pageW - fold, py, fold, fold, faceCol)
+		ehs::Draw::FillRect(px + pageW - fold, py + fold - 1, fold, 1, icon)
+		ehs::Draw::FillRect(px + pageW - fold, py, 1, fold, icon)
+		UInt_64 cx = this->x + this->w / 2
+		UInt_64 cy = this->y + this->h / 2 + 1
+		ehs::Draw::FillRect(cx - 3, cy - 1, 7, 2, plus)
+		ehs::Draw::FillRect(cx - 1, cy - 3, 2, 7, plus)
+		Return
+	}
+}

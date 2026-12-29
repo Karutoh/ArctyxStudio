@@ -14,7 +14,7 @@ jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -22,7 +22,6 @@ jobs:
           - name: linux-x64
             os: ubuntu-24.04
             archive: arctyx-studio-linux-x64.tar.gz
-            arctyx_archive: arctyx-linux-x64.tar.gz
             windows: false
             arch: x64
             target: linux
@@ -32,7 +31,6 @@ jobs:
           - name: linux-aarch64
             os: ubuntu-24.04-arm
             archive: arctyx-studio-linux-aarch64.tar.gz
-            arctyx_archive: arctyx-linux-aarch64.tar.gz
             windows: false
             arch: aarch64
             target: linux
@@ -42,7 +40,6 @@ jobs:
           - name: windows-x64
             os: windows-latest
             archive: arctyx-studio-windows-x64.zip
-            arctyx_archive: arctyx-windows-x64.zip
             windows: true
             arch: x64
             target: windows
@@ -52,7 +49,6 @@ jobs:
           - name: macos-arm64
             os: macos-15
             archive: arctyx-studio-macos-arm64.tar.gz
-            arctyx_archive: arctyx-macos-arm64.tar.gz
             windows: false
             arch: aarch64
             target: macos
@@ -62,7 +58,6 @@ jobs:
           - name: macos-x64
             os: macos-15-intel
             archive: arctyx-studio-macos-x64.tar.gz
-            arctyx_archive: arctyx-macos-x64.tar.gz
             windows: false
             arch: x64
             target: macos
@@ -79,55 +74,22 @@ jobs:
         with:
           path: ArctyxStudio
 
-      - name: Download latest Arctyx release
-        working-directory: .
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          mkdir -p Arctyx dist-arctyx
-          gh release download v1.2.0 -R Karutoh/Arctyx -p "${{ matrix.arctyx_archive }}" -D dist-arctyx
-          if [[ "${{ matrix.arctyx_archive }}" == *.zip ]]; then
-            py=python3
-            command -v python3 >/dev/null 2>&1 || py=python
-            "$py" - "dist-arctyx/${{ matrix.arctyx_archive }}" dist-arctyx <<'PY'
-          import os
-          import sys
-          import zipfile
+      - uses: actions/checkout@v7
+        with:
+          repository: Karutoh/Arctyx
+          path: Arctyx
 
-          archive, dest = sys.argv[1], sys.argv[2]
-          with zipfile.ZipFile(archive) as zf:
-              for info in zf.infolist():
-                  name = info.filename.replace("\\", "/").rstrip("/")
-                  if not name:
-                      continue
-                  target = os.path.join(dest, name)
-                  if info.is_dir() or info.filename.endswith(("/", "\\")):
-                      os.makedirs(target, exist_ok=True)
-                      continue
-                  os.makedirs(os.path.dirname(target), exist_ok=True)
-                  with zf.open(info) as src, open(target, "wb") as out:
-                      out.write(src.read())
-          PY
-          else
-            tar -xzf "dist-arctyx/${{ matrix.arctyx_archive }}" -C dist-arctyx
-          fi
-          cp -a dist-arctyx/arctyx/. Arctyx/
-          if [[ -f Arctyx/ArctyxTools ]]; then
-            chmod +x Arctyx/ArctyxTools
-          fi
-          mkdir -p ../CLionProjects
-          rm -rf ../CLionProjects/Arctyx
-          cp -a Arctyx ../CLionProjects/Arctyx
-          ls -la Arctyx ../CLionProjects/Arctyx
+      - uses: actions/checkout@v7
+        with:
+          repository: Karutoh/ASL
+          path: ASL
 
       - name: Install Linux toolchain
         if: runner.os == 'Linux'
         working-directory: .
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwayland-client0 libwayland-cursor0 libxkbcommon0
+          sudo apt-get install -y cmake g++ ninja-build libwayland-client0 libwayland-cursor0 libxkbcommon0
 
       - name: Install MSYS2
         if: matrix.windows
@@ -136,24 +98,33 @@ jobs:
           msystem: UCRT64
           update: true
 
-      - name: Build Studio
+      - name: Build Arctyx
+        working-directory: .
         shell: bash
         run: |
           set -euo pipefail
-          arctyx="$(cd ../Arctyx && pwd)"
-          heap="$arctyx/std/Heap"
-          if compgen -G "$arctyx/Heap*.arc" > /dev/null; then
-            heap="$arctyx/Heap"
+          if [[ "${{ matrix.windows }}" == "true" ]]; then
+            cmake -S Arctyx -B Arctyx/build -A x64
+            cmake --build Arctyx/build --config Release --parallel
+            bash Arctyx/scripts/package-release.sh Arctyx/build/Release Arctyx/dist/arctyx Arctyx
+          else
+            cmake -S Arctyx -B Arctyx/build -DCMAKE_BUILD_TYPE=Release
+            cmake --build Arctyx/build --parallel
+            bash Arctyx/scripts/package-release.sh Arctyx/build Arctyx/dist/arctyx Arctyx
           fi
+          test -x Arctyx/dist/arctyx/ArctyxTools || test -f Arctyx/dist/arctyx/ArctyxTools.exe
+
+      - name: Build ASL and Studio
+        shell: bash
+        run: |
+          set -euo pipefail
+          arctyx="$(cd ../Arctyx/dist/arctyx && pwd)"
+          heap="$arctyx/Heap"
           tools="$arctyx/ArctyxTools"
           if [[ -f "$arctyx/ArctyxTools.exe" ]]; then
             tools="$arctyx/ArctyxTools.exe"
           fi
           asl_dir="$(cd .. && pwd)/ASL"
-          if [[ ! -f "$asl_dir/ASL.arctyx" ]]; then
-            mkdir -p "$asl_dir"
-            cp -a ASL/. "$asl_dir/"
-          fi
           asl_lib="$asl_dir/ASL.so"
           if [[ "${{ matrix.target }}" == "windows" ]]; then
             asl_lib="$asl_dir/ASL.dll"
@@ -164,6 +135,9 @@ jobs:
             cat asl_build.log
             exit 1
           }
+          if [[ "${{ matrix.target }}" == "macos" ]]; then
+            codesign --force --sign - "$asl_lib"
+          fi
           args=(--release --executable --arch "${{ matrix.arch }}" --target "${{ matrix.target }}" --heap "$heap" --link "$asl_lib")
           if [[ "${{ matrix.gui }}" == "true" ]]; then
             args+=(--gui)
@@ -176,6 +150,10 @@ jobs:
             exit 1
           }
           cp -a "$asl_lib" .
+          rm -rf ASL
+          mkdir -p ASL
+          cp -a "$asl_dir/." ASL/
+          rm -rf ASL/.git ASL/.github
 
       - name: Smoke test
         if: matrix.windows == false

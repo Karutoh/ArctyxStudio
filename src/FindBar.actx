@@ -1,0 +1,529 @@
+/* Find/replace bar composed from reusable TextField, Button, CheckBox, and Label. */
+#include "TextField.actx"
+#include "Widgets.actx"
+#include "Buffer.actx"
+#include "Window.actx"
+
+Char_8 gFindLab[] = "Find"
+Char_8 gFindReplLab[] = "Replace"
+Char_8 gFindCaseLab[] = "Aa"
+Char_8 gFindNextLab[] = "Next"
+Char_8 gFindAllLab[] = "All"
+Char_8 gFindExpOpen[] = "v"
+Char_8 gFindExpShut[] = ">"
+Char_8 gFindCloseLab[] = "x"
+Char_8 gFindHint[] = "Search in file..."
+Char_8 gReplHint[] = "Replace with..."
+
+Class FindBar : Component
+{
+	TextField findField
+	TextField replaceField
+	Button expandBtn
+	Button closeBtn
+	Button nextBtn
+	Button allBtn
+	CheckBox caseBox
+	Label findLabel
+	Label replaceLabel
+	UInt_64 open
+	UInt_64 expand
+	UInt_64 which
+	UInt_64 built
+
+	FindBar()
+	{
+		this->open = 0
+		this->expand = 0
+		this->which = 0
+		this->built = 0
+		this->vis = 0
+	}
+
+	Void Ensure()
+	{
+		If (this->built != 0)
+			Return
+		this->findField.Init(64, 32)
+		this->replaceField.Init(64, 32)
+		this->findField.placeholder = gFindHint
+		this->replaceField.placeholder = gReplHint
+		this->expandBtn.SetLabel(gFindExpShut)
+		this->closeBtn.SetLabel(gFindCloseLab)
+		this->closeBtn.face = COMP_COL_MENU
+		this->closeBtn.textCol = COMP_COL_MUTED
+		this->nextBtn.SetLabel(gFindNextLab)
+		this->allBtn.SetLabel(gFindAllLab)
+		this->caseBox.SetLabel(gFindCaseLab)
+		this->findLabel.SetText(gFindLab)
+		this->replaceLabel.SetText(gFindReplLab)
+		this->Add(&this->expandBtn)
+		this->Add(&this->findLabel)
+		this->Add(&this->findField)
+		this->Add(&this->caseBox)
+		this->Add(&this->closeBtn)
+		this->Add(&this->replaceLabel)
+		this->Add(&this->replaceField)
+		this->Add(&this->nextBtn)
+		this->Add(&this->allBtn)
+		this->built = 1
+		Return
+	}
+
+	Void Clear()
+	{
+		this->Ensure()
+		this->findField.Clear()
+		this->replaceField.Clear()
+		Return
+	}
+
+	Void Focus()
+	{
+		this->Ensure()
+		this->open = 1
+		this->vis = 1
+		this->which = 1
+		this->replaceField.Blur()
+		CompSetFocus(this)
+		this->findField.Focus()
+		Return
+	}
+
+	Void FocusReplace()
+	{
+		this->Ensure()
+		this->open = 1
+		this->expand = 1
+		this->vis = 1
+		this->which = 2
+		this->findField.Blur()
+		CompSetFocus(this)
+		this->replaceField.Focus()
+		Return
+	}
+
+	Void Blur()
+	{
+		this->which = 0
+		this->findField.Blur()
+		this->replaceField.Blur()
+		this->focused = 0
+		If (gFocusComp == this)
+			gFocusComp = Null
+		Return
+	}
+
+	Void Close()
+	{
+		this->open = 0
+		this->expand = 0
+		this->vis = 0
+		this->Blur()
+		Return
+	}
+
+	Void ToggleExpand()
+	{
+		If (this->expand != 0)
+		{
+			this->expand = 0
+			If (this->which == 2)
+				this->Focus()
+		}
+		Else
+			this->expand = 1
+		Return
+	}
+
+	UInt_64 IsOpen()
+	{
+		Return this->open
+	}
+
+	UInt_64 IsExpanded()
+	{
+		Return this->expand
+	}
+
+	UInt_64 Focused()
+	{
+		If (this->which != 0)
+			Return 1
+		Return 0
+	}
+
+	UInt_64 FindFocused()
+	{
+		If (this->which == 1)
+			Return 1
+		Return 0
+	}
+
+	UInt_64 ReplaceFocused()
+	{
+		If (this->which == 2)
+			Return 1
+		Return 0
+	}
+
+	TextField *Active()
+	{
+		If (this->which == 2)
+			Return &this->replaceField
+		Return &this->findField
+	}
+
+	Char_8 *Text()
+	{
+		this->Ensure()
+		Return this->findField.Text()
+	}
+
+	UInt_64 Len()
+	{
+		Return this->findField.Len()
+	}
+
+	Char_8 *ReplaceText()
+	{
+		this->Ensure()
+		Return this->replaceField.Text()
+	}
+
+	UInt_64 ReplaceLen()
+	{
+		Return this->replaceField.Len()
+	}
+
+	UInt_64 CaseSensitive()
+	{
+		Return this->caseBox.Checked()
+	}
+
+	Void ToggleCase()
+	{
+		this->caseBox.Toggle()
+		Return
+	}
+
+	UInt_64 Cursor()
+	{
+		Return this->Active()->Cursor()
+	}
+
+	UInt_64 HasSel()
+	{
+		Return this->Active()->HasSel()
+	}
+
+	UInt_64 SelStart()
+	{
+		Return this->Active()->SelStart()
+	}
+
+	UInt_64 SelEnd()
+	{
+		Return this->Active()->SelEnd()
+	}
+
+	Void SelectAll()
+	{
+		this->Active()->SelectAll()
+		Return
+	}
+
+	Void SetCursor(UInt_64 pos)
+	{
+		this->Active()->SetCursor(pos)
+		Return
+	}
+
+	Void ExtendTo(UInt_64 pos)
+	{
+		this->Active()->ExtendTo(pos)
+		Return
+	}
+
+	Void InsertChar(UInt_64 ch)
+	{
+		this->Active()->InsertChar(ch)
+		Return
+	}
+
+	Void Backspace()
+	{
+		this->Active()->Backspace()
+		Return
+	}
+
+	Void MoveLeft(UInt_64 extend)
+	{
+		this->Active()->MoveLeft(extend)
+		Return
+	}
+
+	Void MoveRight(UInt_64 extend)
+	{
+		this->Active()->MoveRight(extend)
+		Return
+	}
+
+	Void Copy()
+	{
+		this->Active()->Copy()
+		Return
+	}
+
+	Void Cut()
+	{
+		this->Active()->Cut()
+		Return
+	}
+
+	Void Paste()
+	{
+		this->Active()->Paste()
+		Return
+	}
+
+	Void Undo()
+	{
+		this->Active()->Undo()
+		Return
+	}
+
+	Void Redo()
+	{
+		this->Active()->Redo()
+		Return
+	}
+
+	UInt_64 OnKey(UInt_64 sym, UInt_64 utf, UInt_64 shift)
+	{
+		If (this->which == 0)
+			Return 0
+		If (sym == 65307)
+		{
+			this->Close()
+			Return 1
+		}
+		If (sym == 65293 || sym == 65290)
+		{
+			If (this->which == 2)
+				ehs::Buffer::ReplaceNext(this->Text(), this->ReplaceText(), this->CaseSensitive())
+			Else
+				ehs::Buffer::FindNext(this->Text(), this->CaseSensitive())
+			Return 1
+		}
+		Return this->Active()->OnKey(sym, utf, shift)
+	}
+
+	UInt_64 OnCtrl(UInt_64 sym, UInt_64 shift)
+	{
+		If (this->which == 0)
+			Return 0
+		Return this->Active()->OnCtrl(sym, shift)
+	}
+
+	Void PlaceBar(UInt_64 x0, UInt_64 y, UInt_64 winW, UInt_64 dbgW)
+	{
+		this->Ensure()
+		If (this->open == 0)
+		{
+			this->vis = 0
+			this->Place(0, 0, 0, 0)
+			Return
+		}
+		this->vis = 1
+		UInt_64 x1 = winW
+		If (x1 > dbgW)
+			x1 = x1 - dbgW
+		UInt_64 bw = 0
+		If (x1 > x0)
+			bw = x1 - x0
+		UInt_64 bh = COMP_BAR_H
+		UInt_64 totalH = bh
+		If (this->expand != 0)
+			totalH = bh + bh
+		this->Place(x0, y, bw, totalH)
+		UInt_64 pad = COMP_PAD
+		UInt_64 expW = bh - 4
+		this->expandBtn.Place(x0 + 2, y + 2, expW, bh - 4)
+		If (this->expand != 0)
+			this->expandBtn.SetLabel(gFindExpOpen)
+		Else
+			this->expandBtn.SetLabel(gFindExpShut)
+		UInt_64 findLabX = x0 + 2 + expW + pad
+		this->findLabel.Place(findLabX, y, CompTextW(gFindLab), bh)
+		UInt_64 closeW = 18
+		this->closeBtn.Place(x0 + bw - pad - closeW, y + 2, closeW, bh - 4)
+		UInt_64 ckSz = bh - 10
+		If (ckSz < 14)
+			ckSz = 14
+		UInt_64 caseW = ckSz + 4 + 2 * COMP_CHAR_W
+		this->caseBox.Place(this->closeBtn.x - pad - caseW, y, caseW, bh)
+		UInt_64 boxX = findLabX + CompTextW(gFindLab) + pad
+		UInt_64 boxRight = this->caseBox.x - pad
+		UInt_64 boxW = 80
+		If (boxRight > boxX)
+			boxW = boxRight - boxX
+		If (boxW < 80)
+			boxW = 80
+		UInt_64 boxH = COMP_FONT_H + 4
+		UInt_64 boxPad = (bh - boxH) / 2
+		this->findField.Place(boxX, y + boxPad, boxW, boxH)
+		If (this->expand == 0)
+		{
+			this->replaceField.vis = 0
+			this->replaceLabel.vis = 0
+			this->nextBtn.vis = 0
+			this->allBtn.vis = 0
+			Return
+		}
+		this->replaceField.vis = 1
+		this->replaceLabel.vis = 1
+		this->nextBtn.vis = 1
+		this->allBtn.vis = 1
+		UInt_64 ry = y + bh
+		this->replaceLabel.Place(findLabX, ry, CompTextW(gFindReplLab), bh)
+		UInt_64 allW = 3 * COMP_CHAR_W + 12
+		UInt_64 nextW = 4 * COMP_CHAR_W + 12
+		UInt_64 btnH = bh - 6
+		this->allBtn.Place(x0 + bw - pad - allW, ry + (bh - btnH) / 2, allW, btnH)
+		this->nextBtn.Place(this->allBtn.x - 4 - nextW, this->allBtn.y, nextW, btnH)
+		UInt_64 rBoxX = findLabX + CompTextW(gFindReplLab) + pad
+		UInt_64 rBoxRight = this->nextBtn.x - pad
+		UInt_64 rBoxW = 80
+		If (rBoxRight > rBoxX)
+			rBoxW = rBoxRight - rBoxX
+		If (rBoxW < 80)
+			rBoxW = 80
+		this->replaceField.Place(rBoxX, ry + boxPad, rBoxW, boxH)
+		Return
+	}
+
+	Void Draw()
+	{
+		If (this->open == 0)
+			Return
+		ehs::Draw::FillRect(this->x, this->y, this->w, this->h, COMP_COL_MENU)
+		ehs::Draw::HLine(this->x, this->y + this->h - 1, this->w, COMP_COL_BORDER)
+		this->expandBtn.Draw()
+		this->findLabel.Draw()
+		this->findField.Draw()
+		this->caseBox.Draw()
+		If (this->closeBtn.hot != 0)
+			this->closeBtn.textCol = COMP_COL_CLOSE
+		Else
+			this->closeBtn.textCol = COMP_COL_MUTED
+		this->closeBtn.Draw()
+		If (this->expand == 0)
+			Return
+		this->replaceLabel.Draw()
+		this->replaceField.Draw()
+		this->nextBtn.Draw()
+		this->allBtn.Draw()
+		Return
+	}
+
+	Void Hover(UInt_64 mx, UInt_64 my)
+	{
+		this->expandBtn.Hover(mx, my)
+		this->closeBtn.Hover(mx, my)
+		this->caseBox.Hover(mx, my)
+		this->nextBtn.Hover(mx, my)
+		this->allBtn.Hover(mx, my)
+		this->findField.Hover(mx, my)
+		this->replaceField.Hover(mx, my)
+		Return
+	}
+
+	UInt_64 HitFindInput(UInt_64 mx, UInt_64 my)
+	{
+		Return this->findField.Hit(mx, my)
+	}
+
+	UInt_64 HitReplaceInput(UInt_64 mx, UInt_64 my)
+	{
+		If (this->expand == 0)
+			Return 0
+		Return this->replaceField.Hit(mx, my)
+	}
+
+	UInt_64 OnClick(UInt_64 mx, UInt_64 my, UInt_64 dbl)
+	{
+		If (this->open == 0)
+			Return 0
+		If (this->Hit(mx, my) == 0)
+			Return 0
+		If (this->closeBtn.Hit(mx, my) != 0)
+		{
+			this->Close()
+			ehs::Window::MarkDirty()
+			Return 1
+		}
+		If (this->expandBtn.Hit(mx, my) != 0)
+		{
+			this->ToggleExpand()
+			ehs::Window::MarkDirty()
+			Return 1
+		}
+		If (this->caseBox.Hit(mx, my) != 0)
+		{
+			this->ToggleCase()
+			ehs::Window::MarkDirty()
+			Return 1
+		}
+		If (this->expand != 0)
+		{
+			If (this->nextBtn.Hit(mx, my) != 0)
+			{
+				ehs::Buffer::ReplaceNext(this->Text(), this->ReplaceText(), this->CaseSensitive())
+				ehs::Window::MarkDirty()
+				Return 1
+			}
+			If (this->allBtn.Hit(mx, my) != 0)
+			{
+				ehs::Buffer::ReplaceAll(this->Text(), this->ReplaceText(), this->CaseSensitive())
+				ehs::Window::MarkDirty()
+				Return 1
+			}
+			If (this->replaceField.Hit(mx, my) != 0)
+			{
+				this->FocusReplace()
+				UInt_64 rpos = this->replaceField.PosAt(mx)
+				If (ehs::Xkb::ShiftDown() != 0)
+					this->replaceField.ExtendTo(rpos)
+				Else
+					this->replaceField.SetCursor(rpos)
+				ehs::Window::MarkDirty()
+				Return 1
+			}
+		}
+		If (this->findField.Hit(mx, my) != 0)
+		{
+			this->Focus()
+			UInt_64 fpos = this->findField.PosAt(mx)
+			If (ehs::Xkb::ShiftDown() != 0)
+				this->findField.ExtendTo(fpos)
+			Else
+				this->findField.SetCursor(fpos)
+			ehs::Window::MarkDirty()
+			Return 1
+		}
+		this->Focus()
+		ehs::Window::MarkDirty()
+		Return 1
+	}
+
+	UInt_64 OnDrag(UInt_64 mx, UInt_64 my)
+	{
+		If (this->which == 0)
+			Return 0
+		this->Active()->ExtendTo(this->Active()->PosAt(mx))
+		Return 1
+	}
+}
+
+FindBar gFind

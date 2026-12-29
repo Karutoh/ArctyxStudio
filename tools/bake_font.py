@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bake Hack Regular grayscale glyphs into FontData.arc (+ assets/font_hack.bin).
+"""Bake Hack Regular grayscale glyphs into FontData.actx (+ assets/font_hack.bin).
 
 Reads the existing native/linux/font_glyphs.h atlas (12x26, ASCII 32..126).
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 GLYPHS_H = ROOT / "native/linux/font_glyphs.h"
 OUT_BIN = ROOT / "assets/font_hack.bin"
-OUT_ARC = ROOT / "src/FontData.arc"
+OUT_ARC = ROOT / "src/FontData.actx"
 CELL_W, CELL_H, CELL_BYTES, COUNT = 12, 26, 312, 95
 DATA_BYTES = COUNT * CELL_BYTES
 
@@ -51,7 +51,7 @@ def main() -> int:
 
     lines = [
         "/* Baked Hack Regular grayscale glyphs (12×26, ASCII 32..126). Auto-generated — do not edit. */",
-        '#include "Libc.arc"',
+        '#include "Libc.actx"',
         "",
         "Namespace ehs",
         "{",

@@ -1,0 +1,649 @@
+/* Reusable single-line text field with selection, clipboard, and undo. */
+#include "Component.actx"
+#include "Clipboard.actx"
+#include "Window.actx"
+
+Class TextField : Component
+{
+	Char_8 *text
+	Char_8 *hist
+	Char_8 *placeholder
+	UInt_64 cap
+	UInt_64 len
+	UInt_64 cur
+	UInt_64 anc
+	UInt_64 histMax
+	UInt_64 histN
+	UInt_64 histI
+	UInt_64 histLock
+	UInt_64 histLen[32]
+	UInt_64 histCur[32]
+	UInt_64 histAnc[32]
+	UInt_64 padX
+	UInt_64 commit
+	UInt_64 face
+	UInt_64 faceFocus
+	UInt_64 textCol
+	UInt_64 ready
+
+	TextField()
+	{
+		this->text = Null
+		this->hist = Null
+		this->placeholder = Null
+		this->cap = 0
+		this->len = 0
+		this->cur = 0
+		this->anc = 0
+		this->histMax = 32
+		this->histN = 0
+		this->histI = 0
+		this->histLock = 0
+		this->padX = 8
+		this->commit = 0
+		this->face = COMP_COL_INPUT
+		this->faceFocus = COMP_COL_INPUT
+		this->textCol = COMP_COL_TEXT
+		this->ready = 0
+	}
+
+	~TextField()
+	{
+		If (this->text != Null)
+		{
+			DelArr this->text
+			this->text = Null
+		}
+		If (this->hist != Null)
+		{
+			DelArr this->hist
+			this->hist = Null
+		}
+	}
+
+	Void Init(UInt_64 ncap, UInt_64 nhist)
+	{
+		If (this->ready != 0)
+			Return
+		If (ncap < 2)
+			ncap = 2
+		this->cap = ncap
+		this->text = New Char_8[ncap]
+		this->text[0] = 0
+		this->histMax = nhist
+		If (nhist > 32)
+			this->histMax = 32
+		If (this->histMax != 0)
+		{
+			this->hist = New Char_8[this->histMax * ncap]
+			UInt_64 z = 0
+			While (z < this->histMax * ncap)
+			{
+				this->hist[z] = 0
+				++z
+			}
+		}
+		this->ready = 1
+		Return
+	}
+
+	Char_8 *HistSlot(UInt_64 i)
+	{
+		Return this->hist + i * this->cap
+	}
+
+	Void CopyCap(Char_8 *dst, Char_8 *src)
+	{
+		UInt_64 k = 0
+		While (k < this->cap)
+		{
+			dst[k] = src[k]
+			++k
+		}
+		Return
+	}
+
+	Void ClearHistory()
+	{
+		this->histN = 0
+		this->histI = 0
+		Return
+	}
+
+	Void Clear()
+	{
+		this->Init(64, 32)
+		this->text[0] = 0
+		this->len = 0
+		this->cur = 0
+		this->anc = 0
+		this->ClearHistory()
+		Return
+	}
+
+	Void SetText(Char_8 *s)
+	{
+		this->Clear()
+		If (s == 0)
+			Return
+		UInt_64 i = 0
+		While (i + 1 < this->cap)
+		{
+			UInt_64 ch = s[i] & 255
+			If (ch == 0)
+				Break
+			this->text[i] = ch
+			++i
+		}
+		this->text[i] = 0
+		this->len = i
+		this->cur = i
+		this->anc = i
+		Return
+	}
+
+	Void PushHist()
+	{
+		If (this->histMax == 0)
+			Return
+		If (this->hist == Null)
+			Return
+		If (this->histLock != 0)
+			Return
+		this->histN = this->histI
+		If (this->histN >= this->histMax)
+		{
+			UInt_64 j = 0
+			While (j + 1 < this->histMax)
+			{
+				this->CopyCap(this->HistSlot(j), this->HistSlot(j + 1))
+				this->histLen[j] = this->histLen[j + 1]
+				this->histCur[j] = this->histCur[j + 1]
+				this->histAnc[j] = this->histAnc[j + 1]
+				++j
+			}
+			this->histN = this->histMax - 1
+			this->histI = this->histN
+		}
+		UInt_64 idx = this->histN
+		this->CopyCap(this->HistSlot(idx), this->text)
+		this->histLen[idx] = this->len
+		this->histCur[idx] = this->cur
+		this->histAnc[idx] = this->anc
+		this->histN = this->histN + 1
+		this->histI = this->histN
+		Return
+	}
+
+	Void ApplyHist(UInt_64 idx)
+	{
+		this->CopyCap(this->text, this->HistSlot(idx))
+		this->len = this->histLen[idx]
+		this->cur = this->histCur[idx]
+		this->anc = this->histAnc[idx]
+		Return
+	}
+
+	Void Undo()
+	{
+		If (this->histI == 0)
+			Return
+		If (this->histI == this->histN)
+		{
+			If (this->histN < this->histMax)
+			{
+				UInt_64 idx = this->histN
+				this->CopyCap(this->HistSlot(idx), this->text)
+				this->histLen[idx] = this->len
+				this->histCur[idx] = this->cur
+				this->histAnc[idx] = this->anc
+				this->histN = this->histN + 1
+			}
+		}
+		this->histI = this->histI - 1
+		this->histLock = 1
+		this->ApplyHist(this->histI)
+		this->histLock = 0
+		Return
+	}
+
+	Void Redo()
+	{
+		If (this->histI + 1 >= this->histN)
+			Return
+		this->histI = this->histI + 1
+		this->histLock = 1
+		this->ApplyHist(this->histI)
+		this->histLock = 0
+		Return
+	}
+
+	Void Focus()
+	{
+		this->Init(64, 32)
+		this->focused = 1
+		this->cur = this->len
+		this->anc = this->len
+		If (this->parent == Null)
+			CompSetFocus(this)
+		Return
+	}
+
+	Void Blur()
+	{
+		this->focused = 0
+		this->anc = this->cur
+		If (gFocusComp == this)
+			gFocusComp = Null
+		Return
+	}
+
+	Char_8 *Text()
+	{
+		this->Init(64, 32)
+		Return this->text
+	}
+
+	UInt_64 Len()
+	{
+		Return this->len
+	}
+
+	UInt_64 Cursor()
+	{
+		Return this->cur
+	}
+
+	UInt_64 HasSel()
+	{
+		If (this->anc != this->cur)
+			Return 1
+		Return 0
+	}
+
+	UInt_64 SelStart()
+	{
+		If (this->anc < this->cur)
+			Return this->anc
+		Return this->cur
+	}
+
+	UInt_64 SelEnd()
+	{
+		If (this->anc > this->cur)
+			Return this->anc
+		Return this->cur
+	}
+
+	Void SelectAll()
+	{
+		this->anc = 0
+		this->cur = this->len
+		Return
+	}
+
+	Void SetCursor(UInt_64 pos)
+	{
+		If (pos > this->len)
+			pos = this->len
+		this->cur = pos
+		this->anc = pos
+		Return
+	}
+
+	Void ExtendTo(UInt_64 pos)
+	{
+		If (pos > this->len)
+			pos = this->len
+		this->cur = pos
+		Return
+	}
+
+	UInt_64 PosAt(UInt_64 mx)
+	{
+		UInt_64 origin = this->x + this->padX
+		If (mx <= origin)
+			Return 0
+		UInt_64 col = (mx - origin) / COMP_CHAR_W
+		If (col > this->len)
+			col = this->len
+		Return col
+	}
+
+	UInt_64 DeleteSelection()
+	{
+		If (this->HasSel() == 0)
+			Return 0
+		this->PushHist()
+		UInt_64 a = this->SelStart()
+		UInt_64 b = this->SelEnd()
+		UInt_64 gap = b - a
+		UInt_64 i = a
+		While (b < this->len)
+		{
+			this->text[i] = this->text[b]
+			++i
+			++b
+		}
+		this->len = this->len - gap
+		this->text[this->len] = 0
+		this->cur = a
+		this->anc = a
+		Return 1
+	}
+
+	Void MoveLeft(UInt_64 extend)
+	{
+		If (extend == 0)
+		{
+			If (this->HasSel() != 0)
+			{
+				this->cur = this->SelStart()
+				this->anc = this->cur
+				Return
+			}
+		}
+		If (this->cur > 0)
+			this->cur = this->cur - 1
+		If (extend == 0)
+			this->anc = this->cur
+		Return
+	}
+
+	Void MoveRight(UInt_64 extend)
+	{
+		If (extend == 0)
+		{
+			If (this->HasSel() != 0)
+			{
+				this->cur = this->SelEnd()
+				this->anc = this->cur
+				Return
+			}
+		}
+		If (this->cur < this->len)
+			this->cur = this->cur + 1
+		If (extend == 0)
+			this->anc = this->cur
+		Return
+	}
+
+	Void InsertChar(UInt_64 ch)
+	{
+		this->Init(64, 32)
+		ch = ch & 255
+		If (ch < 32)
+			Return
+		If (ch >= 127)
+			Return
+		If (this->HasSel() != 0)
+			this->DeleteSelection()
+		Else
+			this->PushHist()
+		If (this->len + 1 >= this->cap)
+			Return
+		UInt_64 i = this->len
+		While (i > this->cur)
+		{
+			this->text[i] = this->text[i - 1]
+			i = i - 1
+		}
+		this->text[this->cur] = ch
+		this->len = this->len + 1
+		this->cur = this->cur + 1
+		this->anc = this->cur
+		this->text[this->len] = 0
+		Return
+	}
+
+	Void Backspace()
+	{
+		If (this->HasSel() != 0)
+		{
+			this->DeleteSelection()
+			Return
+		}
+		If (this->cur == 0)
+			Return
+		this->PushHist()
+		UInt_64 i = this->cur - 1
+		While (i + 1 < this->len)
+		{
+			this->text[i] = this->text[i + 1]
+			++i
+		}
+		this->len = this->len - 1
+		this->cur = this->cur - 1
+		this->anc = this->cur
+		this->text[this->len] = 0
+		Return
+	}
+
+	Void Copy()
+	{
+		If (this->HasSel() == 0)
+			Return
+		UInt_64 a = this->SelStart()
+		UInt_64 n = this->SelEnd() - a
+		ehs::Clipboard::Set(this->text + a, n)
+		Return
+	}
+
+	Void Cut()
+	{
+		If (this->HasSel() == 0)
+			Return
+		this->Copy()
+		this->DeleteSelection()
+		Return
+	}
+
+	Void Paste()
+	{
+		ehs::Clipboard::Pull()
+		UInt_64 n = ehs::Clipboard::Len()
+		If (n == 0)
+			Return
+		If (this->HasSel() != 0)
+			this->DeleteSelection()
+		Else
+			this->PushHist()
+		this->histLock = 1
+		Char_8 *src = ehs::Clipboard::Text()
+		UInt_64 i = 0
+		While (i < n)
+		{
+			UInt_64 ch = src[i]
+			ch = ch & 255
+			If (ch < 32)
+				Break
+			If (ch >= 127)
+				Break
+			this->InsertChar(ch)
+			++i
+		}
+		this->histLock = 0
+		Return
+	}
+
+	Void RequestCommit()
+	{
+		this->commit = 1
+		Return
+	}
+
+	UInt_64 TakeCommit()
+	{
+		UInt_64 c = this->commit
+		this->commit = 0
+		Return c
+	}
+
+	UInt_64 OnKey(UInt_64 sym, UInt_64 utf, UInt_64 shift)
+	{
+		If (this->focused == 0)
+			Return 0
+		If (sym == 65307)
+		{
+			CompClearFocus()
+			Return 1
+		}
+		If (sym == 65288)
+		{
+			this->Backspace()
+			Return 1
+		}
+		If (sym == 65361)
+		{
+			this->MoveLeft(shift)
+			Return 1
+		}
+		If (sym == 65363)
+		{
+			this->MoveRight(shift)
+			Return 1
+		}
+		If (sym == 65293 || sym == 65290)
+		{
+			this->RequestCommit()
+			Return 1
+		}
+		If (utf >= 32)
+		{
+			If (utf < 127)
+				this->InsertChar(utf)
+		}
+		Return 1
+	}
+
+	UInt_64 OnCtrl(UInt_64 sym, UInt_64 shift)
+	{
+		If (this->focused == 0)
+			Return 0
+		If (sym == 97 || sym == 65)
+		{
+			this->SelectAll()
+			Return 1
+		}
+		If (sym == 99 || sym == 67)
+		{
+			this->Copy()
+			Return 1
+		}
+		If (sym == 120 || sym == 88)
+		{
+			this->Cut()
+			Return 1
+		}
+		If (sym == 118 || sym == 86)
+		{
+			this->Paste()
+			Return 1
+		}
+		If (sym == 122 || sym == 90)
+		{
+			If (shift != 0)
+				this->Redo()
+			Else
+				this->Undo()
+			Return 1
+		}
+		If (sym == 121 || sym == 89)
+		{
+			this->Redo()
+			Return 1
+		}
+		Return 0
+	}
+
+	UInt_64 OnClick(UInt_64 mx, UInt_64 my, UInt_64 dbl)
+	{
+		If (this->Hit(mx, my) == 0)
+			Return 0
+		CompSetFocus(this)
+		UInt_64 pos = this->PosAt(mx)
+		If (ehs::Xkb::ShiftDown() != 0)
+			this->ExtendTo(pos)
+		Else
+			this->SetCursor(pos)
+		Return 1
+	}
+
+	UInt_64 OnDrag(UInt_64 mx, UInt_64 my)
+	{
+		If (this->focused == 0)
+			Return 0
+		UInt_64 pos = this->PosAt(mx)
+		If (pos != this->cur)
+			this->ExtendTo(pos)
+		Return 1
+	}
+
+	Void DrawSel(UInt_64 hintX, UInt_64 hintY)
+	{
+		If (this->HasSel() == 0)
+			Return
+		UInt_64 a = this->SelStart()
+		UInt_64 b = this->SelEnd()
+		UInt_64 x0 = hintX + a * COMP_CHAR_W
+		UInt_64 sw = (b - a) * COMP_CHAR_W
+		If (sw == 0)
+			Return
+		ehs::Draw::FillRect(x0, hintY, sw, COMP_FONT_H, COMP_COL_SEL)
+		Return
+	}
+
+	Void Draw()
+	{
+		If (this->vis == 0)
+			Return
+		If (this->w == 0)
+			Return
+		this->Init(64, 32)
+		UInt_64 faceCol = this->face
+		If (this->focused != 0)
+			faceCol = this->faceFocus
+		ElIf (this->hot != 0)
+			faceCol = COMP_COL_HOVER
+		ehs::Draw::FillRect(this->x, this->y, this->w, this->h, faceCol)
+		ehs::Draw::HLine(this->x, this->y, this->w, COMP_COL_BORDER)
+		ehs::Draw::HLine(this->x, this->y + this->h - 1, this->w, COMP_COL_BORDER)
+		ehs::Draw::VLine(this->x, this->y, this->h, COMP_COL_BORDER)
+		ehs::Draw::VLine(this->x + this->w - 1, this->y, this->h, COMP_COL_BORDER)
+		UInt_64 hintX = this->x + this->padX
+		UInt_64 hintY = CompTextY(this->y, this->h)
+		If (this->focused != 0)
+			this->DrawSel(hintX, hintY)
+		If (this->text[0] == 0)
+		{
+			If (this->focused == 0)
+			{
+				If (this->placeholder != Null)
+				{
+					ehs::Draw::SetBrush(COMP_COL_MUTED)
+					ehs::Draw::DrawText(hintX, hintY, this->placeholder)
+				}
+			}
+		}
+		Else
+		{
+			If (this->focused != 0)
+				ehs::Draw::SetBrush(COMP_COL_WHITE)
+			Else
+				ehs::Draw::SetBrush(this->textCol)
+			ehs::Draw::DrawText(hintX, hintY, this->text)
+		}
+		If (this->focused != 0)
+		{
+			If (gCompCaret != 0)
+			{
+				UInt_64 cx = hintX + this->cur * COMP_CHAR_W
+				ehs::Draw::FillRect(cx, hintY, 2, COMP_FONT_H, COMP_COL_WHITE)
+			}
+		}
+		Return
+	}
+}
+
+TextField gGitMsg
+Char_8 gGitMsgHint[] = "Commit message"

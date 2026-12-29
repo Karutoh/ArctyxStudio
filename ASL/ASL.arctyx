@@ -1,7 +1,7 @@
 # ASL shared library
 version=1
 name=ASL
-entry=Main.arc
+entry=Main.actx
 output=ASL
 arch=x64
 target=windows

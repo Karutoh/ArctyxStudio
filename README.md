@@ -34,7 +34,7 @@ Almost the entire application is written in Arctyx. Platform windowing uses the 
 
 Each archive includes the Studio binary, the ASL shared library, ASL sources, assets, and examples. Launch with `./arctyx-studio` on Linux and macOS, or `arctyx-studio.cmd` on Windows. Install Arctyx separately, then point Studio at that toolchain on first launch. Linux still needs a Wayland compositor plus `libwayland-client`, `libwayland-cursor`, and `libxkbcommon`.
 
-A tag named `v*` publishes the packages. Pushes and pull requests to `main` build and test the same packages. Each CI job downloads the matching archive from the [Arctyx v1.2.0 release](https://github.com/Karutoh/Arctyx/releases/tag/v1.2.0), builds ASL, and compiles Studio with that toolchain.
+A tag named `v*` publishes the packages. Pushes and pull requests to `main` build and test the same packages. Each CI job builds [Arctyx](https://github.com/Karutoh/Arctyx) from source, builds [ASL](https://github.com/Karutoh/ASL) with that toolchain, and compiles Studio against the ASL shared library. Arctyx stays out of the Studio package.
 
 Local layout:
 
@@ -50,7 +50,9 @@ Local builds use `ArctyxTools` with `ArctyxStudio.arctyx`. Pass `--heap` when th
 
 ## Build
 
-`ArctyxStudio.arctyx` sets `entry=src/Main.arc`, `output=ArctyxStudio`, `arch=x64`, `target=windows`, `mode=debug`, and `gui=1`. Command-line flags override the matching project values.
+`ArctyxStudio.arctyx` sets `entry=src/Main.actx`, `output=ArctyxStudio`, `arch=x64`, `target=windows`, `mode=debug`, and `gui=1`. Command-line flags override the matching project values.
+
+`library=` names a shared library without its extension, such as `library=../ASL/ASL`. Studio and `ArctyxTools` add `.so`, `.dll`, or `.dylib` for the selected target. A static library keeps `.arclib`.
 
 Host build:
 
@@ -82,19 +84,19 @@ Release packages compile with `--release` and the architecture, target, heap, ou
 4. **Build** / **Run** from the menu or toolbar; use the bottom console for output.
 5. On Linux, debug with gutter breakpoints and the debugger panel.
 
-Sample source lives in [`examples/hello.arc`](examples/hello.arc).
+Sample source lives in [`examples/hello.actx`](examples/hello.actx).
 
 ## Layout
 
 ```text
-src/Main.arc              Entry
-src/*.arc                 Portable editor, project, and UI
-src/*_Linux.arc           Wayland window, build, debugger
-src/*_Windows.arc         Win32 window, build, debugger
-src/*_MacOS.arc           Cocoa window, build, debugger
-src/Debug_*.arc           Debugger OS helpers for Linux, Windows, and macOS
-src/Dwarf.arc             DWARF 4 reader for ELF, PE, and Mach-O
-src/Cocoa_MacOS.arc       Cocoa window, dialogs, and framebuffer present
+src/Main.actx              Entry
+src/*.actx                 Portable editor, project, and UI
+src/*_Linux.actx           Wayland window, build, debugger
+src/*_Windows.actx         Win32 window, build, debugger
+src/*_MacOS.actx           Cocoa window, build, debugger
+src/Debug_*.actx           Debugger OS helpers for Linux, Windows, and macOS
+src/Dwarf.actx             DWARF 4 reader for ELF, PE, and Mach-O
+src/Cocoa_MacOS.actx       Cocoa window, dialogs, and framebuffer present
 ASL/                      Vendored Console, Str, and Vector sources
 assets/                   Bitmap fonts
 examples/                 Sample Arctyx sources

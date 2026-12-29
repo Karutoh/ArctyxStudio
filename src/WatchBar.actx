@@ -1,0 +1,17 @@
+/* Watch identifier field — a TextField instance, not a one-off editor. */
+#include "TextField.actx"
+
+Char_8 gWatchHint[] = "identifier..."
+
+Class WatchBar : TextField
+{
+	WatchBar()
+	{
+		this->padX = 2
+		this->faceFocus = COMP_COL_BTN
+		this->placeholder = gWatchHint
+		this->histMax = 32
+	}
+}
+
+WatchBar gWatch

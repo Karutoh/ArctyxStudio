@@ -1,0 +1,71 @@
+/* Inline pointer-watch size field — same TextField widget, smaller buffer. */
+#include "TextField.actx"
+
+Class WatchSizeBar : TextField
+{
+	UInt_64 wi
+
+	WatchSizeBar()
+	{
+		this->wi = 0
+		this->padX = 2
+		this->histMax = 0
+		this->faceFocus = COMP_COL_BTN
+	}
+
+	Void InitSize()
+	{
+		this->Init(32, 0)
+		Return
+	}
+
+	Void Clear()
+	{
+		this->InitSize()
+		this->text[0] = 0
+		this->len = 0
+		this->cur = 0
+		this->anc = 0
+		Return
+	}
+
+	Void Focus(UInt_64 row)
+	{
+		this->InitSize()
+		this->wi = row
+		this->focused = 1
+		this->cur = this->len
+		this->anc = this->len
+		CompSetFocus(this)
+		Return
+	}
+
+	UInt_64 Index()
+	{
+		Return this->wi
+	}
+
+	Void SetText(Char_8 *s)
+	{
+		this->InitSize()
+		this->Clear()
+		If (s == 0)
+			Return
+		UInt_64 i = 0
+		While (i + 1 < this->cap)
+		{
+			UInt_64 ch = s[i] & 255
+			If (ch == 0)
+				Break
+			this->text[i] = ch
+			++i
+		}
+		this->text[i] = 0
+		this->len = i
+		this->cur = i
+		this->anc = i
+		Return
+	}
+}
+
+WatchSizeBar gWatchSize
