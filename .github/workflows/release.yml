@@ -150,10 +150,6 @@ jobs:
             exit 1
           }
           cp -a "$asl_lib" .
-          rm -rf ASL
-          mkdir -p ASL
-          cp -a "$asl_dir/." ASL/
-          rm -rf ASL/.git ASL/.github
 
       - name: Smoke test
         if: matrix.windows == false

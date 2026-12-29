@@ -1,9 +1,0 @@
-# ASL shared library
-version=1
-name=ASL
-entry=Main.actx
-output=ASL
-arch=x64
-target=windows
-mode=release
-kind=shared

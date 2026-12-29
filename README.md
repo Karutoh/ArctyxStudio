@@ -17,7 +17,7 @@ Almost the entire application is written in Arctyx. Platform windowing uses the 
 | Dependency | Notes |
 |------------|--------|
 | [Arctyx](https://github.com/Karutoh/Arctyx) toolchain | `ArctyxTools` from a local build or an [Arctyx release](https://github.com/Karutoh/Arctyx/releases) package. |
-| ASL | Shared library for `Console`, `Str`, and `Vector`. Local builds use `ArctyxProjects/ASL`. This repository also vendors the ASL sources in `ASL/`. |
+| ASL | Shared library for `Console`, `Str`, and `Vector`. Local builds use `ArctyxProjects/ASL`. |
 | Linux | Wayland compositor, `libwayland-client`, XKB |
 | Windows | Win32 (`user32`, `gdi32`, `comdlg32`). Cross-build from Linux with `--target windows` |
 | macOS | Cocoa through AppKit, Foundation, Core Graphics, and the Objective-C runtime |
@@ -32,7 +32,7 @@ Almost the entire application is written in Arctyx. Platform windowing uses the 
 - `arctyx-studio-macos-arm64.tar.gz`
 - `arctyx-studio-macos-x64.tar.gz`
 
-Each archive includes the Studio binary, the ASL shared library, ASL sources, assets, and examples. Launch with `./arctyx-studio` on Linux and macOS, or `arctyx-studio.cmd` on Windows. Install Arctyx separately, then point Studio at that toolchain on first launch. Linux still needs a Wayland compositor plus `libwayland-client`, `libwayland-cursor`, and `libxkbcommon`.
+Each archive includes the Studio binary, the ASL shared library, assets, and examples. Launch with `./arctyx-studio` on Linux and macOS, or `arctyx-studio.cmd` on Windows. Install Arctyx separately, then point Studio at that toolchain on first launch. Linux still needs a Wayland compositor plus `libwayland-client`, `libwayland-cursor`, and `libxkbcommon`.
 
 A tag named `v*` publishes the packages. Pushes and pull requests to `main` build and test the same packages. Each CI job builds [Arctyx](https://github.com/Karutoh/Arctyx) from source, builds [ASL](https://github.com/Karutoh/ASL) with that toolchain, and compiles Studio against the ASL shared library. Arctyx stays out of the Studio package.
 
@@ -97,7 +97,6 @@ src/*_MacOS.actx           Cocoa window, build, debugger
 src/Debug_*.actx           Debugger OS helpers for Linux, Windows, and macOS
 src/Dwarf.actx             DWARF 4 reader for ELF, PE, and Mach-O
 src/Cocoa_MacOS.actx       Cocoa window, dialogs, and framebuffer present
-ASL/                      Vendored Console, Str, and Vector sources
 assets/                   Bitmap fonts
 examples/                 Sample Arctyx sources
 ArctyxStudio.arctyx       Studio’s own project manifest

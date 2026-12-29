@@ -8,9 +8,7 @@
 /ASL.dll
 /ASL.so
 /ASL.dylib
-/ASL/*.dll
-/ASL/*.so
-/ASL/*.dylib
+/ASL/
 /Arctyx Studio
 /Arctyx Studio.new
 /Arctyx Studio.old
