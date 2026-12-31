@@ -1,0 +1,1446 @@
+/* AArch64 macOS debug session: registers, DWARF lines, frames, and locals. */
+#Include "Libc.actx"
+#Include "Dwarf.actx"
+#Include "Breakpoints.actx"
+#Include "Build.actx"
+#Include "Debug.actx"
+
+Extern "/usr/lib/libSystem.B.dylib" UInt_32 mach_task_self()
+Extern "/usr/lib/libSystem.B.dylib" UInt_32 task_for_pid(UInt_32 task, UInt_32 pid, UInt_64 *outTask)
+Extern "/usr/lib/libSystem.B.dylib" UInt_32 task_threads(UInt_32 task, UInt_64 *list, UInt_64 *count)
+Extern "/usr/lib/libSystem.B.dylib" UInt_32 thread_get_state(UInt_32 thread, UInt_32 flavor, UInt_64 state, UInt_64 *count)
+Extern "/usr/lib/libSystem.B.dylib" UInt_32 task_info(UInt_32 task, UInt_32 flavor, UInt_64 info, UInt_64 *count)
+
+Namespace ehs
+{
+	Namespace Debugger
+	{
+		UInt_64 ST_IDLE = 0
+		UInt_64 ST_RUNNING = 1
+		UInt_64 ST_STOPPED = 2
+		UInt_64 REG_WORDS = 34
+		UInt_64 REG_FP = 29
+		UInt_64 REG_LR = 30
+		UInt_64 REG_SP = 31
+		UInt_64 REG_PC = 32
+		UInt_64 BRK_INSN = 3556769792
+		UInt_64 INSN_MASK = 4294967295
+		UInt_64 BP_MAX = 64
+		UInt_64 BP_NONE = 64
+		UInt_64 FRAME_MAX = 32
+		UInt_64 LOCAL_MAX = 64
+		UInt_64 LOCAL_NAME_CAP = 64
+		UInt_64 LOCAL_TYPE_CAP = 32
+		UInt_64 LOCAL_VAL_CAP = 80
+		UInt_64 FRAME_LAB_CAP = 96
+
+		UInt_64 g_state = 0
+		UInt_64 g_pid = 0
+		UInt_64 g_rip = 0
+		UInt_64 g_fp = 0
+		UInt_64 g_bias = 0
+		UInt_64 g_pref = 0
+		UInt_64 g_image_size = 0
+		UInt_64 g_load = 0
+		UInt_64 g_have_regs = 0
+		UInt_64 g_loc_ok = 0
+		UInt_64 g_loc_line = 0
+		UInt_64 g_loc_dirty = 0
+		UInt_64 g_stop_on = 0
+		UInt_64 g_stop_line = 0
+		UInt_64 g_regs[34]
+		UInt_64 g_bp_addr[64]
+		UInt_64 g_bp_orig[64]
+		UInt_64 g_bp_ins[64]
+		UInt_64 g_bp_hit = 64
+		UInt_64 g_frame_rip[32]
+		UInt_64 g_frame_fp[32]
+		UInt_64 g_frame_n = 0
+		UInt_64 g_frame_sel = 0
+		UInt_64 g_frames_dirty = 1
+		UInt_64 g_local_n = 0
+		UInt_64 g_local_param[64]
+		Char_8 g_exe[512]
+		Char_8 g_msg[128]
+		Char_8 g_loc_file[256]
+		Char_8 g_empty[] = ""
+		Char_8 g_lab_idle[] = "Idle"
+		Char_8 g_lab_running[] = "Running"
+		Char_8 g_lab_stopped[] = "Stopped"
+		Char_8 g_local_name[4096]
+		Char_8 g_local_type[2048]
+		Char_8 g_local_val[5120]
+		Char_8 g_frame_lab[3072]
+		Char_8 g_name_scratch[128]
+
+		Void SetMsg(Char_8 *s)
+		{
+			UInt_64 i = 0
+			While (i + 1 < 128)
+			{
+				UInt_64 ch = s[i]
+				ch = ch & 255
+				g_msg[i] = ch
+				If (ch == 0)
+					Return
+				++i
+			}
+			g_msg[127] = 0
+			Return
+		}
+
+		Void CopyZ(Char_8 *dst, Char_8 *src, UInt_64 cap)
+		{
+			UInt_64 i = 0
+			While (i + 1 < cap)
+			{
+				UInt_64 ch = src[i]
+				ch = ch & 255
+				dst[i] = ch
+				If (ch == 0)
+					Return
+				++i
+			}
+			dst[cap - 1] = 0
+			Return
+		}
+
+		Char_8 *LocalNameSlot(UInt_64 i)
+		{
+			Return g_local_name + i * LOCAL_NAME_CAP
+		}
+
+		Char_8 *LocalTypeSlot(UInt_64 i)
+		{
+			Return g_local_type + i * LOCAL_TYPE_CAP
+		}
+
+		Char_8 *LocalValSlot(UInt_64 i)
+		{
+			Return g_local_val + i * LOCAL_VAL_CAP
+		}
+
+		Char_8 *FrameLabSlot(UInt_64 i)
+		{
+			Return g_frame_lab + i * FRAME_LAB_CAP
+		}
+
+		UInt_64 Pid()
+		{
+			Return g_pid
+		}
+
+		Char_8 *Exe()
+		{
+			Return g_exe
+		}
+
+		Char_8 *Msg()
+		{
+			Return g_msg
+		}
+
+		Char_8 *Label()
+		{
+			If (g_state == ST_RUNNING)
+				Return g_lab_running
+			If (g_state == ST_STOPPED)
+				Return g_lab_stopped
+			Return g_lab_idle
+		}
+
+		UInt_64 IsRunning()
+		{
+			If (g_state == ST_RUNNING)
+				Return 1
+			Return 0
+		}
+
+		UInt_64 IsStopped()
+		{
+			If (g_state == ST_STOPPED)
+				Return 1
+			Return 0
+		}
+
+		UInt_64 ShiftRight32(UInt_64 v)
+		{
+			UInt_64 s = 0
+			While (s < 32)
+			{
+				v = v / 2
+				++s
+			}
+			Return v
+		}
+
+		UInt_64 ShiftLeft32(UInt_64 v)
+		{
+			UInt_64 s = 0
+			While (s < 32)
+			{
+				v = v + v
+				++s
+			}
+			Return v
+		}
+
+		UInt_64 Peek64(UInt_64 addr)
+		{
+			UInt_64 buf = ehs::Libc::Malloc(8)
+			If (buf == 0)
+				Return 0
+			ehs::Debug::ReadMemory(g_pid, buf, addr, 8)
+			UInt_64 *p = (UInt_64 *)buf
+			UInt_64 v = p[0]
+			ehs::Libc::Free(buf)
+			Return v
+		}
+
+		UInt_64 ReadInsn(UInt_64 addr)
+		{
+			UInt_64 aligned = addr - (addr & 7)
+			UInt_64 word, Bool fine = ehs::Debug::PeekDataOk(g_pid, aligned)
+			If (fine == False)
+				Return 0
+			If ((addr & 4) != 0)
+				Return ShiftRight32(word)
+			Return word & INSN_MASK
+		}
+
+		UInt_64 WriteInsn(UInt_64 addr, UInt_64 insn)
+		{
+			UInt_64 aligned = addr - (addr & 7)
+			UInt_64 word, Bool fine = ehs::Debug::PeekDataOk(g_pid, aligned)
+			If (fine == False)
+				Return 1
+			insn = insn & INSN_MASK
+			If ((addr & 4) != 0)
+			{
+				UInt_64 low = word & INSN_MASK
+				word = low + ShiftLeft32(insn)
+			}
+			Else
+			{
+				UInt_64 high = word - (word & INSN_MASK)
+				word = high + insn
+			}
+			Return ehs::Debug::PokeData(g_pid, aligned, word)
+		}
+
+		UInt_64 FileIp(UInt_64 rip)
+		{
+			If (rip >= g_bias)
+				Return rip - g_bias
+			Return rip
+		}
+
+		Void ReadPreferred()
+		{
+			g_pref = 0
+			g_image_size = 0
+			Char_8 mode[] = "rb"
+			UInt_64 fp = fopen(g_exe, mode)
+			If (fp == 0)
+				Return
+			UInt_64 hdr = ehs::Libc::Malloc(32)
+			If (hdr == 0)
+			{
+				fclose(fp)
+				Return
+			}
+			UInt_64 n = fread(hdr, 1, 32, fp)
+			fclose(fp)
+			If (n < 32)
+			{
+				ehs::Libc::Free(hdr)
+				Return
+			}
+			UInt_32 *w = (UInt_32 *)hdr
+			UInt_64 magic = w[0]
+			UInt_64 ncmds = w[4]
+			UInt_64 sizeofcmds = w[5]
+			ehs::Libc::Free(hdr)
+			If (magic != 4277009103)
+				Return
+			fp = fopen(g_exe, mode)
+			If (fp == 0)
+				Return
+			UInt_64 need = 32 + sizeofcmds
+			UInt_64 buf = ehs::Libc::Malloc(need)
+			If (buf == 0)
+			{
+				fclose(fp)
+				Return
+			}
+			n = fread(buf, 1, need, fp)
+			fclose(fp)
+			If (n < need)
+			{
+				ehs::Libc::Free(buf)
+				Return
+			}
+			UInt_8 *b = (UInt_8 *)buf
+			UInt_64 off = 32
+			UInt_64 c = 0
+			While (c < ncmds)
+			{
+				UInt_64 cmd = b[off]
+				cmd = cmd | (b[off + 1] * 256)
+				cmd = cmd | (b[off + 2] * 65536)
+				cmd = cmd | (b[off + 3] * 16777216)
+				UInt_64 cmdsize = b[off + 4]
+				cmdsize = cmdsize | (b[off + 5] * 256)
+				cmdsize = cmdsize | (b[off + 6] * 65536)
+				cmdsize = cmdsize | (b[off + 7] * 16777216)
+				If (cmdsize < 8)
+					Break
+				If (cmd == 25)
+				{
+					UInt_64 name0 = b[off + 8]
+					UInt_64 name1 = b[off + 9]
+					UInt_64 name2 = b[off + 10]
+					UInt_64 name3 = b[off + 11]
+					UInt_64 name4 = b[off + 12]
+					UInt_64 name5 = b[off + 13]
+					If (name0 == 95)
+					{
+						If (name1 == 95)
+						{
+							If (name2 == 84)
+							{
+								If (name3 == 69)
+								{
+									If (name4 == 88)
+									{
+										If (name5 == 84)
+										{
+											UInt_64 *vm = (UInt_64 *)(buf + off + 24)
+											g_pref = vm[0]
+											g_image_size = vm[1]
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+				off = off + cmdsize
+				++c
+			}
+			ehs::Libc::Free(buf)
+			Return
+		}
+
+		Void ComputeSlide()
+		{
+			g_bias = 0
+			g_load = 0
+			If (g_pref == 0)
+				Return
+			UInt_64 taskOut = ehs::Libc::Malloc(8)
+			If (taskOut == 0)
+				Return
+			UInt_32 *tp = (UInt_32 *)taskOut
+			tp[0] = 0
+			UInt_32 kr = task_for_pid(mach_task_self(), g_pid, taskOut)
+			UInt_32 task = tp[0]
+			ehs::Libc::Free(taskOut)
+			If (kr != 0)
+				Return
+			UInt_64 info = ehs::Libc::Malloc(24)
+			UInt_64 count = ehs::Libc::Malloc(8)
+			If (info == 0)
+				Return
+			ehs::Libc::Memset(info, 0, 24)
+			UInt_32 *cp = (UInt_32 *)count
+			cp[0] = 5
+			kr = task_info(task, 17, info, count)
+			UInt_64 *ip = (UInt_64 *)info
+			UInt_64 infos = ip[0]
+			ehs::Libc::Free(info)
+			ehs::Libc::Free(count)
+			If (kr != 0)
+				Return
+			If (infos == 0)
+				Return
+			UInt_64 array = Peek64(infos + 8)
+			If (array == 0)
+				Return
+			g_load = Peek64(array)
+			If (g_load >= g_pref)
+				g_bias = g_load - g_pref
+			Return
+		}
+
+		UInt_64 InImage(UInt_64 addr)
+		{
+			If (g_load == 0)
+				Return 1
+			If (addr < g_load)
+				Return 0
+			If (g_image_size != 0)
+			{
+				If (addr >= g_load + g_image_size)
+					Return 0
+			}
+			Return 1
+		}
+
+		UInt_64 ReadRegs()
+		{
+			g_have_regs = 0
+			g_rip = 0
+			g_fp = 0
+			UInt_64 zi = 0
+			While (zi < REG_WORDS)
+			{
+				g_regs[zi] = 0
+				++zi
+			}
+			UInt_64 taskOut = ehs::Libc::Malloc(8)
+			If (taskOut == 0)
+				Return 0
+			UInt_32 *tp = (UInt_32 *)taskOut
+			tp[0] = 0
+			UInt_32 kr = task_for_pid(mach_task_self(), g_pid, taskOut)
+			UInt_32 task = tp[0]
+			If (kr != 0)
+			{
+				ehs::Libc::Free(taskOut)
+				Return 0
+			}
+			UInt_64 listOut = ehs::Libc::Malloc(8)
+			UInt_64 countOut = ehs::Libc::Malloc(8)
+			If (listOut == 0)
+			{
+				ehs::Libc::Free(taskOut)
+				Return 0
+			}
+			UInt_32 *cp = (UInt_32 *)countOut
+			cp[0] = 0
+			kr = task_threads(task, listOut, countOut)
+			UInt_64 *lp = (UInt_64 *)listOut
+			UInt_64 list = lp[0]
+			UInt_64 nthr = cp[0]
+			ehs::Libc::Free(taskOut)
+			If (kr != 0)
+			{
+				ehs::Libc::Free(listOut)
+				ehs::Libc::Free(countOut)
+				Return 0
+			}
+			If (nthr == 0)
+			{
+				ehs::Libc::Free(listOut)
+				ehs::Libc::Free(countOut)
+				Return 0
+			}
+			UInt_32 *threads = (UInt_32 *)list
+			UInt_32 thr = threads[0]
+			UInt_64 state = ehs::Libc::Malloc(272)
+			If (state == 0)
+			{
+				ehs::Libc::Free(listOut)
+				ehs::Libc::Free(countOut)
+				Return 0
+			}
+			ehs::Libc::Memset(state, 0, 272)
+			cp[0] = 68
+			kr = thread_get_state(thr, 6, state, countOut)
+			UInt_64 *regs = (UInt_64 *)state
+			UInt_64 i = 0
+			While (i < REG_WORDS)
+			{
+				g_regs[i] = regs[i]
+				++i
+			}
+			g_fp = regs[REG_FP]
+			g_rip = regs[REG_PC]
+			ehs::Libc::Free(state)
+			ehs::Libc::Free(listOut)
+			ehs::Libc::Free(countOut)
+			If (kr != 0)
+				Return 0
+			If (g_rip == 0)
+				Return 0
+			g_have_regs = 1
+			Return g_rip
+		}
+
+		UInt_64 FindBpAt(UInt_64 addr)
+		{
+			UInt_64 i = 0
+			While (i < BP_MAX)
+			{
+				If (g_bp_ins[i] != 0)
+				{
+					If (g_bp_addr[i] == addr)
+						Return i
+				}
+				++i
+			}
+			Return BP_NONE
+		}
+
+		UInt_64 BpRemoveOne(UInt_64 i)
+		{
+			If (i >= BP_MAX)
+				Return 1
+			If (g_bp_ins[i] == 0)
+				Return 0
+			If (g_state == ST_STOPPED)
+			{
+				If (WriteInsn(g_bp_addr[i], g_bp_orig[i]) != 0)
+					Return 1
+			}
+			g_bp_ins[i] = 0
+			Return 0
+		}
+
+		Void BpRemoveAll()
+		{
+			UInt_64 i = 0
+			While (i < BP_MAX)
+			{
+				BpRemoveOne(i)
+				++i
+			}
+			Return
+		}
+
+		UInt_64 BpInsertOne(UInt_64 i)
+		{
+			If (i >= BP_MAX)
+				Return 1
+			If (g_state != ST_STOPPED)
+				Return 1
+			If (g_bp_ins[i] != 0)
+				Return 0
+			Char_8 *path = ehs::Breakpoints::PathAt(i)
+			UInt_64 line = ehs::Breakpoints::LineAt(i)
+			UInt_64 rc = 1
+			UInt_64 fileA = 0
+			If (path != 0)
+				rc, fileA = ehs::Dwarf::AddrForLine(path, line)
+			If (rc != 0)
+				Return 1
+			If (fileA == 0)
+				Return 1
+			UInt_64 a = fileA + g_bias
+			UInt_64 orig = ReadInsn(a)
+			If (WriteInsn(a, BRK_INSN) != 0)
+				Return 1
+			g_bp_addr[i] = a
+			g_bp_orig[i] = orig
+			g_bp_ins[i] = 1
+			Return 0
+		}
+
+		Void ArmBreakpoints()
+		{
+			If (g_state != ST_STOPPED)
+				Return
+			BpRemoveAll()
+			UInt_64 n = ehs::Breakpoints::Count()
+			UInt_64 i = 0
+			While (i < n)
+			{
+				If (i < BP_MAX)
+					BpInsertOne(i)
+				++i
+			}
+			Return
+		}
+
+		UInt_64 StepOffBreakpoint()
+		{
+			If (g_have_regs == 0)
+				Return 0
+			UInt_64 bi = FindBpAt(g_rip)
+			If (bi == BP_NONE)
+				Return 0
+			If (BpRemoveOne(bi) != 0)
+				Return 1
+			If (ehs::Debug::SingleStep(g_pid) != 0)
+			{
+				BpInsertOne(bi)
+				Return 1
+			}
+			UInt_64 stbuf = ehs::Libc::Malloc(8)
+			If (stbuf == 0)
+				Return 1
+			waitpid(g_pid, stbuf, 0)
+			ehs::Libc::Free(stbuf)
+			BpInsertOne(bi)
+			g_state = ST_STOPPED
+			ReadRegs()
+			Return 0
+		}
+
+		Void FmtU64(Char_8 *dst, UInt_64 v)
+		{
+			Char_8 tmp[24]
+			UInt_64 n = 0
+			If (v == 0)
+			{
+				dst[0] = 48
+				dst[1] = 0
+				Return
+			}
+			While (v != 0)
+			{
+				tmp[n] = 48 + (v % 10)
+				v = v / 10
+				++n
+			}
+			UInt_64 i = 0
+			While (i < n)
+			{
+				dst[i] = tmp[n - 1 - i]
+				++i
+			}
+			dst[n] = 0
+			Return
+		}
+
+		Void BuildFrameLabel(UInt_64 i)
+		{
+			Char_8 *lab = FrameLabSlot(i)
+			lab[0] = 0
+			UInt_64 ip = FileIp(g_frame_rip[i])
+			g_name_scratch[0] = 0
+			If (ehs::Dwarf::FuncAt(ip, g_name_scratch, 128) == 0)
+				CopyZ(lab, g_name_scratch, FRAME_LAB_CAP)
+			Else
+			{
+				lab[0] = 63
+				lab[1] = 0
+			}
+			Return
+		}
+
+		Void RefreshLocals()
+		{
+			g_local_n = 0
+			If (g_state != ST_STOPPED)
+				Return
+			If (g_frame_n == 0)
+				Return
+			If (g_frame_sel >= g_frame_n)
+				g_frame_sel = 0
+			UInt_64 rip = g_frame_rip[g_frame_sel]
+			UInt_64 fp = g_frame_fp[g_frame_sel]
+			If (fp == 0)
+				Return
+			UInt_64 ip = FileIp(rip)
+			UInt_64 n = ehs::Dwarf::LocalCount(ip)
+			If (n > LOCAL_MAX)
+				n = LOCAL_MAX
+			UInt_64 i = 0
+			While (i < n)
+			{
+				g_name_scratch[0] = 0
+				UInt_64 locOk, offBits, sz, param = ehs::Dwarf::LocalAt(ip, i, g_name_scratch, 128)
+				If (locOk == 0)
+				{
+					If (g_name_scratch[0] != 0)
+					{
+						UInt_64 slot = g_local_n
+						CopyZ(LocalNameSlot(slot), g_name_scratch, LOCAL_NAME_CAP)
+						LocalTypeSlot(slot)[0] = 0
+						ehs::Dwarf::LocalType(ip, i, LocalTypeSlot(slot), LOCAL_TYPE_CAP)
+						If (sz == 0)
+							sz = 8
+						If (sz > 8)
+							sz = 8
+						UInt_64 addr = fp + offBits
+						UInt_64 value = 0
+						UInt_64 b = 0
+						While (b < sz)
+						{
+							UInt_64 byteAddr = addr + b
+							UInt_64 aligned = byteAddr - (byteAddr & 7)
+							UInt_64 word, Bool fine = ehs::Debug::PeekDataOk(g_pid, aligned)
+							If (fine != False)
+							{
+								UInt_64 shift = (byteAddr - aligned) * 8
+								UInt_64 s = 0
+								While (s < shift)
+								{
+									word = word / 2
+									++s
+								}
+								UInt_64 piece = word & 255
+								UInt_64 mul = 1
+								UInt_64 m = 0
+								While (m < b)
+								{
+									mul = mul * 256
+									++m
+								}
+								value = value + piece * mul
+							}
+							++b
+						}
+						FmtU64(LocalValSlot(slot), value)
+						g_local_param[slot] = param
+						g_local_n = g_local_n + 1
+					}
+				}
+				++i
+			}
+			Return
+		}
+
+		Void UnwindFrames()
+		{
+			g_frame_n = 0
+			g_local_n = 0
+			g_frames_dirty = 0
+			If (g_have_regs == 0)
+				Return
+			If (g_state != ST_STOPPED)
+				Return
+			UInt_64 rip = g_rip
+			UInt_64 fp = g_fp
+			UInt_64 guard = 0
+			While (g_frame_n < FRAME_MAX)
+			{
+				UInt_64 i = g_frame_n
+				g_frame_rip[i] = rip
+				g_frame_fp[i] = fp
+				g_frame_n = g_frame_n + 1
+				BuildFrameLabel(i)
+				If (fp == 0)
+					Break
+				If ((fp & 7) != 0)
+					Break
+				UInt_64 nextFp = Peek64(fp)
+				UInt_64 nextRip = Peek64(fp + 8)
+				If (nextFp == 0)
+					Break
+				If (nextFp <= fp)
+					Break
+				If (nextRip < 4096)
+					Break
+				rip = nextRip
+				fp = nextFp
+				++guard
+				If (guard > FRAME_MAX)
+					Break
+			}
+			RefreshLocals()
+			Return
+		}
+
+		Void EnsureFrames()
+		{
+			If (g_state != ST_STOPPED)
+				Return
+			If (g_frames_dirty == 0)
+			{
+				If (g_frame_n != 0)
+					Return
+			}
+			UnwindFrames()
+			Return
+		}
+
+		Void RefreshLocation()
+		{
+			g_loc_ok = 0
+			g_loc_line = 0
+			g_loc_file[0] = 0
+			g_bp_hit = BP_NONE
+			ReadRegs()
+			If (g_have_regs == 0)
+				Return
+			UInt_64 bi = FindBpAt(g_rip)
+			If (bi != BP_NONE)
+				g_bp_hit = bi
+			UInt_64 ip = FileIp(g_rip)
+			UInt_64 rc, line = ehs::Dwarf::Lookup(ip, g_loc_file, 256)
+			If (rc == 0)
+			{
+				g_loc_line = line
+				If (g_loc_line == 0)
+					g_loc_line = 1
+				g_loc_ok = 1
+				g_loc_dirty = 1
+				g_stop_line = g_loc_line
+				g_stop_on = 1
+			}
+			g_frames_dirty = 1
+			g_frame_n = 0
+			g_frame_sel = 0
+			Return
+		}
+
+		UInt_64 DwarfOk()
+		{
+			Return ehs::Dwarf::Loaded()
+		}
+
+		UInt_64 Bias()
+		{
+			Return g_bias
+		}
+
+		UInt_64 HaveRegs()
+		{
+			Return g_have_regs
+		}
+
+		UInt_64 IsA64()
+		{
+			Return 1
+		}
+
+		UInt_64 Reg(UInt_64 idx)
+		{
+			If (idx >= REG_WORDS)
+				Return 0
+			If (idx == REG_PC)
+				Return g_rip
+			Return g_regs[idx]
+		}
+
+		UInt_64 LocOk()
+		{
+			Return g_loc_ok
+		}
+
+		UInt_64 LocLine()
+		{
+			Return g_loc_line
+		}
+
+		Char_8 *LocFile()
+		{
+			Return g_loc_file
+		}
+
+		UInt_64 StopOn()
+		{
+			Return g_stop_on
+		}
+
+		UInt_64 StopLine()
+		{
+			Return g_stop_line
+		}
+
+		UInt_64 TakeLocDirty()
+		{
+			UInt_64 d = g_loc_dirty
+			g_loc_dirty = 0
+			Return d
+		}
+
+		UInt_64 FrameCount()
+		{
+			EnsureFrames()
+			Return g_frame_n
+		}
+
+		UInt_64 FrameSel()
+		{
+			Return g_frame_sel
+		}
+
+		Char_8 *FrameLabel(UInt_64 i)
+		{
+			EnsureFrames()
+			If (i >= g_frame_n)
+				Return g_empty
+			Return FrameLabSlot(i)
+		}
+
+		Void SelectFrame(UInt_64 i)
+		{
+			EnsureFrames()
+			If (i >= g_frame_n)
+				Return
+			g_frame_sel = i
+			RefreshLocals()
+			Return
+		}
+
+		UInt_64 LocalCount()
+		{
+			EnsureFrames()
+			Return g_local_n
+		}
+
+		Char_8 *LocalType(UInt_64 i)
+		{
+			If (i >= g_local_n)
+				Return g_empty
+			Return LocalTypeSlot(i)
+		}
+
+		Char_8 *LocalName(UInt_64 i)
+		{
+			If (i >= g_local_n)
+				Return g_empty
+			Return LocalNameSlot(i)
+		}
+
+		Char_8 *LocalValue(UInt_64 i)
+		{
+			If (i >= g_local_n)
+				Return g_empty
+			Return LocalValSlot(i)
+		}
+
+		Char_8 *WatchDisplayName(UInt_64 i)
+		{
+			Return LocalName(i)
+		}
+
+		UInt_64 WatchViewCount()
+		{
+			Return LocalCount()
+		}
+
+		UInt_64 WatchViewLocal(UInt_64 row)
+		{
+			Return row
+		}
+
+		UInt_64 WatchViewDepth(UInt_64 row)
+		{
+			Return 0
+		}
+
+		UInt_64 WatchViewCanExpand(UInt_64 row)
+		{
+			Return 0
+		}
+
+		UInt_64 WatchViewExpanded(UInt_64 row)
+		{
+			Return 0
+		}
+
+		Char_8 *WatchViewName(UInt_64 row)
+		{
+			Return WatchDisplayName(row)
+		}
+
+		Char_8 *WatchViewType(UInt_64 row)
+		{
+			Return LocalType(row)
+		}
+
+		Char_8 *WatchViewValue(UInt_64 row)
+		{
+			Return LocalValue(row)
+		}
+
+		Void WatchViewToggle(UInt_64 row)
+		{
+			Return
+		}
+
+		UInt_64 LocalCanHeapSize(UInt_64 i)
+		{
+			Return 0
+		}
+
+		UInt_64 LocalIsParam(UInt_64 i)
+		{
+			If (i >= g_local_n)
+				Return 0
+			Return g_local_param[i]
+		}
+
+		UInt_64 LocalIsManual(UInt_64 i)
+		{
+			Return 0
+		}
+
+		Char_8 *WatchSizeText(UInt_64 i)
+		{
+			Return g_empty
+		}
+
+		UInt_64 WatchDdCount(UInt_64 watchIndex)
+		{
+			Return 0
+		}
+
+		UInt_64 WatchDdTyAt(UInt_64 watchIndex, UInt_64 row)
+		{
+			Return 0
+		}
+
+		Char_8 *WatchDdLabel(UInt_64 tyId, UInt_64 watchIndex)
+		{
+			Return g_empty
+		}
+
+		UInt_64 WatchSetType(UInt_64 i, UInt_64 ty)
+		{
+			Return 1
+		}
+
+		UInt_64 WatchViewDdCount(UInt_64 viewRow)
+		{
+			Return WatchDdCount(WatchViewLocal(viewRow))
+		}
+
+		UInt_64 WatchViewDdTyAt(UInt_64 viewRow, UInt_64 row)
+		{
+			Return WatchDdTyAt(WatchViewLocal(viewRow), row)
+		}
+
+		Char_8 *WatchViewDdLabel(UInt_64 ty, UInt_64 viewRow)
+		{
+			Return WatchDdLabel(ty, WatchViewLocal(viewRow))
+		}
+
+		UInt_64 WatchViewSetType(UInt_64 viewRow, UInt_64 ty)
+		{
+			Return WatchSetType(WatchViewLocal(viewRow), ty)
+		}
+
+		UInt_64 WatchViewCanHeapSize(UInt_64 viewRow)
+		{
+			Return LocalCanHeapSize(WatchViewLocal(viewRow))
+		}
+
+		Char_8 *WatchViewSizeText(UInt_64 viewRow)
+		{
+			Return WatchSizeText(WatchViewLocal(viewRow))
+		}
+
+		UInt_64 WatchViewApplySize(UInt_64 viewRow, Char_8 *sizeText)
+		{
+			Return WatchApplySize(WatchViewLocal(viewRow), sizeText)
+		}
+
+		UInt_64 WatchAddByName(Char_8 *name)
+		{
+			Return 1
+		}
+
+		UInt_64 WatchApplySize(UInt_64 i, Char_8 *sizeText)
+		{
+			Return 1
+		}
+
+		UInt_64 WatchRemove(UInt_64 di)
+		{
+			Return 1
+		}
+
+		UInt_64 HitBp()
+		{
+			Return g_bp_hit
+		}
+
+		UInt_64 ArmedCount()
+		{
+			UInt_64 n = 0
+			UInt_64 i = 0
+			While (i < BP_MAX)
+			{
+				If (g_bp_ins[i] != 0)
+					n = n + 1
+				++i
+			}
+			Return n
+		}
+
+		Void ClearAllBreakpoints()
+		{
+			If (g_state == ST_STOPPED)
+				BpRemoveAll()
+			ehs::Breakpoints::ClearAll()
+			Char_8 m[] = "Breakpoints cleared"
+			SetMsg(m)
+			Return
+		}
+
+		Void SyncBreakpoints()
+		{
+			If (g_state == ST_STOPPED)
+				ArmBreakpoints()
+			Return
+		}
+
+		UInt_64 StepPending()
+		{
+			Return 0
+		}
+
+		UInt_64 StepTick()
+		{
+			Return 0
+		}
+
+		UInt_64 WaitStop()
+		{
+			UInt_64 stbuf = ehs::Libc::Malloc(8)
+			If (stbuf == 0)
+				Return 1
+			waitpid(g_pid, stbuf, 0)
+			UInt_32 *sw = (UInt_32 *)stbuf
+			UInt_64 status = sw[0]
+			ehs::Libc::Free(stbuf)
+			If ((status & 255) != 127)
+			{
+				g_pid = 0
+				g_state = ST_IDLE
+				g_have_regs = 0
+				Return 1
+			}
+			g_state = ST_STOPPED
+			RefreshLocation()
+			Return 0
+		}
+
+		UInt_64 StepInto()
+		{
+			If (g_state != ST_STOPPED)
+				Return 1
+			If (StepOffBreakpoint() != 0)
+				Return 1
+			BpRemoveAll()
+			If (ehs::Debug::SingleStep(g_pid) != 0)
+				Return 1
+			If (WaitStop() != 0)
+				Return 1
+			ArmBreakpoints()
+			Char_8 m[] = "Stepped into"
+			SetMsg(m)
+			Return 0
+		}
+
+		UInt_64 CallLenAt(UInt_64 addr)
+		{
+			UInt_64 insn = ReadInsn(addr)
+			UInt_64 bi = FindBpAt(addr)
+			If (bi != BP_NONE)
+				insn = g_bp_orig[bi] & INSN_MASK
+			If ((insn & 4227858432) == 2483027968)
+				Return 4
+			If ((insn & 4294966303) == 3594452992)
+				Return 4
+			Return 0
+		}
+
+		UInt_64 StepOver()
+		{
+			If (g_state != ST_STOPPED)
+				Return 1
+			If (g_have_regs == 0)
+				ReadRegs()
+			UInt_64 startLine = g_loc_line
+			UInt_64 startOk = g_loc_ok
+			UInt_64 clen = CallLenAt(g_rip)
+			If (clen != 0)
+			{
+				UInt_64 ret = g_rip + clen
+				If (StepOffBreakpoint() != 0)
+					Return 1
+				BpRemoveAll()
+				UInt_64 user = FindBpAt(ret)
+				UInt_64 orig = 0
+				UInt_64 temp = 0
+				If (user == BP_NONE)
+				{
+					orig = ReadInsn(ret)
+					If (WriteInsn(ret, BRK_INSN) != 0)
+						Return 1
+					temp = 1
+				}
+				ehs::Debug::Cont(g_pid, 0)
+				If (WaitStop() != 0)
+				{
+					If (temp != 0)
+						WriteInsn(ret, orig)
+					Return 1
+				}
+				If (temp != 0)
+					WriteInsn(ret, orig)
+				ArmBreakpoints()
+				Char_8 m0[] = "Stepped over"
+				SetMsg(m0)
+				Return 0
+			}
+			UInt_64 guard = 0
+			While (guard < 256)
+			{
+				If (StepInto() != 0)
+					Return 1
+				If (startOk != 0)
+				{
+					If (g_loc_ok != 0)
+					{
+						If (g_loc_line != startLine)
+							Break
+					}
+				}
+				Else
+					Break
+				++guard
+			}
+			Char_8 m[] = "Stepped over"
+			SetMsg(m)
+			Return 0
+		}
+
+		UInt_64 StepOut()
+		{
+			If (g_state != ST_STOPPED)
+				Return 1
+			If (g_have_regs == 0)
+				ReadRegs()
+			UInt_64 ret = g_regs[REG_LR]
+			UInt_64 atRet = 0
+			If (ReadInsn(g_rip) == 3594453952)
+				atRet = 1
+			If (ehs::Dwarf::IsFuncStart(FileIp(g_rip)) == 0)
+			{
+				If (atRet == 0)
+				{
+					If (g_fp != 0)
+					{
+						UInt_64 stacked = Peek64(g_fp + 8)
+						If (stacked >= 4096)
+							ret = stacked
+					}
+				}
+			}
+			If (ret < 4096)
+				Return Cont()
+			If (StepOffBreakpoint() != 0)
+				Return 1
+			BpRemoveAll()
+			UInt_64 orig = ReadInsn(ret)
+			If (WriteInsn(ret, BRK_INSN) != 0)
+				Return 1
+			ehs::Debug::Cont(g_pid, 0)
+			If (WaitStop() != 0)
+			{
+				WriteInsn(ret, orig)
+				Return 1
+			}
+			WriteInsn(ret, orig)
+			ArmBreakpoints()
+			Char_8 m[] = "Stepped out"
+			SetMsg(m)
+			Return 0
+		}
+
+		UInt_64 Pause()
+		{
+			If (g_state != ST_RUNNING)
+				Return 1
+			kill(g_pid, 17)
+			Return 0
+		}
+
+		UInt_64 Poll()
+		{
+			If (g_state != ST_RUNNING)
+				Return 0
+			If (g_pid == 0)
+				Return 0
+			UInt_64 stbuf = ehs::Libc::Malloc(8)
+			If (stbuf == 0)
+				Return 0
+			UInt_64 *st = (UInt_64 *)stbuf
+			st[0] = 0
+			UInt_64 r = waitpid(g_pid, stbuf, 3)
+			UInt_32 *sw = (UInt_32 *)stbuf
+			UInt_64 status = sw[0]
+			ehs::Libc::Free(stbuf)
+			If (r == 0)
+				Return 0
+			If (r > 9223372036854775807)
+				Return 0
+			UInt_64 low = status & 255
+			If (low == 127)
+			{
+				ComputeSlide()
+				UInt_64 rip = ReadRegs()
+				If (InImage(rip) == 0)
+				{
+					ehs::Debug::Cont(g_pid, 0)
+					Return 0
+				}
+				g_state = ST_STOPPED
+				RefreshLocation()
+				ArmBreakpoints()
+				Char_8 stopped[] = "Stopped"
+				SetMsg(stopped)
+				Return 1
+			}
+			g_pid = 0
+			g_state = ST_IDLE
+			g_have_regs = 0
+			g_loc_ok = 0
+			ehs::Build::FinishIoCapture(0)
+			Char_8 m[] = "Process ended"
+			SetMsg(m)
+			Return 1
+		}
+
+		UInt_64 Start(Char_8 *exe)
+		{
+			If (exe == 0)
+			{
+				Char_8 e0[] = "No executable — Build first"
+				SetMsg(e0)
+				Return 1
+			}
+			If (exe[0] == 0)
+			{
+				Char_8 e1[] = "No executable — Build first"
+				SetMsg(e1)
+				Return 1
+			}
+			If (g_pid != 0)
+				Stop()
+			CopyZ(g_exe, exe, 512)
+			ehs::Dwarf::Load(g_exe)
+			ReadPreferred()
+			g_bias = 0
+			g_load = 0
+			g_rip = 0
+			g_fp = 0
+			g_have_regs = 0
+			g_loc_ok = 0
+			g_loc_dirty = 0
+			g_bp_hit = BP_NONE
+			UInt_64 bi = 0
+			While (bi < BP_MAX)
+			{
+				g_bp_ins[bi] = 0
+				g_bp_addr[bi] = 0
+				g_bp_orig[bi] = 0
+				++bi
+			}
+			If (ehs::Build::BeginIoCapture(g_exe) != 0)
+			{
+				Char_8 epipe[] = "console pipe failed"
+				SetMsg(epipe)
+				Return 1
+			}
+			UInt_64 wfd = ehs::Build::CaptureWriteFd()
+			UInt_64 argv = ehs::Libc::Malloc(16)
+			If (argv == 0)
+				Return 1
+			UInt_64 *a = (UInt_64 *)argv
+			a[0] = g_exe
+			a[1] = 0
+			UInt_64 pid = fork()
+			If (pid == 0)
+			{
+				If (wfd != 0)
+				{
+					dup2(wfd, 1)
+					dup2(wfd, 2)
+				}
+				ehs::Debug::Ptrace(0, 0, 0, 0)
+				execv(g_exe, argv)
+				exit(127)
+			}
+			ehs::Libc::Free(argv)
+			ehs::Build::CaptureParentDone()
+			If (pid > 9223372036854775807)
+			{
+				ehs::Build::AbortIoCapture()
+				Char_8 fail[] = "Could not start debuggee"
+				SetMsg(fail)
+				Return 1
+			}
+			g_pid = pid
+			g_state = ST_RUNNING
+			Char_8 started[] = "Debugging"
+			SetMsg(started)
+			UInt_64 stbuf = ehs::Libc::Malloc(8)
+			If (stbuf != 0)
+			{
+				UInt_64 *st = (UInt_64 *)stbuf
+				st[0] = 0
+				waitpid(g_pid, stbuf, 2)
+				UInt_32 *sw = (UInt_32 *)stbuf
+				UInt_64 status = sw[0]
+				ehs::Libc::Free(stbuf)
+				If ((status & 255) == 127)
+				{
+					g_state = ST_STOPPED
+					ComputeSlide()
+					UInt_64 rip = ReadRegs()
+					UInt_64 hops = 0
+					While (hops < 8)
+					{
+						If (InImage(rip) != 0)
+							Break
+						ehs::Debug::Cont(g_pid, 0)
+						UInt_64 again = ehs::Libc::Malloc(8)
+						If (again == 0)
+							Break
+						UInt_64 *ap = (UInt_64 *)again
+						ap[0] = 0
+						waitpid(g_pid, again, 2)
+						ehs::Libc::Free(again)
+						rip = ReadRegs()
+						++hops
+					}
+					RefreshLocation()
+					ArmBreakpoints()
+					Char_8 stopped[] = "Stopped"
+					SetMsg(stopped)
+				}
+			}
+			Return 0
+		}
+
+		UInt_64 Cont()
+		{
+			If (g_pid == 0)
+				Return 1
+			If (g_state == ST_STOPPED)
+			{
+				If (StepOffBreakpoint() != 0)
+					Return 1
+				ArmBreakpoints()
+			}
+			ehs::Debug::Cont(g_pid, 0)
+			g_state = ST_RUNNING
+			g_have_regs = 0
+			Return 0
+		}
+
+		UInt_64 Stop()
+		{
+			If (g_pid != 0)
+			{
+				If (g_state == ST_STOPPED)
+					BpRemoveAll()
+				kill(g_pid, 9)
+				UInt_64 stbuf = ehs::Libc::Malloc(8)
+				If (stbuf != 0)
+				{
+					waitpid(g_pid, stbuf, 0)
+					ehs::Libc::Free(stbuf)
+				}
+			}
+			g_pid = 0
+			g_state = ST_IDLE
+			g_have_regs = 0
+			g_local_n = 0
+			g_frame_n = 0
+			ehs::Build::AbortIoCapture()
+			Char_8 m[] = "Stopped"
+			SetMsg(m)
+			Return 0
+		}
+	}
+}

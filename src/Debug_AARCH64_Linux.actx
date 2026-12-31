@@ -1,0 +1,172 @@
+Extern "libc.so.6" UInt_64 malloc(UInt_64 size)
+Extern "libc.so.6" Void free(UInt_64 ptr)
+Extern "libc.so.6" UInt_64 fork()
+Extern "libc.so.6" UInt_64 execv(Char_8 *path, UInt_64 argv)
+Extern "libc.so.6" UInt_64 waitpid(UInt_64 pid, UInt_64 status, UInt_64 options)
+Extern "libc.so.6" UInt_64 kill(UInt_64 pid, UInt_64 sig)
+
+Namespace ehs
+{
+	Namespace Debug
+	{
+		/* ptrace request codes used on AArch64 Linux.
+		   0 TRACEME, 2 PEEKDATA, 5 POKEDATA, 7 CONT, 9 SINGLESTEP,
+		   16 ATTACH, 17 DETACH, 0x4204 GETREGSET, 0x4205 SETREGSET.
+		   AArch64 has no GETREGS. NT_PRSTATUS is 1. */
+
+		UInt_64 Ptrace(UInt_64 request, UInt_64 pid, UInt_64 addr, UInt_64 data)
+		{
+			Return Syscall(117, request, pid, addr, data)
+		}
+
+		UInt_64 WaitPid(UInt_64 pid, UInt_64 statusAddr, UInt_64 options)
+		{
+			Return waitpid(pid, statusAddr, options)
+		}
+
+		UInt_64 Fork()
+		{
+			Return fork()
+		}
+
+		UInt_64 Execve(Char_8 *path, UInt_64 argv, UInt_64 envp)
+		{
+			Return execv(path, argv)
+		}
+
+		UInt_64 Kill(UInt_64 pid, UInt_64 sig)
+		{
+			Return kill(pid, sig)
+		}
+
+		UInt_64 Attach(UInt_64 pid)
+		{
+			UInt_64 rc = Ptrace(16, pid, 0, 0)
+			If (rc)
+				Return rc
+			WaitPid(pid, 0, 0)
+			Return 0
+		}
+
+		UInt_64 Detach(UInt_64 pid)
+		{
+			Return Ptrace(17, pid, 0, 0)
+		}
+
+		UInt_64 Cont(UInt_64 pid, UInt_64 signal)
+		{
+			Return Ptrace(7, pid, 0, signal)
+		}
+
+		UInt_64 SingleStep(UInt_64 pid)
+		{
+			Return Ptrace(9, pid, 0, 0)
+		}
+
+		/* PEEKDATA writes the aligned word through the data pointer. */
+		UInt_64, Bool PeekDataOk(UInt_64 pid, UInt_64 addr)
+		{
+			UInt_64 aligned = addr - (addr & 7)
+			UInt_64 wordBuf = malloc(8)
+			If (wordBuf == 0)
+				Return 0, False
+			UInt_64 *wp = (UInt_64 *)wordBuf
+			wp[0] = 0
+			UInt_64 rc = Ptrace(2, pid, aligned, wordBuf)
+			UInt_64 got = wp[0]
+			free(wordBuf)
+			If (rc != 0)
+				Return 0, False
+			Return got, True
+		}
+
+		UInt_64 PeekData(UInt_64 pid, UInt_64 addr)
+		{
+			UInt_64 word, Bool fine = PeekDataOk(pid, addr)
+			If (fine == False)
+				Return 0
+			Return word
+		}
+
+		UInt_64 PokeData(UInt_64 pid, UInt_64 addr, UInt_64 value)
+		{
+			UInt_64 aligned = addr - (addr & 7)
+			UInt_64 rc = Ptrace(5, pid, aligned, value)
+			If (rc != 0)
+				Return 1
+			Return 0
+		}
+
+		UInt_64 ReadMemory(UInt_64 pid, UInt_64 localBuf, UInt_64 remoteAddr, UInt_64 size)
+		{
+			UInt_64 localIov = malloc(16)
+			UInt_64 remoteIov = malloc(16)
+			If (localIov == 0)
+				Return 18446744073709551615
+			If (remoteIov == 0)
+			{
+				free(localIov)
+				Return 18446744073709551615
+			}
+			UInt_64 *l = (UInt_64 *)localIov
+			UInt_64 *r = (UInt_64 *)remoteIov
+			l[0] = localBuf
+			l[1] = size
+			r[0] = remoteAddr
+			r[1] = size
+			UInt_64 rc = Syscall(270, pid, localIov, 1, remoteIov, 1, 0)
+			free(localIov)
+			free(remoteIov)
+			Return rc
+		}
+
+		UInt_64 WriteMemory(UInt_64 pid, UInt_64 localBuf, UInt_64 remoteAddr, UInt_64 size)
+		{
+			UInt_64 localIov = malloc(16)
+			UInt_64 remoteIov = malloc(16)
+			If (localIov == 0)
+				Return 18446744073709551615
+			If (remoteIov == 0)
+			{
+				free(localIov)
+				Return 18446744073709551615
+			}
+			UInt_64 *l = (UInt_64 *)localIov
+			UInt_64 *r = (UInt_64 *)remoteIov
+			l[0] = localBuf
+			l[1] = size
+			r[0] = remoteAddr
+			r[1] = size
+			UInt_64 rc = Syscall(271, pid, localIov, 1, remoteIov, 1, 0)
+			free(localIov)
+			free(remoteIov)
+			Return rc
+		}
+
+		UInt_64 RegSet(UInt_64 request, UInt_64 pid, UInt_64 regs)
+		{
+			UInt_64 iov = malloc(16)
+			If (iov == 0)
+				Return 1
+			UInt_64 *p = (UInt_64 *)iov
+			p[0] = regs
+			p[1] = 272
+			UInt_64 rc = Ptrace(request, pid, 1, iov)
+			free(iov)
+			If (rc != 0)
+				Return 1
+			Return 0
+		}
+
+		/* regs must point to a buffer of at least 272 bytes (struct user_pt_regs). */
+		UInt_64 GetRegisters(UInt_64 pid, UInt_64 regs)
+		{
+			Return RegSet(16900, pid, regs)
+		}
+
+		UInt_64 SetRegisters(UInt_64 pid, UInt_64 regs)
+		{
+			Return RegSet(16901, pid, regs)
+		}
+	}
+}

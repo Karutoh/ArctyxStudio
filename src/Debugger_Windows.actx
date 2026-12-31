@@ -117,6 +117,11 @@ Namespace ehs
 			Return 0
 		}
 
+		UInt_64 IsA64()
+		{
+			Return 0
+		}
+
 		UInt_64 Reg(UInt_64 idx)
 		{
 			Return 0
@@ -178,6 +183,11 @@ Namespace ehs
 		}
 
 		Char_8 *LocalType(UInt_64 i)
+		{
+			Return g_empty
+		}
+
+		Char_8 *LocalName(UInt_64 i)
 		{
 			Return g_empty
 		}

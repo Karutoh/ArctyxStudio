@@ -9,7 +9,7 @@ Almost the entire application is written in Arctyx. Platform windowing uses the 
 - **Editor** — tabs, project explorer, syntax-aware highlighting, selection, clipboard, undo/redo, completion list, signature help, go to definition (F12 or Ctrl+click)
 - **Find / replace** — live match highlighting, case toggle, replace next / all
 - **Build & run** — compile and launch from the toolbar; console output in the bottom panel
-- **Debugger** — Linux: breakpoints, step controls, call stack, watches, DWARF source mapping. Windows and macOS: launch and stop the debuggee (source-line debugging needs DWARF in those binaries)
+- **Debugger** — Linux x64 and aarch64, and macOS arm64: breakpoints, step controls, call stack, watches, DWARF locals, and hover values. Windows: the same source-level session on x64. macOS x64: launch, stop, and DWARF source lines.
 - **Native UI** — menus, tabs, scrollbars, and window chrome without a browser or Electron shell
 
 ## Requirements
@@ -82,7 +82,7 @@ Release packages compile with `--release` and the architecture, target, heap, ou
 2. **File → Open Project…** to load an `.arctyx` project, or open individual sources.
 3. Edit in the main pane; use **Edit → Find** (Ctrl+F) for search.
 4. **Build** / **Run** from the menu or toolbar; use the bottom console for output.
-5. On Linux, debug with gutter breakpoints and the debugger panel.
+5. On Linux, and on macOS arm64, debug with gutter breakpoints and the debugger panel. Hover a local while the debuggee is stopped to see its value.
 
 Sample source lives in [`examples/hello.actx`](examples/hello.actx).
 

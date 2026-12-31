@@ -5177,9 +5177,62 @@ Namespace ehs
 			Return
 		}
 
+		/* AArch64 watch rows: pc, sp, fp, lr, then x0 through x13. */
+		UInt_64 DbgRegAtA64(UInt_64 ri, Char_8 *nm)
+		{
+			UInt_64 idx = 32
+			nm[0] = 120
+			nm[3] = 0
+			nm[4] = 0
+			If (ri == 0)
+			{
+				nm[0] = 112
+				nm[1] = 99
+				nm[2] = 0
+				idx = 32
+			}
+			ElIf (ri == 1)
+			{
+				nm[0] = 115
+				nm[1] = 112
+				nm[2] = 0
+				idx = 31
+			}
+			ElIf (ri == 2)
+			{
+				nm[0] = 102
+				nm[1] = 112
+				nm[2] = 0
+				idx = 29
+			}
+			ElIf (ri == 3)
+			{
+				nm[0] = 108
+				nm[1] = 114
+				nm[2] = 0
+				idx = 30
+			}
+			ElIf (ri <= 13)
+			{
+				nm[1] = 48 + (ri - 4)
+				nm[2] = 0
+				idx = ri - 4
+			}
+			Else
+			{
+				nm[1] = 49
+				nm[2] = 48 + (ri - 14)
+				nm[3] = 0
+				idx = ri - 4
+			}
+			Return idx
+		}
+
 		/* Fill nm[5] and return register index for display row ri (0..17). */
 		UInt_64 DbgRegAt(UInt_64 ri, Char_8 *nm)
 		{
+			If (ehs::Debugger::IsA64() != 0)
+				Return DbgRegAtA64(ri, nm)
 			UInt_64 idx = 16
 			nm[0] = 114
 			nm[3] = 32

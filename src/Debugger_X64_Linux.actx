@@ -4982,6 +4982,11 @@ Namespace ehs
 			Return g_have_regs
 		}
 
+		UInt_64 IsA64()
+		{
+			Return 0
+		}
+
 		UInt_64 Reg(UInt_64 idx)
 		{
 			If (idx >= REG_WORDS)

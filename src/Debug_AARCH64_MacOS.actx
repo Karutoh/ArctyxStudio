@@ -1,0 +1,144 @@
+Extern "/usr/lib/libSystem.B.dylib" UInt_64 malloc(UInt_64 size)
+Extern "/usr/lib/libSystem.B.dylib" Void free(UInt_64 ptr)
+Extern "/usr/lib/libSystem.B.dylib" UInt_64 ptrace(UInt_64 request, UInt_64 pid, UInt_64 addr, UInt_64 data)
+Extern "/usr/lib/libSystem.B.dylib" UInt_64 waitpid(UInt_64 pid, UInt_64 status, UInt_64 options)
+Extern "/usr/lib/libSystem.B.dylib" UInt_64 fork()
+Extern "/usr/lib/libSystem.B.dylib" UInt_64 execv(Char_8 *path, UInt_64 argv)
+Extern "/usr/lib/libSystem.B.dylib" UInt_64 kill(UInt_64 pid, UInt_64 sig)
+
+Namespace ehs
+{
+	Namespace Debug
+	{
+		/* Darwin ptrace: 0 TRACE_ME, 2 READ_D, 5 WRITE_D, 7 CONTINUE, 9 STEP, 17 DETACH. */
+
+		UInt_64 Ptrace(UInt_64 request, UInt_64 pid, UInt_64 addr, UInt_64 data)
+		{
+			Return ptrace(request, pid, addr, data)
+		}
+
+		UInt_64 WaitPid(UInt_64 pid, UInt_64 statusAddr, UInt_64 options)
+		{
+			Return waitpid(pid, statusAddr, options)
+		}
+
+		UInt_64 Fork()
+		{
+			Return fork()
+		}
+
+		UInt_64 Execve(Char_8 *path, UInt_64 argv, UInt_64 envp)
+		{
+			Return execv(path, argv)
+		}
+
+		UInt_64 Kill(UInt_64 pid, UInt_64 sig)
+		{
+			Return kill(pid, sig)
+		}
+
+		UInt_64 Detach(UInt_64 pid)
+		{
+			Return Ptrace(11, pid, 0, 0)
+		}
+
+		UInt_64 Cont(UInt_64 pid, UInt_64 signal)
+		{
+			Return Ptrace(7, pid, 1, signal)
+		}
+
+		UInt_64 SingleStep(UInt_64 pid)
+		{
+			Return Ptrace(9, pid, 1, 0)
+		}
+
+		UInt_64, Bool PeekDataOk(UInt_64 pid, UInt_64 addr)
+		{
+			UInt_64 aligned = addr - (addr & 7)
+			UInt_64 word = Ptrace(2, pid, aligned, 0)
+			If (word == 18446744073709551615)
+				Return 0, False
+			Return word, True
+		}
+
+		UInt_64 PeekData(UInt_64 pid, UInt_64 addr)
+		{
+			UInt_64 word, Bool fine = PeekDataOk(pid, addr)
+			If (fine == False)
+				Return 0
+			Return word
+		}
+
+		UInt_64 PokeData(UInt_64 pid, UInt_64 addr, UInt_64 value)
+		{
+			UInt_64 aligned = addr - (addr & 7)
+			UInt_64 rc = Ptrace(5, pid, aligned, value)
+			If (rc != 0)
+				Return 1
+			Return 0
+		}
+
+		UInt_64 ReadMemory(UInt_64 pid, UInt_64 localBuf, UInt_64 remoteAddr, UInt_64 size)
+		{
+			If (localBuf == 0)
+				Return 18446744073709551615
+			UInt_8 *dst = (UInt_8 *)localBuf
+			UInt_64 i = 0
+			While (i < size)
+			{
+				UInt_64 byteAddr = remoteAddr + i
+				UInt_64 aligned = byteAddr - (byteAddr & 7)
+				UInt_64 word, Bool fine = PeekDataOk(pid, aligned)
+				If (fine == False)
+					Return 18446744073709551615
+				UInt_64 shift = (byteAddr - aligned) * 8
+				UInt_64 s = 0
+				While (s < shift)
+				{
+					word = word / 2
+					++s
+				}
+				dst[i] = word & 255
+				++i
+			}
+			Return size
+		}
+
+		UInt_64 WriteMemory(UInt_64 pid, UInt_64 localBuf, UInt_64 remoteAddr, UInt_64 size)
+		{
+			If (localBuf == 0)
+				Return 18446744073709551615
+			UInt_8 *src = (UInt_8 *)localBuf
+			UInt_64 i = 0
+			While (i < size)
+			{
+				UInt_64 byteAddr = remoteAddr + i
+				UInt_64 aligned = byteAddr - (byteAddr & 7)
+				UInt_64 word, Bool fine = PeekDataOk(pid, aligned)
+				If (fine == False)
+					Return 18446744073709551615
+				UInt_64 shift = (byteAddr - aligned) * 8
+				UInt_64 mask = 255
+				UInt_64 s = 0
+				While (s < shift)
+				{
+					mask = mask * 2
+					++s
+				}
+				word = word - (word & mask)
+				UInt_64 piece = src[i]
+				s = 0
+				While (s < shift)
+				{
+					piece = piece * 2
+					++s
+				}
+				word = word + piece
+				If (PokeData(pid, aligned, word) != 0)
+					Return 18446744073709551615
+				++i
+			}
+			Return size
+		}
+	}
+}
