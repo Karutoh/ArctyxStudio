@@ -1,6 +1,6 @@
 /* Polymorphic Studio widget base. Derived widgets override Draw / input. */
-#include "Draw.actx"
-#include "Window.actx"
+#Include "Draw.actx"
+#Include "Window.actx"
 
 Const UInt_64 COMP_CHAR_W = 12
 Const UInt_64 COMP_FONT_H = 26
@@ -263,6 +263,8 @@ Class Component
 
 Component *gFocusComp = Null
 
+/* Make c the key target and blur the previous one. Focus() calls this, so it
+   must not call c->Focus() back. */
 Void CompSetFocus(Component *c)
 {
 	If (gFocusComp != Null)
@@ -271,8 +273,6 @@ Void CompSetFocus(Component *c)
 			gFocusComp->Blur()
 	}
 	gFocusComp = c
-	If (c != Null)
-		c->Focus()
 	Return
 }
 

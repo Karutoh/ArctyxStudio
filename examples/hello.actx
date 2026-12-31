@@ -1,6 +1,6 @@
 /* Arctyx Studio sample — build & run from the IDE (Build / Run). */
-#include "../../ASL/Str.actx"
-#include "../../ASL/Console.actx"
+#Include "../../ASL/Str.actx"
+#Include "../../ASL/Console.actx"
 
 Namespace Hello
 {

@@ -1,5 +1,5 @@
 /* Editor facade — pure Arctyx buffer (no libarctyx_studio.so). */
-#include "Buffer.actx"
+#Include "Buffer.actx"
 
 Namespace ehs
 {

@@ -1,5 +1,5 @@
 /* Gutter line breakpoints (UI markers; path + line). */
-#include "Libc.actx"
+#Include "Libc.actx"
 
 Namespace ehs
 {
@@ -8,8 +8,8 @@ Namespace ehs
 		Const UInt_64 MAX = 64
 		Const UInt_64 PATH_CAP = 256
 
-		Vector<Str_8> g_paths
-		Vector<UInt_64> g_lines
+		asl::Vector<asl::Str_8> g_paths
+		asl::Vector<UInt_64> g_lines
 		UInt_64 g_n = 0
 		Char_8 g_empty[1]
 
@@ -20,7 +20,7 @@ Namespace ehs
 				g_empty[0] = 0
 				Return g_empty
 			}
-			Str_8 *slots = g_paths
+			asl::Str_8 *slots = g_paths
 			Char_8 *p = slots[i]
 			Return p
 		}
@@ -85,7 +85,7 @@ Namespace ehs
 				Return 0
 			If (g_n >= MAX)
 				Return MAX
-			Str_8 item
+			asl::Str_8 item
 			item = path
 			g_paths.Push(item)
 			g_lines.Push(line)

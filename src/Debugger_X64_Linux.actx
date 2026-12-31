@@ -1,8 +1,8 @@
 /* ptrace debug session — launch, continue, step, pause, stop + DWARF location. */
-#include "Libc.actx"
-#include "Dwarf.actx"
-#include "Breakpoints.actx"
-#include "Debug.actx"
+#Include "Libc.actx"
+#Include "Dwarf.actx"
+#Include "Breakpoints.actx"
+#Include "Debug.actx"
 
 Namespace ehs
 {
@@ -45,7 +45,7 @@ Namespace ehs
 		Const UInt_64 LOCAL_MAX = 64
 		Const UInt_64 LOCAL_NAME_CAP = 64
 		Const UInt_64 LOCAL_TYPE_CAP = 32
-		Const UInt_64 LOCAL_VAL_CAP = 128
+		Const UInt_64 LOCAL_VAL_CAP = 1024
 		Const UInt_64 FRAME_LAB_CAP = 96
 		Const UInt_64 WATCH_MAX = 64
 		Const UInt_64 WATCH_AUTO = 0
@@ -66,17 +66,21 @@ Namespace ehs
 		Const UInt_64 WATCH_TY_F64 = 12
 		Const UInt_64 WATCH_TY_PTR = 13
 		Const UInt_64 WATCH_TY_HEX = 14
-		Const UInt_64 WATCH_TY_N = 15
+		Const UInt_64 WATCH_TY_CHAR16 = 15
+		Const UInt_64 WATCH_TY_CHAR32 = 16
+		Const UInt_64 WATCH_TY_N = 17
 		/* Async source-step (driven from ehs::Ui::Tick — never block the Wayland loop). */
 		Const UInt_64 STEP_NONE = 0
 		Const UInt_64 STEP_INTO = 1
 		Const UInt_64 STEP_OVER = 2
-		Const UInt_64 HEAP_ARR_CAP = 256
+		/* More elements than LOCAL_VAL_CAP characters can show, so a long array ends in "...". */
+		Const UInt_64 HEAP_ARR_CAP = 4096
 
 		UInt_64 g_state = 0
 		UInt_64 g_pid = 0
 		UInt_64 g_rip = 0
 		UInt_64 g_bias = 0
+		UInt_64 g_entry = 0
 		UInt_64 g_have_regs = 0
 		UInt_64 g_regs[27]
 		/* Call stack (RBP chain) + selected frame for locals watchlist.
@@ -91,12 +95,39 @@ Namespace ehs
 		/* Display watchlist (autos for selected frame + pinned manuals). */
 		UInt_64 g_local_n = 0
 		Char_8 g_local_name[4096]
-		Char_8 g_local_val[8192]
+		Char_8 g_local_val[65536]
 		Char_8 g_local_type[2048]
 		Char_8 g_local_def[2048]
 		UInt_64 g_local_param[64]
 		UInt_64 g_local_kind[64]
 		UInt_64 g_local_sz[64]
+		UInt_64 g_local_addr[64]
+		/* 1 = heap array whose size was found, not typed. */
+		UInt_64 g_local_auto[64]
+		/* Flattened watch rows: locals plus expanded class members. */
+		Const UInt_64 WATCH_VIEW_MAX = 256
+		Const UInt_64 WATCH_KEY_CAP = 64
+		UInt_64 g_view_n = 0
+		UInt_64 g_view_loc[256]
+		UInt_64 g_view_depth[256]
+		UInt_64 g_view_expn[256]
+		UInt_64 g_view_open[256]
+		UInt_64 g_view_ptr[256]
+		/* Array rows: byte size, and whether the size came from the heap. */
+		UInt_64 g_view_arr[256]
+		UInt_64 g_view_ab[256]
+		UInt_64 g_view_auto[256]
+		/* 1 when the member is an object, or points to one. */
+		UInt_64 g_view_obj[256]
+		UInt_64 g_member_ab = 0
+		/* Byte size of a heap array that is being shown as its address. */
+		UInt_64 g_local_hb[64]
+		Char_8 g_view_name[16384]
+		Char_8 g_view_type[8192]
+		Char_8 g_view_val[262144]
+		Char_8 g_view_key[16384]
+		UInt_64 g_exp_n = 0
+		Char_8 g_exp_key[4096]
 		/* Per-name display override (0 = default type). Survives RefreshLocals. */
 		UInt_64 g_ov_n = 0
 		Char_8 g_ov_name[4096]
@@ -133,6 +164,8 @@ Namespace ehs
 		Char_8 g_ty_default[] = "Default"
 		Char_8 g_ty_bool[] = "Bool"
 		Char_8 g_ty_char[] = "Char_8"
+		Char_8 g_ty_char16[] = "Char_16"
+		Char_8 g_ty_char32[] = "Char_32"
 		Char_8 g_ty_u8[] = "UInt_8"
 		Char_8 g_ty_u16[] = "UInt_16"
 		Char_8 g_ty_u32[] = "UInt_32"
@@ -147,6 +180,8 @@ Namespace ehs
 		Char_8 g_ty_f64[] = "Float_64"
 		Char_8 g_ty_bool_arr[] = "Bool[]"
 		Char_8 g_ty_char_arr[] = "Char_8[]"
+		Char_8 g_ty_char16_arr[] = "Char_16[]"
+		Char_8 g_ty_char32_arr[] = "Char_32[]"
 		Char_8 g_ty_u8_arr[] = "UInt_8[]"
 		Char_8 g_ty_u16_arr[] = "UInt_16[]"
 		Char_8 g_ty_u32_arr[] = "UInt_32[]"
@@ -199,6 +234,8 @@ Namespace ehs
 		UInt_64 g_runto_addr = 0
 		UInt_64 g_runto_temp = 0
 		UInt_64 g_runto_orig = 0
+		/* Stack slot of the return address that Step Out waits for. */
+		UInt_64 g_runto_slot = 0
 
 		UInt_64 EnsureBpHeaps()
 		{
@@ -420,34 +457,10 @@ Namespace ehs
 			Return 0
 		}
 
-		/* PIE load bias from /proc/<pid>/maps (offset-0 mapping of g_exe). */
-		Void ComputeBias()
+		UInt_64 OpenMaps()
 		{
-			g_bias = 0
 			If (g_pid == 0)
-				Return
-			/* Only ET_DYN (PIE) needs a bias. */
-			UInt_64 fp = fopen(g_exe, g_mode_rb)
-			If (fp == 0)
-				Return
-			UInt_8 hdr[18]
-			UInt_64 n = fread(hdr, 1, 18, fp)
-			fclose(fp)
-			If (n < 18)
-				Return
-			If (hdr[0] != 127)
-				Return
-			If (hdr[1] != 69)
-				Return
-			If (hdr[2] != 76)
-				Return
-			If (hdr[3] != 70)
-				Return
-			UInt_64 etype = hdr[16]
-			etype = etype | (hdr[17] * 256)
-			If (etype != 3)
-				Return
-
+				Return 0
 			Char_8 mp[64]
 			mp[0] = 47
 			mp[1] = 112
@@ -491,165 +504,226 @@ Namespace ehs
 			}
 			mp[p] = 0
 
-			UInt_64 mf = fopen(mp, g_mode_r)
+			Return fopen(mp, g_mode_r)
+		}
+
+		/* Load address and path of a file's first mapping. 0 for other lines. */
+		UInt_64, Char_8 *MapsEntry(Char_8 *line)
+		{
+			/* hex start before '-' */
+			UInt_64 lo = 0
+			UInt_64 i = 0
+			While (i < 16)
+			{
+				UInt_64 ch = line[i]
+				ch = ch & 255
+				If (ch == 45)
+					Break
+				UInt_64 v = 0
+				If (ch >= 48)
+				{
+					If (ch <= 57)
+						v = ch - 48
+					ElIf (ch >= 97)
+					{
+						If (ch <= 102)
+							v = ch - 87
+					}
+					ElIf (ch >= 65)
+					{
+						If (ch <= 70)
+							v = ch - 55
+					}
+				}
+				lo = lo * 16 + v
+				++i
+			}
+			/* Skip to file path: after third whitespace-separated field's spaces.
+			   Format: start-end perms offset dev inode path */
+			UInt_64 field = 0
+			UInt_64 inSp = 0
+			UInt_64 pathOff = 0
+			UInt_64 j = 0
+			While (j < 1024)
+			{
+				UInt_64 c = line[j]
+				c = c & 255
+				If (c == 0)
+					Break
+				If (c == 10)
+					Break
+				If (c == 32)
+				{
+					If (inSp == 0)
+					{
+						++field
+						inSp = 1
+					}
+				}
+				Else
+				{
+					If (inSp != 0)
+					{
+						inSp = 0
+						If (field == 5)
+						{
+							pathOff = j
+							Break
+						}
+					}
+				}
+				++j
+			}
+			If (pathOff == 0)
+				Return 0, line
+			/* offset field is field index 2 (0=range, 1=perms, 2=offset). */
+			UInt_64 offStart = 0
+			field = 0
+			inSp = 0
+			j = 0
+			While (j < 1024)
+			{
+				UInt_64 c2 = line[j]
+				c2 = c2 & 255
+				If (c2 == 0)
+					Break
+				If (c2 == 32)
+				{
+					If (inSp == 0)
+					{
+						++field
+						inSp = 1
+					}
+				}
+				Else
+				{
+					If (inSp != 0)
+					{
+						inSp = 0
+						If (field == 2)
+						{
+							offStart = j
+							Break
+						}
+					}
+				}
+				++j
+			}
+			UInt_64 offset = 0
+			If (offStart != 0)
+			{
+				UInt_64 k = offStart
+				While (k < offStart + 16)
+				{
+					UInt_64 oc = line[k]
+					oc = oc & 255
+					If (oc == 32)
+						Break
+					UInt_64 ov = 0
+					If (oc >= 48)
+					{
+						If (oc <= 57)
+							ov = oc - 48
+						ElIf (oc >= 97)
+						{
+							If (oc <= 102)
+								ov = oc - 87
+						}
+						ElIf (oc >= 65)
+						{
+							If (oc <= 70)
+								ov = oc - 55
+						}
+					}
+					offset = offset * 16 + ov
+					++k
+				}
+			}
+			If (offset != 0)
+				Return 0, line
+			Char_8 *mapped = line + pathOff
+			/* Trim trailing newline already handled by loop; NUL at end of fgets. */
+			UInt_64 t = 0
+			While (t < 768)
+			{
+				UInt_64 tc = mapped[t]
+				tc = tc & 255
+				If (tc == 0)
+					Break
+				If (tc == 10)
+				{
+					mapped[t] = 0
+					Break
+				}
+				++t
+			}
+			Return lo, mapped
+		}
+
+		/* Entry point, and the load bias of a PIE from /proc/<pid>/maps. */
+		Void ComputeBias()
+		{
+			g_bias = 0
+			g_entry = 0
+			UInt_64 fp = fopen(g_exe, g_mode_rb)
+			If (fp == 0)
+				Return
+			UInt_8 hdr[32]
+			UInt_64 n = fread(hdr, 1, 32, fp)
+			fclose(fp)
+			If (n < 32)
+				Return
+			If (hdr[0] != 127)
+				Return
+			If (hdr[1] != 69)
+				Return
+			If (hdr[2] != 76)
+				Return
+			If (hdr[3] != 70)
+				Return
+			UInt_64 *entry = (UInt_64 *)&hdr[24]
+			g_entry = entry[0]
+			/* Only ET_DYN (PIE) needs a bias. */
+			UInt_64 etype = hdr[16]
+			etype = etype | (hdr[17] * 256)
+			If (etype != 3)
+				Return
+			UInt_64 mf = OpenMaps()
 			If (mf == 0)
 				Return
 			Char_8 line[1024]
 			While (fgets(line, 1024, mf) != 0)
 			{
-				/* hex start before '-' */
-				UInt_64 lo = 0
-				UInt_64 i = 0
-				While (i < 16)
-				{
-					UInt_64 ch = line[i]
-					ch = ch & 255
-					If (ch == 45)
-						Break
-					UInt_64 v = 0
-					If (ch >= 48)
-					{
-						If (ch <= 57)
-							v = ch - 48
-						ElIf (ch >= 97)
-						{
-							If (ch <= 102)
-								v = ch - 87
-						}
-						ElIf (ch >= 65)
-						{
-							If (ch <= 70)
-								v = ch - 55
-						}
-					}
-					lo = lo * 16 + v
-					++i
-				}
-				/* Skip to file path: after third whitespace-separated field's spaces.
-				   Format: start-end perms offset dev inode path */
-				UInt_64 field = 0
-				UInt_64 inSp = 0
-				UInt_64 pathOff = 0
-				UInt_64 j = 0
-				While (j < 1024)
-				{
-					UInt_64 c = line[j]
-					c = c & 255
-					If (c == 0)
-						Break
-					If (c == 10)
-						Break
-					If (c == 32)
-					{
-						If (inSp == 0)
-						{
-							++field
-							inSp = 1
-						}
-					}
-					Else
-					{
-						If (inSp != 0)
-						{
-							inSp = 0
-							If (field == 5)
-							{
-								pathOff = j
-								Break
-							}
-						}
-					}
-					++j
-				}
-				If (pathOff == 0)
+				UInt_64 lo, Char_8 *mapped = MapsEntry(line)
+				If (lo == 0)
 					Continue
-				/* offset field is field index 2 (0=range, 1=perms, 2=offset). */
-				UInt_64 offStart = 0
-				field = 0
-				inSp = 0
-				j = 0
-				While (j < 1024)
-				{
-					UInt_64 c2 = line[j]
-					c2 = c2 & 255
-					If (c2 == 0)
-						Break
-					If (c2 == 32)
-					{
-						If (inSp == 0)
-						{
-							++field
-							inSp = 1
-						}
-					}
-					Else
-					{
-						If (inSp != 0)
-						{
-							inSp = 0
-							If (field == 2)
-							{
-								offStart = j
-								Break
-							}
-						}
-					}
-					++j
-				}
-				UInt_64 offset = 0
-				If (offStart != 0)
-				{
-					UInt_64 k = offStart
-					While (k < offStart + 16)
-					{
-						UInt_64 oc = line[k]
-						oc = oc & 255
-						If (oc == 32)
-							Break
-						UInt_64 ov = 0
-						If (oc >= 48)
-						{
-							If (oc <= 57)
-								ov = oc - 48
-							ElIf (oc >= 97)
-							{
-								If (oc <= 102)
-									ov = oc - 87
-							}
-							ElIf (oc >= 65)
-							{
-								If (oc <= 70)
-									ov = oc - 55
-							}
-						}
-						offset = offset * 16 + ov
-						++k
-					}
-				}
-				If (offset != 0)
-					Continue
-				Char_8 *mapped = line + pathOff
-				/* Trim trailing newline already handled by loop; NUL at end of fgets. */
-				UInt_64 t = 0
-				While (t < 768)
-				{
-					UInt_64 tc = mapped[t]
-					tc = tc & 255
-					If (tc == 0)
-						Break
-					If (tc == 10)
-					{
-						mapped[t] = 0
-						Break
-					}
-					++t
-				}
 				If (PathMatch(mapped, g_exe) != 0)
 				{
 					g_bias = lo
-					fclose(mf)
-					Return
+					g_entry = g_entry + lo
+					Break
 				}
+			}
+			fclose(mf)
+			Return
+		}
+
+		/* Debug info of every library that is mapped now. */
+		Void LoadLibraries()
+		{
+			UInt_64 mf = OpenMaps()
+			If (mf == 0)
+				Return
+			Char_8 line[1024]
+			While (fgets(line, 1024, mf) != 0)
+			{
+				UInt_64 lo, Char_8 *mapped = MapsEntry(line)
+				If (lo == 0)
+					Continue
+				If (mapped[0] != 47)
+					Continue
+				If (PathMatch(mapped, g_exe) == 0)
+					ehs::Dwarf::AddLibrary(mapped, lo - g_bias)
 			}
 			fclose(mf)
 			Return
@@ -676,9 +750,8 @@ Namespace ehs
 
 		UInt_64 FileIp(UInt_64 rip)
 		{
-			If (rip >= g_bias)
-				Return rip - g_bias
-			Return rip
+			/* Wraps for a library below the program; adding g_bias wraps back. */
+			Return rip - g_bias
 		}
 
 		UInt_64 EnsureFrameHeaps()
@@ -871,6 +944,67 @@ Namespace ehs
 			Return
 		}
 
+		/* Is ptr the start of an array made with New T[n]? Returns n and, in
+		   arrTy, the type to show ("Char_8[13]"). The block size has to match
+		   the count, so pointers to the stack or to literals do not pass. */
+		UInt_64, Bool HeapArrayAt(UInt_64 ptr, Char_8 *ptrTy, Char_8 *arrTy)
+		{
+			If (ptr < 65536)
+				Return 0, False
+			UInt_64 stars = 0
+			UInt_64 i = 0
+			While (i < LOCAL_TYPE_CAP)
+			{
+				UInt_64 ch = ptrTy[i] & 255
+				If (ch == 0)
+					Break
+				If (ch == 42)
+					++stars
+				++i
+			}
+			If (stars != 1)
+				Return 0, False
+			CopyPointeeType(arrTy, ptrTy)
+			UInt_64 ty = TypeIdFromName(arrTy)
+			If (ty == WATCH_TY_DEFAULT)
+				Return 0, False
+			UInt_64 elem = ArrayElemBytes(ty)
+			If (elem == 0)
+				Return 0, False
+			/* The default heap maps whole pages: mapped length, unused word,
+			   element count, then the elements. */
+			If ((ptr & 4095) != 24)
+				Return 0, False
+			UInt_64 count = ehs::Debug::PeekData(g_pid, ptr - 8)
+			UInt_64 mapped = ehs::Debug::PeekData(g_pid, ptr - 24)
+			UInt_64 used = 24
+			If (mapped == 0)
+				Return 0, False
+			If (count > mapped)
+				Return 0, False
+			UInt_64 need = count * elem + used + 4095
+			If (need - (need & 4095) != mapped)
+				Return 0, False
+			UInt_64 p = 0
+			While (arrTy[p] != 0)
+				++p
+			arrTy[p] = 91
+			++p
+			FmtUDec(g_parse_num, count)
+			i = 0
+			While (g_parse_num[i] != 0)
+			{
+				If (p + 2 >= LOCAL_TYPE_CAP)
+					Break
+				arrTy[p] = g_parse_num[i]
+				++p
+				++i
+			}
+			arrTy[p] = 93
+			arrTy[p + 1] = 0
+			Return count, True
+		}
+
 		Void AppendWatchOrHeap(Char_8 *name, UInt_64 offBits, UInt_64 sz, UInt_64 param, UInt_64 kind, UInt_64 rbp)
 		{
 			If (name == 0)
@@ -910,6 +1044,37 @@ Namespace ehs
 						CopyHeapArrType(g_type_scratch, ptrTy)
 						AppendHeapArrayWatch(name, offBits, param, kind, rbp)
 						Return
+					}
+				}
+			}
+			/* Ptr as the display type asks for the address itself. */
+			If (spec[0] == 0)
+			{
+				If (rbp != 0)
+				{
+					If (TypeNameHasStar(g_type_scratch) != 0)
+					{
+						Char_8 arrTy[32]
+						UInt_64 n, Bool isHeap = HeapArrayAt(PeekBytes(rbp + offBits, 8), g_type_scratch, arrTy)
+						If (isHeap)
+						{
+							UInt_64 at = g_local_n
+							If (OverrideTypeFor(name, g_type_scratch) == WATCH_TY_PTR)
+							{
+								AppendWatch(name, offBits, sz, param, kind, rbp)
+								If (g_local_n > at)
+									g_local_hb[at] = n * ArrayElemBytes(ArrayElemTyFromName(arrTy))
+								Return
+							}
+							CopyZType(g_type_scratch, arrTy)
+							g_heap_use_var = 0
+							g_heap_deref = 0
+							g_heap_count = n
+							AppendHeapArrayWatch(name, offBits, param, kind, rbp)
+							If (g_local_n > at)
+								g_local_auto[at] = 1
+							Return
+						}
 					}
 				}
 			}
@@ -1090,6 +1255,10 @@ Namespace ehs
 				Return 1
 			If (ty == WATCH_TY_S8)
 				Return 1
+			If (ty == WATCH_TY_CHAR16)
+				Return 2
+			If (ty == WATCH_TY_CHAR32)
+				Return 4
 			If (ty == WATCH_TY_U16)
 				Return 2
 			If (ty == WATCH_TY_S16)
@@ -1242,6 +1411,10 @@ Namespace ehs
 				Return WATCH_TY_BOOL
 			If (TypeEq(name, g_ty_char) != 0)
 				Return WATCH_TY_CHAR
+			If (TypeEq(name, g_ty_char16) != 0)
+				Return WATCH_TY_CHAR16
+			If (TypeEq(name, g_ty_char32) != 0)
+				Return WATCH_TY_CHAR32
 			If (TypeEq(name, g_ty_u8) != 0)
 				Return WATCH_TY_U8
 			If (TypeEq(name, g_ty_u16) != 0)
@@ -1277,6 +1450,27 @@ Namespace ehs
 			}
 			If (TypeEq(name, g_ty_hex) != 0)
 				Return WATCH_TY_HEX
+			/* An enum shows as the integer that stores it. */
+			UInt_64 bytes = ehs::Dwarf::IntBytes(name)
+			If (ehs::Dwarf::IntIsSigned(name) != 0)
+			{
+				If (bytes == 1)
+					Return WATCH_TY_S8
+				If (bytes == 2)
+					Return WATCH_TY_S16
+				If (bytes == 4)
+					Return WATCH_TY_S32
+				If (bytes == 8)
+					Return WATCH_TY_S64
+			}
+			If (bytes == 1)
+				Return WATCH_TY_U8
+			If (bytes == 2)
+				Return WATCH_TY_U16
+			If (bytes == 4)
+				Return WATCH_TY_U32
+			If (bytes == 8)
+				Return WATCH_TY_U64
 			Return WATCH_TY_DEFAULT
 		}
 
@@ -1288,6 +1482,10 @@ Namespace ehs
 				Return g_ty_bool
 			If (i == WATCH_TY_CHAR)
 				Return g_ty_char
+			If (i == WATCH_TY_CHAR16)
+				Return g_ty_char16
+			If (i == WATCH_TY_CHAR32)
+				Return g_ty_char32
 			If (i == WATCH_TY_U8)
 				Return g_ty_u8
 			If (i == WATCH_TY_U16)
@@ -1323,6 +1521,10 @@ Namespace ehs
 				Return g_ty_bool_arr
 			If (i == WATCH_TY_CHAR)
 				Return g_ty_char_arr
+			If (i == WATCH_TY_CHAR16)
+				Return g_ty_char16_arr
+			If (i == WATCH_TY_CHAR32)
+				Return g_ty_char32_arr
 			If (i == WATCH_TY_U8)
 				Return g_ty_u8_arr
 			If (i == WATCH_TY_U16)
@@ -1398,6 +1600,17 @@ Namespace ehs
 		{
 			If (watchIndex < g_local_n)
 			{
+				If (g_local_hb[watchIndex] != 0)
+				{
+					If (ty == WATCH_TY_PTR)
+						Return WatchTypeAt(ty)
+					Return WatchArrayTypeAt(ty)
+				}
+				If (g_local_auto[watchIndex] != 0)
+				{
+					If (ty == WATCH_TY_PTR)
+						Return WatchTypeAt(ty)
+				}
 				If (TypeNameIsArray(LocalDefSlot(watchIndex)) != 0)
 					Return WatchArrayTypeAt(ty)
 			}
@@ -1409,18 +1622,17 @@ Namespace ehs
 			Return WATCH_TY_N
 		}
 
-		/* Arrays may only switch element type when byte size is a multiple of that type. */
-		UInt_64 WatchTypeFits(UInt_64 watchIndex, UInt_64 ty)
+		/* Arrays may only switch element type when byte size is a multiple of that type.
+		   Heap arrays can also be shown as their address. */
+		UInt_64 ArrayTypeFits(UInt_64 sz, UInt_64 isHeap, UInt_64 ty)
 		{
-			If (ty >= WATCH_TY_N)
-				Return 0
-			If (watchIndex >= g_local_n)
-				Return 1
-			If (TypeNameIsArray(LocalDefSlot(watchIndex)) == 0)
-				Return 1
 			If (ty == WATCH_TY_DEFAULT)
 				Return 1
-			UInt_64 sz = g_local_sz[watchIndex]
+			If (isHeap != 0)
+			{
+				If (ty == WATCH_TY_PTR)
+					Return 1
+			}
 			If (sz == 0)
 				Return 0
 			UInt_64 elem = ArrayElemBytes(ty)
@@ -1431,38 +1643,76 @@ Namespace ehs
 			Return 1
 		}
 
-		UInt_64 WatchDdCount(UInt_64 watchIndex)
+		/* Objects, object pointers and arrays of objects keep their own type. */
+		UInt_64 TypeIsObject(Char_8 *name)
 		{
-			UInt_64 n = 0
-			UInt_64 ty = 0
-			While (ty < WATCH_TY_N)
+			If (name == 0)
+				Return 0
+			Char_8 elem[32]
+			UInt_64 i = 0
+			While (i + 1 < 32)
 			{
-				If (WatchTypeFits(watchIndex, ty) != 0)
-					n = n + 1
-				++ty
+				UInt_64 ch = name[i] & 255
+				If (ch == 0)
+					Break
+				If (ch == 91)
+					Break
+				elem[i] = ch
+				++i
 			}
-			Return n
+			elem[i] = 0
+			Return ehs::Dwarf::TypeIsStruct(elem)
 		}
 
-		UInt_64 WatchDdTyAt(UInt_64 watchIndex, UInt_64 row)
+		UInt_64 WatchTypeFits(UInt_64 watchIndex, UInt_64 ty)
 		{
-			UInt_64 seen = 0
-			UInt_64 ty = 0
-			While (ty < WATCH_TY_N)
-			{
-				If (WatchTypeFits(watchIndex, ty) != 0)
-				{
-					If (seen == row)
-						Return ty
-					seen = seen + 1
-				}
-				++ty
-			}
-			Return WATCH_TY_DEFAULT
+			If (ty >= WATCH_TY_N)
+				Return 0
+			If (watchIndex >= g_local_n)
+				Return 1
+			If (TypeIsObject(LocalDefSlot(watchIndex)) != 0)
+				Return 0
+			If (g_local_hb[watchIndex] != 0)
+				Return ArrayTypeFits(g_local_hb[watchIndex], 1, ty)
+			If (TypeNameIsArray(LocalDefSlot(watchIndex)) == 0)
+				Return 1
+			Return ArrayTypeFits(g_local_sz[watchIndex], g_local_auto[watchIndex], ty)
 		}
 
-		UInt_64 OverrideTypeFor(Char_8 *name)
+		/* Same rule for the members of an expanded object. */
+		UInt_64 ViewTypeFits(UInt_64 viewRow, UInt_64 ty)
 		{
+			If (ty >= WATCH_TY_N)
+				Return 0
+			If (viewRow >= g_view_n)
+				Return 0
+			If (g_view_depth[viewRow] == 0)
+				Return WatchTypeFits(g_view_loc[viewRow], ty)
+			If (g_view_obj[viewRow] != 0)
+				Return 0
+			If (g_view_arr[viewRow] == 0)
+				Return 1
+			Return ArrayTypeFits(g_view_ab[viewRow], g_view_auto[viewRow], ty)
+		}
+
+		/* Menu order: the character types sit together. */
+		UInt_64 WatchTyInMenu(UInt_64 slot)
+		{
+			If (slot <= WATCH_TY_CHAR)
+				Return slot
+			If (slot == 3)
+				Return WATCH_TY_CHAR16
+			If (slot == 4)
+				Return WATCH_TY_CHAR32
+			Return slot - 2
+		}
+
+		/* Overrides are kept by name, and another function may use the same name
+		   for an object, so the declared type decides whether one applies. */
+		UInt_64 OverrideTypeFor(Char_8 *name, Char_8 *declTy)
+		{
+			If (TypeIsObject(declTy) != 0)
+				Return WATCH_TY_DEFAULT
 			UInt_64 i = 0
 			While (i < g_ov_n)
 			{
@@ -1549,9 +1799,9 @@ Namespace ehs
 			Return
 		}
 
-		Void FmtCharVal(Char_8 *dst, UInt_64 v)
+		Void FmtCharVal(Char_8 *dst, UInt_64 v, UInt_64 bytes)
 		{
-			UInt_64 ch = v & 255
+			UInt_64 ch = v & MaskForBytes(bytes)
 			If (ch >= 32)
 			{
 				If (ch <= 126)
@@ -1563,7 +1813,7 @@ Namespace ehs
 					Return
 				}
 			}
-			FmtHexLocal(dst, ch, 1)
+			FmtHexLocal(dst, ch, bytes)
 			Return
 		}
 
@@ -1587,9 +1837,9 @@ Namespace ehs
 					CopyNameCap(dst, g_ty_true, LOCAL_VAL_CAP)
 				Return
 			}
-			If (ty == WATCH_TY_CHAR)
+			If (IsCharTy(ty))
 			{
-				FmtCharVal(dst, v)
+				FmtCharVal(dst, v, bytes)
 				Return
 			}
 			If (ty == WATCH_TY_PTR)
@@ -1604,7 +1854,7 @@ Namespace ehs
 			}
 			If (ty == WATCH_TY_F32)
 			{
-				If (ehs::Dwarf::FmtF32(v, dst, LOCAL_VAL_CAP) == 0)
+				If (ehs::Dwarf::FmtF32(v, dst, 128) == 0)
 				{
 					dst[0] = 63
 					dst[1] = 0
@@ -1613,7 +1863,7 @@ Namespace ehs
 			}
 			If (ty == WATCH_TY_F64)
 			{
-				If (ehs::Dwarf::FmtF64(v, dst, LOCAL_VAL_CAP) == 0)
+				If (ehs::Dwarf::FmtF64(v, dst, 128) == 0)
 				{
 					dst[0] = 63
 					dst[1] = 0
@@ -1663,6 +1913,162 @@ Namespace ehs
 			Return p
 		}
 
+		Bool IsCharTy(UInt_64 ty)
+		{
+			If (ty == WATCH_TY_CHAR)
+				Return True
+			If (ty == WATCH_TY_CHAR16)
+				Return True
+			If (ty == WATCH_TY_CHAR32)
+				Return True
+			Return False
+		}
+
+		/* One character of a quoted string. The font is ASCII, so anything
+		   else is written as an escape: \n, \xE9, \u00E9 or \U0001F600. */
+		UInt_64 AppendTextCh(Char_8 *dst, UInt_64 p, UInt_64 ch, UInt_64 elem)
+		{
+			UInt_64 esc = 0
+			If (ch == 34)
+				esc = 34
+			If (ch == 92)
+				esc = 92
+			If (ch == 10)
+				esc = 110
+			If (ch == 13)
+				esc = 114
+			If (ch == 9)
+				esc = 116
+			If (esc != 0)
+			{
+				p = AppendWatchCh(dst, p, 92)
+				Return AppendWatchCh(dst, p, esc)
+			}
+			If (ch >= 32)
+			{
+				If (ch <= 126)
+					Return AppendWatchCh(dst, p, ch)
+			}
+			UInt_64 digits = 2
+			UInt_64 lead = 120
+			If (elem > 1)
+			{
+				digits = 4
+				lead = 117
+			}
+			If (ch > 65535)
+			{
+				digits = 8
+				lead = 85
+			}
+			p = AppendWatchCh(dst, p, 92)
+			p = AppendWatchCh(dst, p, lead)
+			While (digits != 0)
+			{
+				--digits
+				UInt_64 nib = (ch >> (digits * 4)) & 15
+				If (nib < 10)
+					nib = nib + 48
+				Else
+					nib = nib + 55
+				p = AppendWatchCh(dst, p, nib)
+			}
+			Return p
+		}
+
+		/* Characters up to the terminator, or n of them: "text". A string that
+		   does not fit ends in ... after the closing quote. */
+		Void FmtText(Char_8 *dst, UInt_64 addr, UInt_64 n, UInt_64 elem)
+		{
+			UInt_64 p = AppendWatchCh(dst, 0, 34)
+			Bool cut = False
+			UInt_64 i = 0
+			While (i < n)
+			{
+				UInt_64 ch = PeekBytes(addr + i * elem, elem)
+				If (ch == 0)
+					Break
+				/* Longest escape, closing quote, dots and terminator. */
+				If (p + 15 >= LOCAL_VAL_CAP)
+				{
+					cut = True
+					Break
+				}
+				p = AppendTextCh(dst, p, ch, elem)
+				++i
+			}
+			p = AppendWatchCh(dst, p, 34)
+			If (cut)
+			{
+				p = AppendWatchCh(dst, p, 46)
+				p = AppendWatchCh(dst, p, 46)
+				p = AppendWatchCh(dst, p, 46)
+			}
+			dst[p] = 0
+			Return
+		}
+
+		Bool CanRead(UInt_64 at)
+		{
+			UInt_64 addr = at - (at & 7)
+			UInt_64 word, Bool fine = ehs::Debug::PeekDataOk(g_pid, addr)
+			Return fine
+		}
+
+		/* A pointer to characters shows its text. Returns False when the memory
+		   is unreadable or does not look like text, so the address is shown. */
+		Bool FmtTextPtr(Char_8 *dst, UInt_64 ptr, Char_8 *ptrTy)
+		{
+			UInt_64 stars = 0
+			UInt_64 i = 0
+			While (i < LOCAL_TYPE_CAP)
+			{
+				UInt_64 tc = ptrTy[i] & 255
+				If (tc == 0)
+					Break
+				If (tc == 42)
+					++stars
+				If (tc == 91)
+					Return False
+				++i
+			}
+			If (stars != 1)
+				Return False
+			If (ptr < 65536)
+				Return False
+			Char_8 toTy[32]
+			CopyPointeeType(toTy, ptrTy)
+			UInt_64 ty = TypeIdFromName(toTy)
+			If (IsCharTy(ty) == False)
+				Return False
+			UInt_64 elem = ArrayElemBytes(ty)
+			i = 0
+			While (i < LOCAL_VAL_CAP)
+			{
+				UInt_64 at = ptr + i * elem
+				If (i == 0 || (at & 7) == 0)
+				{
+					If (CanRead(at) == False)
+						Return False
+				}
+				UInt_64 ch = PeekBytes(at, elem)
+				If (ch == 0)
+					Break
+				If (ch < 32)
+				{
+					If (ch != 9 && ch != 10 && ch != 13)
+						Return False
+				}
+				If (ch == 127)
+					Return False
+				If (ch > 1114111)
+					Return False
+				++i
+			}
+			FmtText(dst, ptr, LOCAL_VAL_CAP, elem)
+			Return True
+		}
+
 		/* Stack arrays: {e0, e1, ...}. Element width comes from the view type. */
 		Void FmtWatchArray(Char_8 *dst, UInt_64 addr, UInt_64 sz, UInt_64 ty)
 		{
@@ -1670,12 +2076,18 @@ Namespace ehs
 			If (elem == 0)
 				elem = 1
 			UInt_64 n = sz / elem
+			If (IsCharTy(ty))
+			{
+				FmtText(dst, addr, n, elem)
+				Return
+			}
 			UInt_64 p = 0
 			p = AppendWatchCh(dst, p, 123)
 			UInt_64 i = 0
 			While (i < n)
 			{
-				If (p + 12 >= LOCAL_VAL_CAP)
+				/* Room for the widest element, the dots and the brace. */
+				If (p + 32 >= LOCAL_VAL_CAP)
 				{
 					p = AppendWatchStr(dst, p, g_watch_ellipsis)
 					Break
@@ -1798,6 +2210,8 @@ Namespace ehs
 				Return 1
 			If (TypeNameHasStar(LocalDefSlot(i)) != 0)
 				Return 1
+			If (g_local_auto[i] != 0)
+				Return 1
 			/* After a size is applied the row type becomes UInt_16[] — keep the field. */
 			Char_8 *spec = HeapSizeSpec(WatchDisplayName(i))
 			If (spec[0] != 0)
@@ -1852,14 +2266,26 @@ Namespace ehs
 			If (g_type_scratch[0] == 0)
 				CopyZType(g_type_scratch, g_ty_uint64)
 			UInt_64 isArr = TypeNameIsArray(g_type_scratch)
+			UInt_64 isObj = 0
 			If (isArr == 0)
 			{
-				If (sz > 8)
-					sz = 8
+				If (ehs::Dwarf::TypeIsStruct(g_type_scratch) != 0)
+					isObj = 1
+			}
+			If (isArr == 0)
+			{
+				If (isObj == 0)
+				{
+					If (sz > 8)
+						sz = 8
+				}
 			}
 			CopyZType(LocalDefSlot(i), g_type_scratch)
 			g_local_sz[i] = sz
-			UInt_64 ov = OverrideTypeFor(name)
+			g_local_addr[i] = 0
+			If (rbp != 0)
+				g_local_addr[i] = rbp + offBits
+			UInt_64 ov = OverrideTypeFor(name, g_type_scratch)
 			If (isArr != 0)
 			{
 				If (ov != WATCH_TY_DEFAULT)
@@ -1887,12 +2313,31 @@ Namespace ehs
 					UInt_64 viewTy = ArrayViewTy(ov, g_type_scratch)
 					FmtWatchArray(LocalValSlot(i), addr, sz, viewTy)
 				}
+				ElIf (isObj != 0)
+				{
+					If (TypeNameHasStar(g_type_scratch) != 0)
+					{
+						UInt_64 ptr = PeekBytes(addr, 8)
+						FmtHexLocal(LocalValSlot(i), ptr, 8)
+					}
+					Else
+					{
+						Char_8 objv[] = "{...}"
+						CopyNameCap(LocalValSlot(i), objv, LOCAL_VAL_CAP)
+					}
+				}
 				Else
 				{
 					UInt_64 word = PeekBytes(addr, sz)
 					UInt_64 useTy = ov
-					word = CastScalarWord(word, ov, sz)
-					FmtWatchValue(LocalValSlot(i), word, useTy, sz)
+					Bool isText = False
+					If (ov == WATCH_TY_DEFAULT)
+						isText = FmtTextPtr(LocalValSlot(i), word, g_type_scratch)
+					If (isText == False)
+					{
+						word = CastScalarWord(word, ov, sz)
+						FmtWatchValue(LocalValSlot(i), word, useTy, sz)
+					}
 				}
 			}
 			Else
@@ -1903,13 +2348,336 @@ Namespace ehs
 			}
 			g_local_param[i] = param
 			g_local_kind[i] = kind
+			g_local_auto[i] = 0
+			g_local_hb[i] = 0
 			g_local_n = g_local_n + 1
+			Return
+		}
+
+		Char_8 *ViewNameSlot(UInt_64 i)
+		{
+			Char_8 *base = g_view_name
+			Return base + i * LOCAL_NAME_CAP
+		}
+
+		Char_8 *ViewTypeSlot(UInt_64 i)
+		{
+			Char_8 *base = g_view_type
+			Return base + i * LOCAL_TYPE_CAP
+		}
+
+		Char_8 *ViewValSlot(UInt_64 i)
+		{
+			Char_8 *base = g_view_val
+			Return base + i * LOCAL_VAL_CAP
+		}
+
+		Char_8 *ViewKeySlot(UInt_64 i)
+		{
+			Char_8 *base = g_view_key
+			Return base + i * WATCH_KEY_CAP
+		}
+
+		Char_8 *ExpKeySlot(UInt_64 i)
+		{
+			Char_8 *base = g_exp_key
+			Return base + i * WATCH_KEY_CAP
+		}
+
+		UInt_64 KeyExpanded(Char_8 *key)
+		{
+			If (key == 0)
+				Return 0
+			UInt_64 i = 0
+			While (i < g_exp_n)
+			{
+				If (NameEqCap(ExpKeySlot(i), key) != 0)
+					Return 1
+				++i
+			}
+			Return 0
+		}
+
+		Void KeySetExpanded(Char_8 *key, UInt_64 on)
+		{
+			If (key == 0)
+				Return
+			If (key[0] == 0)
+				Return
+			UInt_64 hit = WATCH_VIEW_MAX
+			UInt_64 i = 0
+			While (i < g_exp_n)
+			{
+				If (NameEqCap(ExpKeySlot(i), key) != 0)
+				{
+					hit = i
+					Break
+				}
+				++i
+			}
+			If (on == 0)
+			{
+				If (hit < g_exp_n)
+				{
+					UInt_64 k = hit
+					While (k + 1 < g_exp_n)
+					{
+						CopyNameCap(ExpKeySlot(k), ExpKeySlot(k + 1), WATCH_KEY_CAP)
+						++k
+					}
+					g_exp_n = g_exp_n - 1
+				}
+				Return
+			}
+			If (hit < g_exp_n)
+				Return
+			If (g_exp_n >= 64)
+				Return
+			CopyNameCap(ExpKeySlot(g_exp_n), key, WATCH_KEY_CAP)
+			g_exp_n = g_exp_n + 1
+			Return
+		}
+
+		Void JoinKey(Char_8 *dst, Char_8 *parent, Char_8 *name)
+		{
+			UInt_64 p = 0
+			If (parent != 0)
+			{
+				While (parent[p] != 0)
+				{
+					If (p + 1 >= WATCH_KEY_CAP)
+						Break
+					dst[p] = parent[p]
+					++p
+				}
+			}
+			If (p + 1 < WATCH_KEY_CAP)
+			{
+				If (p != 0)
+				{
+					dst[p] = 46
+					++p
+				}
+			}
+			UInt_64 n = 0
+			If (name != 0)
+			{
+				While (name[n] != 0)
+				{
+					If (p + 1 >= WATCH_KEY_CAP)
+						Break
+					dst[p] = name[n]
+					++p
+					++n
+				}
+			}
+			dst[p] = 0
+			Return
+		}
+
+		UInt_64 ObjectAddrFor(UInt_64 localIdx, Char_8 *typeName)
+		{
+			If (localIdx >= g_local_n)
+				Return 0
+			UInt_64 addr = g_local_addr[localIdx]
+			If (addr == 0)
+				Return 0
+			If (TypeNameHasStar(typeName) != 0)
+				Return PeekBytes(addr, 8)
+			Return addr
+		}
+
+		Void AppendViewRow(UInt_64 localIdx, UInt_64 depth, Char_8 *name, Char_8 *typeName, Char_8 *val, Char_8 *key, UInt_64 canExp)
+		{
+			If (g_view_n >= WATCH_VIEW_MAX)
+				Return
+			UInt_64 i = g_view_n
+			CopyNameCap(ViewNameSlot(i), name, LOCAL_NAME_CAP)
+			CopyZType(ViewTypeSlot(i), typeName)
+			CopyNameCap(ViewValSlot(i), val, LOCAL_VAL_CAP)
+			CopyNameCap(ViewKeySlot(i), key, WATCH_KEY_CAP)
+			g_view_loc[i] = localIdx
+			g_view_depth[i] = depth
+			g_view_expn[i] = canExp
+			g_view_open[i] = 0
+			g_view_ptr[i] = 0
+			g_view_arr[i] = 0
+			g_view_ab[i] = 0
+			g_view_auto[i] = 0
+			g_view_obj[i] = 0
+			If (canExp != 0)
+				g_view_open[i] = KeyExpanded(key)
+			g_view_n = g_view_n + 1
+			Return
+		}
+
+		Void AppendMemberRows(UInt_64 localIdx, UInt_64 objAddr, Char_8 *typeName, UInt_64 depth, Char_8 *parentKey)
+		{
+			If (depth >= 6)
+				Return
+			If (objAddr == 0)
+				Return
+			UInt_64 n = ehs::Dwarf::TypeMemberCount(typeName)
+			UInt_64 mi = 0
+			While (mi < n)
+			{
+				Char_8 mname[64]
+				Char_8 mtype[32]
+				mname[0] = 0
+				mtype[0] = 0
+				If (ehs::Dwarf::TypeMemberAt(typeName, mi, mname, 64, mtype, 32) == 0)
+				{
+					UInt_64 off = ehs::Dwarf::TypeMemberOff(typeName, mi)
+					UInt_64 msz = ehs::Dwarf::TypeMemberSize(typeName, mi)
+					Char_8 key[64]
+					JoinKey(key, parentKey, mname)
+					Char_8 val[1024]
+					val[0] = 45
+					val[1] = 0
+					Char_8 showTy[32]
+					CopyZType(showTy, mtype)
+					UInt_64 canExp = 0
+					UInt_64 childAddr = 0
+					UInt_64 ov = OverrideTypeFor(key, mtype)
+					Char_8 spec[32]
+					CopyNameCap(spec, HeapSizeSpec(key), 32)
+					UInt_64 asArr = 0
+					If (TypeNameIsArray(mtype) != 0)
+						asArr = 1
+					If (TypeNameHasStar(mtype) != 0)
+					{
+						If (spec[0] != 0)
+							asArr = 1
+					}
+					UInt_64 heapN = 0
+					Bool isHeap = False
+					Char_8 heapTy[32]
+					UInt_64 heapAt = 0
+					If (asArr == 0)
+					{
+						If (TypeNameHasStar(mtype) != 0)
+						{
+							heapAt = PeekBytes(objAddr + off, 8)
+							heapN, isHeap = HeapArrayAt(heapAt, mtype, heapTy)
+						}
+					}
+					UInt_64 arrBytes = 0
+					UInt_64 fromHeap = 0
+					If (isHeap)
+					{
+						fromHeap = 1
+						arrBytes = heapN * ArrayElemBytes(ArrayElemTyFromName(heapTy))
+						/* Ptr as the display type asks for the address itself. */
+						If (ov == WATCH_TY_PTR)
+							isHeap = False
+					}
+					If (isHeap)
+						FmtMemberArray(val, showTy, heapAt, typeName, 0, arrBytes, heapTy, spec, ov)
+					ElIf (asArr != 0)
+					{
+						FmtMemberArray(val, showTy, objAddr, typeName, off, msz, mtype, spec, ov)
+						arrBytes = g_member_ab
+					}
+					ElIf (ov != WATCH_TY_DEFAULT)
+					{
+						CopyZType(showTy, WatchTypeAt(ov))
+						UInt_64 rsz = msz
+						If (rsz == 0)
+							rsz = 8
+						If (rsz > 8)
+							rsz = 8
+						UInt_64 psz = BytesForTypeId(ov, rsz)
+						If (psz > rsz)
+							psz = rsz
+						If (psz == 0)
+							psz = rsz
+						CopyZType(g_type_scratch, mtype)
+						UInt_64 word = PeekBytes(objAddr + off, psz)
+						word = CastScalarWord(word, ov, rsz)
+						FmtWatchValue(val, word, ov, rsz)
+					}
+					ElIf (ehs::Dwarf::TypeIsStruct(mtype) != 0)
+					{
+						If (ehs::Dwarf::TypeMemberCount(mtype) != 0)
+							canExp = 1
+						If (TypeNameHasStar(mtype) != 0)
+							childAddr = PeekBytes(objAddr + off, 8)
+						Else
+							childAddr = objAddr + off
+						If (TypeNameHasStar(mtype) != 0)
+							FmtHexLocal(val, childAddr, 8)
+						Else
+						{
+							Char_8 objv[] = "{...}"
+							CopyNameCap(val, objv, 128)
+						}
+					}
+					Else
+					{
+						UInt_64 rsz = msz
+						If (rsz > 8)
+							rsz = 8
+						CopyZType(g_type_scratch, mtype)
+						UInt_64 word = PeekBytes(objAddr + off, rsz)
+						If (FmtTextPtr(val, word, mtype) == False)
+							FmtWatchValue(val, word, WATCH_TY_DEFAULT, rsz)
+					}
+					UInt_64 rowAt = g_view_n
+					AppendViewRow(localIdx, depth, mname, showTy, val, key, canExp)
+					If (g_view_n > rowAt)
+					{
+						g_view_ptr[rowAt] = TypeNameHasStar(mtype)
+						g_view_auto[rowAt] = fromHeap
+						g_view_obj[rowAt] = TypeIsObject(mtype)
+						g_view_arr[rowAt] = asArr | fromHeap
+						g_view_ab[rowAt] = arrBytes
+					}
+					If (canExp != 0)
+					{
+						If (KeyExpanded(key) != 0)
+							AppendMemberRows(localIdx, childAddr, mtype, depth + 1, key)
+					}
+				}
+				++mi
+			}
+			Return
+		}
+
+		Void RebuildWatchTree()
+		{
+			g_view_n = 0
+			UInt_64 i = 0
+			While (i < g_local_n)
+			{
+				Char_8 *nm = WatchDisplayName(i)
+				Char_8 *ty = LocalDefSlot(i)
+				Char_8 *val = LocalValSlot(i)
+				Char_8 key[64]
+				CopyNameCap(key, LocalNameSlot(i), WATCH_KEY_CAP)
+				UInt_64 canExp = 0
+				If (ehs::Dwarf::TypeIsStruct(ty) != 0)
+				{
+					If (ehs::Dwarf::TypeMemberCount(ty) != 0)
+						canExp = 1
+				}
+				AppendViewRow(i, 0, nm, LocalTypeSlot(i), val, key, canExp)
+				If (canExp != 0)
+				{
+					If (KeyExpanded(key) != 0)
+					{
+						UInt_64 obj = ObjectAddrFor(i, ty)
+						AppendMemberRows(i, obj, ty, 1, key)
+					}
+				}
+				++i
+			}
 			Return
 		}
 
 		Void RefreshLocals()
 		{
 			g_local_n = 0
+			g_view_n = 0
 			If (EnsureWatchHeaps() != 0)
 				Return
 			If (g_state != ST_STOPPED)
@@ -1955,7 +2723,10 @@ Namespace ehs
 			}
 			/* 2) Auto locals for the selected frame. */
 			If (g_frame_sel >= g_frame_n)
+			{
+				RebuildWatchTree()
 				Return
+			}
 			UInt_64 rip = FrameRipAt(g_frame_sel)
 			UInt_64 rbp = FrameRbpAt(g_frame_sel)
 			If (g_frame_sel == 0)
@@ -1975,9 +2746,15 @@ Namespace ehs
 				}
 			}
 			If (rip == 0)
+			{
+				RebuildWatchTree()
 				Return
+			}
 			If (rbp == 0)
+			{
+				RebuildWatchTree()
 				Return
+			}
 			UInt_64 ip = FileIp(rip)
 			UInt_64 n = ehs::Dwarf::LocalCount(ip)
 			If (n > LOCAL_MAX)
@@ -2008,6 +2785,7 @@ Namespace ehs
 				}
 				++i
 			}
+			RebuildWatchTree()
 			Return
 		}
 
@@ -2547,6 +3325,318 @@ Namespace ehs
 			Return v
 		}
 
+		UInt_64 ReadMemberInt(UInt_64 objAddr, Char_8 *typeName, Char_8 *name)
+		{
+			g_heap_count_ok = 0
+			If (objAddr == 0)
+				Return 0
+			If (typeName == 0)
+				Return 0
+			If (name == 0)
+				Return 0
+			If (name[0] == 0)
+				Return 0
+			UInt_64 n = ehs::Dwarf::TypeMemberCount(typeName)
+			UInt_64 mi = 0
+			While (mi < n)
+			{
+				Char_8 mname[64]
+				Char_8 mtype[32]
+				mname[0] = 0
+				mtype[0] = 0
+				If (ehs::Dwarf::TypeMemberAt(typeName, mi, mname, 64, mtype, 32) == 0)
+				{
+					If (NameEqCap(mname, name) != 0)
+					{
+						If (TypeNameHasStar(mtype) != 0)
+							Return 0
+						If (TypeNameIsArray(mtype) != 0)
+							Return 0
+						If (ehs::Dwarf::TypeIsStruct(mtype) != 0)
+							Return 0
+						UInt_64 off = ehs::Dwarf::TypeMemberOff(typeName, mi)
+						UInt_64 msz = ehs::Dwarf::TypeMemberSize(typeName, mi)
+						If (msz == 0)
+							msz = 8
+						If (msz > 8)
+							msz = 8
+						g_heap_count_ok = 1
+						Return PeekBytes(objAddr + off, msz)
+					}
+				}
+				++mi
+			}
+			Return 0
+		}
+
+		UInt_64 WatchSpecAtEnd(Char_8 *spec, UInt_64 i)
+		{
+			If (spec == 0)
+				Return 0
+			While (i < 32)
+			{
+				If (spec[i] == 0)
+					Return 1
+				If (WatchIsSpace(spec[i]) == 0)
+					Return 0
+				++i
+			}
+			Return 1
+		}
+
+		UInt_64 FoundLocalObjAddr()
+		{
+			UInt_64 rbp = LiveFrameRbp(g_find_fr)
+			If (rbp == 0)
+				Return 0
+			UInt_64 addr = rbp + g_find_off
+			If (TypeNameHasStar(g_find_type) != 0)
+				addr = PeekBytes(addr, 8)
+			Return addr
+		}
+
+		UInt_64 ResolveMemberHeapCount(UInt_64 objAddr, Char_8 *typeName, Char_8 *spec)
+		{
+			g_heap_count_ok = 0
+			g_heap_count = 0
+			g_heap_use_var = 0
+			g_heap_deref = 0
+			g_heap_svar[0] = 0
+			If (spec == 0)
+				Return 0
+			UInt_64 i = 0
+			While (i < 32)
+			{
+				If (WatchIsSpace(spec[i]) == 0)
+					Break
+				++i
+			}
+			If (i >= 32)
+				Return 0
+			UInt_64 ch = spec[i] & 255
+			If (ch == 0)
+				Return 0
+			If (ch == 42)
+			{
+				g_heap_deref = 1
+				++i
+				While (i < 32)
+				{
+					If (WatchIsSpace(spec[i]) == 0)
+						Break
+					++i
+				}
+				If (i >= 32)
+					Return 0
+				ch = spec[i] & 255
+			}
+			If (WatchIsDigit(ch) != 0)
+			{
+				If (g_heap_deref != 0)
+					Return 0
+				UInt_64 n = 0
+				While (i < 32)
+				{
+					If (WatchIsDigit(spec[i]) == 0)
+						Break
+					UInt_64 d = (spec[i] & 255) - 48
+					If (n > 1844674407370955161)
+						Return 0
+					n = n * 10
+					If (n > 18446744073709551615 - d)
+						Return 0
+					n = n + d
+					++i
+				}
+				If (WatchSpecAtEnd(spec, i) == 0)
+					Return 0
+				g_heap_count = n
+				g_heap_count_ok = 1
+				Return n
+			}
+			If (WatchIsIdentStart(ch) == 0)
+				Return 0
+			UInt_64 s = 0
+			While (i < 32)
+			{
+				If (WatchIsIdentChar(spec[i]) == 0)
+					Break
+				If (s + 1 >= LOCAL_NAME_CAP)
+					Return 0
+				g_heap_svar[s] = spec[i]
+				++s
+				++i
+			}
+			g_heap_svar[s] = 0
+			g_heap_use_var = 1
+			While (i < 32)
+			{
+				If (WatchIsSpace(spec[i]) == 0)
+					Break
+				++i
+			}
+			/* object.member — read the integer member, not the object header. */
+			If (i < 32)
+			{
+				If ((spec[i] & 255) == 46)
+				{
+					If (g_heap_deref != 0)
+						Return 0
+					++i
+					While (i < 32)
+					{
+						If (WatchIsSpace(spec[i]) == 0)
+							Break
+						++i
+					}
+					If (i >= 32)
+						Return 0
+					If (WatchIsIdentStart(spec[i]) == 0)
+						Return 0
+					Char_8 memName[64]
+					UInt_64 ms = 0
+					While (i < 32)
+					{
+						If (WatchIsIdentChar(spec[i]) == 0)
+							Break
+						If (ms + 1 >= 64)
+							Return 0
+						memName[ms] = spec[i]
+						++ms
+						++i
+					}
+					memName[ms] = 0
+					If (WatchSpecAtEnd(spec, i) == 0)
+						Return 0
+					If (FindDwarfLocal(g_heap_svar) == 0)
+						Return 0
+					If (ehs::Dwarf::TypeIsStruct(g_find_type) == 0)
+						Return 0
+					UInt_64 oaddr = FoundLocalObjAddr()
+					If (oaddr == 0)
+						Return 0
+					Return ReadMemberInt(oaddr, g_find_type, memName)
+				}
+			}
+			If (WatchSpecAtEnd(spec, i) == 0)
+				Return 0
+			If (FindDwarfLocal(g_heap_svar) != 0)
+			{
+				If (g_heap_deref != 0)
+				{
+					If (TypeNameHasStar(g_find_type) == 0)
+						Return 0
+					UInt_64 rbp = LiveFrameRbp(g_find_fr)
+					If (rbp == 0)
+						Return 0
+					UInt_64 ptr = PeekBytes(rbp + g_find_off, 8)
+					If (ptr == 0)
+						Return 0
+					Char_8 prefix[32]
+					UInt_64 pi = 0
+					While (pi + 1 < 32)
+					{
+						UInt_64 pch = g_find_type[pi] & 255
+						If (pch == 0)
+							Break
+						If (pch == 42)
+							Break
+						prefix[pi] = pch
+						++pi
+					}
+					prefix[pi] = 0
+					UInt_64 pty = TypeIdFromName(prefix)
+					UInt_64 psz = BytesForTypeId(pty, 1)
+					If (psz == 0)
+						psz = 1
+					If (psz > 8)
+						psz = 8
+					UInt_64 dv = PeekBytes(ptr, psz)
+					g_heap_count_ok = 1
+					Return dv
+				}
+				If (TypeNameIsArray(g_find_type) != 0)
+					Return 0
+				/* Class/struct values start with a type-id word, not a count. */
+				If (ehs::Dwarf::TypeIsStruct(g_find_type) != 0)
+					Return 0
+				If (TypeNameHasStar(g_find_type) != 0)
+					Return 0
+				UInt_64 rbp2 = LiveFrameRbp(g_find_fr)
+				If (rbp2 == 0)
+					Return 0
+				UInt_64 sz = g_find_sz
+				If (sz == 0)
+					sz = 8
+				If (sz > 8)
+					sz = 8
+				UInt_64 v = PeekBytes(rbp2 + g_find_off, sz)
+				g_heap_count_ok = 1
+				Return v
+			}
+			If (g_heap_deref != 0)
+				Return 0
+			Return ReadMemberInt(objAddr, typeName, g_heap_svar)
+		}
+
+		Void FmtMemberArray(Char_8 *dst, Char_8 *showTy, UInt_64 objAddr, Char_8 *typeName, UInt_64 off, UInt_64 msz, Char_8 *mtype, Char_8 *spec, UInt_64 ov)
+		{
+			If (dst == 0)
+				Return
+			UInt_64 addr = objAddr + off
+			UInt_64 sz = msz
+			g_member_ab = 0
+			Char_8 arrTy[32]
+			CopyZType(arrTy, mtype)
+			If (TypeNameHasStar(mtype) != 0)
+			{
+				CopyHeapArrType(arrTy, mtype)
+				UInt_64 count = ResolveMemberHeapCount(objAddr, typeName, spec)
+				If (g_heap_count_ok == 0)
+				{
+					dst[0] = 45
+					dst[1] = 0
+					CopyZType(showTy, arrTy)
+					Return
+				}
+				If (count > HEAP_ARR_CAP)
+					count = HEAP_ARR_CAP
+				UInt_64 elem = ArrayElemBytes(ArrayElemTyFromName(arrTy))
+				If (elem == 0)
+					elem = 1
+				sz = count * elem
+				g_member_ab = sz
+				addr = PeekBytes(objAddr + off, 8)
+				If (addr == 0)
+				{
+					CopyNameCap(dst, g_heap_null, 128)
+					If (ov != WATCH_TY_DEFAULT)
+						CopyZType(showTy, WatchArrayTypeAt(ov))
+					Else
+						CopyZType(showTy, arrTy)
+					Return
+				}
+			}
+			g_member_ab = sz
+			If (ov != WATCH_TY_DEFAULT)
+			{
+				UInt_64 ve = ArrayElemBytes(ov)
+				If (sz == 0)
+					ov = WATCH_TY_DEFAULT
+				ElIf (ve == 0)
+					ov = WATCH_TY_DEFAULT
+				ElIf (sz % ve != 0)
+					ov = WATCH_TY_DEFAULT
+			}
+			If (ov == WATCH_TY_DEFAULT)
+				CopyZType(showTy, arrTy)
+			Else
+				CopyZType(showTy, WatchArrayTypeAt(ov))
+			UInt_64 viewTy = ArrayViewTy(ov, arrTy)
+			FmtWatchArray(dst, addr, sz, viewTy)
+			Return
+		}
+
 		Void AppendHeapArrayWatch(Char_8 *name, UInt_64 offBits, UInt_64 param, UInt_64 kind, UInt_64 rbp)
 		{
 			If (g_local_n >= LOCAL_MAX)
@@ -2569,7 +3659,7 @@ Namespace ehs
 				elem = 1
 			UInt_64 sz = count * elem
 			g_local_sz[i] = sz
-			UInt_64 ov = OverrideTypeFor(name)
+			UInt_64 ov = OverrideTypeFor(name, g_type_scratch)
 			If (ov != WATCH_TY_DEFAULT)
 			{
 				UInt_64 ve = ArrayElemBytes(ov)
@@ -2608,6 +3698,8 @@ Namespace ehs
 			}
 			g_local_param[i] = param
 			g_local_kind[i] = kind
+			g_local_auto[i] = 0
+			g_local_hb[i] = 0
 			g_local_n = g_local_n + 1
 			Return
 		}
@@ -2631,7 +3723,7 @@ Namespace ehs
 				CopyZType(g_type_scratch, g_ty_u8)
 			CopyZType(LocalDefSlot(i), g_type_scratch)
 			g_local_sz[i] = sz
-			UInt_64 ov = OverrideTypeFor(name)
+			UInt_64 ov = OverrideTypeFor(name, g_type_scratch)
 			If (ov == WATCH_TY_DEFAULT)
 				CopyZType(LocalTypeSlot(i), g_type_scratch)
 			Else
@@ -2657,6 +3749,8 @@ Namespace ehs
 			}
 			g_local_param[i] = param
 			g_local_kind[i] = kind
+			g_local_auto[i] = 0
+			g_local_hb[i] = 0
 			g_local_n = g_local_n + 1
 			Return
 		}
@@ -3121,47 +4215,133 @@ Namespace ehs
 
 		UInt_64 WatchViewCount()
 		{
-			Return LocalCount()
+			EnsureFrames()
+			/* The session ended or is running: drop the rows of the last stop. */
+			If (g_local_n == 0)
+				g_view_n = 0
+			ElIf (g_view_n == 0)
+				RebuildWatchTree()
+			Return g_view_n
 		}
 
 		UInt_64 WatchViewLocal(UInt_64 row)
 		{
-			Return row
+			If (row >= g_view_n)
+				Return 0
+			Return g_view_loc[row]
 		}
 
 		UInt_64 WatchViewDepth(UInt_64 row)
 		{
-			Return 0
+			If (row >= g_view_n)
+				Return 0
+			Return g_view_depth[row]
 		}
 
 		UInt_64 WatchViewCanExpand(UInt_64 row)
 		{
-			Return 0
+			If (row >= g_view_n)
+				Return 0
+			Return g_view_expn[row]
 		}
 
 		UInt_64 WatchViewExpanded(UInt_64 row)
 		{
-			Return 0
+			If (row >= g_view_n)
+				Return 0
+			Return g_view_open[row]
 		}
 
 		Char_8 *WatchViewName(UInt_64 row)
 		{
-			Return WatchDisplayName(row)
+			If (row >= g_view_n)
+			{
+				ViewNameSlot(0)[0] = 0
+				Return ViewNameSlot(0)
+			}
+			Return ViewNameSlot(row)
 		}
 
 		Char_8 *WatchViewType(UInt_64 row)
 		{
-			Return LocalType(row)
+			If (row >= g_view_n)
+			{
+				ViewTypeSlot(0)[0] = 0
+				Return ViewTypeSlot(0)
+			}
+			Return ViewTypeSlot(row)
 		}
 
 		Char_8 *WatchViewValue(UInt_64 row)
 		{
-			Return LocalValue(row)
+			If (row >= g_view_n)
+			{
+				ViewValSlot(0)[0] = 0
+				Return ViewValSlot(0)
+			}
+			Return ViewValSlot(row)
 		}
 
 		Void WatchViewToggle(UInt_64 row)
 		{
+			If (row >= g_view_n)
+				Return
+			If (g_view_expn[row] == 0)
+				Return
+			UInt_64 on = 1
+			If (g_view_open[row] != 0)
+				on = 0
+			KeySetExpanded(ViewKeySlot(row), on)
+			RebuildWatchTree()
 			Return
+		}
+
+		/* Dropdown APIs keyed by flattened watch-view row (locals and members). */
+		UInt_64 WatchViewDdCount(UInt_64 viewRow)
+		{
+			UInt_64 n = 0
+			UInt_64 ty = 0
+			While (ty < WATCH_TY_N)
+			{
+				If (ViewTypeFits(viewRow, ty) != 0)
+					n = n + 1
+				++ty
+			}
+			Return n
+		}
+
+		UInt_64 WatchViewDdTyAt(UInt_64 viewRow, UInt_64 row)
+		{
+			UInt_64 seen = 0
+			UInt_64 slot = 0
+			While (slot < WATCH_TY_N)
+			{
+				UInt_64 ty = WatchTyInMenu(slot)
+				If (ViewTypeFits(viewRow, ty) != 0)
+				{
+					If (seen == row)
+						Return ty
+					seen = seen + 1
+				}
+				++slot
+			}
+			Return WATCH_TY_DEFAULT
+		}
+
+		Char_8 *WatchViewDdLabel(UInt_64 ty, UInt_64 viewRow)
+		{
+			If (viewRow >= g_view_n)
+				Return WatchTypeAt(ty)
+			If (g_view_depth[viewRow] == 0)
+				Return WatchDdLabel(ty, g_view_loc[viewRow])
+			If (g_view_auto[viewRow] != 0)
+			{
+				If (ty == WATCH_TY_PTR)
+					Return WatchTypeAt(ty)
+			}
+			If (g_view_arr[viewRow] != 0)
+				Return WatchArrayTypeAt(ty)
+			Return WatchTypeAt(ty)
 		}
 
 		Char_8 *LocalName(UInt_64 i)
@@ -3256,39 +4436,109 @@ Namespace ehs
 			Return 0
 		}
 
-		UInt_64 WatchViewDdCount(UInt_64 viewRow)
-		{
-			Return WatchDdCount(WatchViewLocal(viewRow))
-		}
-
-		UInt_64 WatchViewDdTyAt(UInt_64 viewRow, UInt_64 row)
-		{
-			Return WatchDdTyAt(WatchViewLocal(viewRow), row)
-		}
-
-		Char_8 *WatchViewDdLabel(UInt_64 ty, UInt_64 viewRow)
-		{
-			Return WatchDdLabel(ty, WatchViewLocal(viewRow))
-		}
-
-		UInt_64 WatchViewSetType(UInt_64 viewRow, UInt_64 ty)
-		{
-			Return WatchSetType(WatchViewLocal(viewRow), ty)
-		}
-
 		UInt_64 WatchViewCanHeapSize(UInt_64 viewRow)
 		{
-			Return LocalCanHeapSize(WatchViewLocal(viewRow))
+			If (viewRow >= g_view_n)
+				Return 0
+			If (g_view_depth[viewRow] == 0)
+				Return LocalCanHeapSize(g_view_loc[viewRow])
+			Return g_view_ptr[viewRow]
 		}
 
 		Char_8 *WatchViewSizeText(UInt_64 viewRow)
 		{
-			Return WatchSizeText(WatchViewLocal(viewRow))
+			g_sz_text[0] = 0
+			If (viewRow >= g_view_n)
+				Return g_sz_text
+			If (g_view_depth[viewRow] == 0)
+				Return WatchSizeText(g_view_loc[viewRow])
+			CopyNameCap(g_sz_text, HeapSizeSpec(ViewKeySlot(viewRow)), 32)
+			Return g_sz_text
 		}
 
 		UInt_64 WatchViewApplySize(UInt_64 viewRow, Char_8 *sizeText)
 		{
-			Return WatchApplySize(WatchViewLocal(viewRow), sizeText)
+			If (viewRow >= g_view_n)
+				Return 1
+			If (g_view_depth[viewRow] == 0)
+				Return WatchApplySize(g_view_loc[viewRow], sizeText)
+			If (WatchViewCanHeapSize(viewRow) == 0)
+				Return 1
+			Char_8 spec[32]
+			spec[0] = 0
+			UInt_64 p = 0
+			If (sizeText != 0)
+			{
+				While (sizeText[p] != 0)
+				{
+					UInt_64 ch = sizeText[p] & 255
+					If (ch == 91)
+						Break
+					If (ch == 93)
+						Break
+					If (p + 1 >= 32)
+						Break
+					spec[p] = sizeText[p]
+					++p
+				}
+			}
+			spec[p] = 0
+			SetHeapSizeSpec(ViewKeySlot(viewRow), spec)
+			RefreshLocals()
+			Char_8 ok[] = "size updated"
+			SetMsg(ok)
+			Return 0
+		}
+
+		UInt_64 WatchViewSetType(UInt_64 viewRow, UInt_64 ty)
+		{
+			If (viewRow >= g_view_n)
+				Return 1
+			If (g_view_depth[viewRow] == 0)
+				Return WatchSetType(g_view_loc[viewRow], ty)
+			If (ViewTypeFits(viewRow, ty) == 0)
+				Return 1
+			Char_8 *nm = ViewKeySlot(viewRow)
+			UInt_64 hit = WATCH_MAX
+			UInt_64 k = 0
+			While (k < g_ov_n)
+			{
+				If (NameEqCap(OvNameSlot(k), nm) != 0)
+				{
+					hit = k
+					Break
+				}
+				++k
+			}
+			If (ty == WATCH_TY_DEFAULT)
+			{
+				If (hit < g_ov_n)
+				{
+					UInt_64 m = hit
+					While (m + 1 < g_ov_n)
+					{
+						CopyNameCap(OvNameSlot(m), OvNameSlot(m + 1), LOCAL_NAME_CAP)
+						g_ov_ty[m] = g_ov_ty[m + 1]
+						++m
+					}
+					g_ov_n = g_ov_n - 1
+				}
+			}
+			Else
+			{
+				If (hit < g_ov_n)
+					g_ov_ty[hit] = ty
+				Else
+				{
+					If (g_ov_n >= WATCH_MAX)
+						Return 1
+					CopyNameCap(OvNameSlot(g_ov_n), nm, LOCAL_NAME_CAP)
+					g_ov_ty[g_ov_n] = ty
+					g_ov_n = g_ov_n + 1
+				}
+			}
+			RefreshLocals()
+			Return 0
 		}
 
 		UInt_64 LocalIsParam(UInt_64 i)
@@ -3376,9 +4626,7 @@ Namespace ehs
 			g_loc_file[0] = 0
 			If (g_have_regs == 0)
 				Return
-			UInt_64 ip = g_rip
-			If (ip >= g_bias)
-				ip = ip - g_bias
+			UInt_64 ip = FileIp(g_rip)
 			UInt_64 rc, line = ehs::Dwarf::Lookup(ip, g_loc_file, 256)
 			If (rc == 0)
 			{
@@ -3569,6 +4817,7 @@ Namespace ehs
 			g_runto_temp = 0
 			g_runto_addr = 0
 			g_runto_orig = 0
+			g_runto_slot = 0
 			Return
 		}
 
@@ -3595,19 +4844,14 @@ Namespace ehs
 				SetMsg(e)
 				Return 1
 			}
-			UInt_64 low = g_wait_status & 127
-			If (low == 0)
+			UInt_64 stopped = g_wait_status & 255
+			If (stopped != 127)
 			{
-				g_state = ST_IDLE
-				g_pid = 0
-				ClearArmedMeta()
-				ClearLoc()
-				ClearStep()
+				/* The program ended on this step. */
+				OnStop(g_wait_status)
 				Return 1
 			}
-			UInt_64 stopped = g_wait_status & 255
-			If (stopped == 127)
-				BpInsertOne(bi)
+			BpInsertOne(bi)
 			/* Refresh regs after the step-off without treating as BP hit. */
 			g_state = ST_STOPPED
 			RefreshRegs()
@@ -3961,6 +5205,16 @@ Namespace ehs
 			g_state = ST_STOPPED
 			ComputeBias()
 			RefreshRegs()
+			/* The loader has mapped every library by the time the entry point runs. */
+			If (g_entry != 0)
+			{
+				If (RunToSync(g_entry) == 0)
+				{
+					If (g_state != ST_STOPPED)
+						Return 0
+					LoadLibraries()
+				}
+			}
 			ArmBreakpoints()
 			/* Attach is usually the prologue — wipe Loc* so the editor stays blank until Cont/BP/Step. */
 			ClearLoc()
@@ -4152,23 +5406,15 @@ Namespace ehs
 				SetMsg(ew)
 				Return 1
 			}
-			UInt_64 low = g_wait_status & 127
-			If (low == 0)
+			UInt_64 stopped = g_wait_status & 255
+			If (stopped != 127)
 			{
-				g_state = ST_IDLE
-				g_pid = 0
-				g_have_regs = 0
-				ClearArmedMeta()
-				ClearLoc()
-				ClearStep()
+				/* The program ended on this step. */
+				OnStop(g_wait_status)
 				Return 0
 			}
-			UInt_64 stopped = g_wait_status & 255
 			If (bi != BP_NONE)
-			{
-				If (stopped == 127)
-					BpInsertOne(bi)
-			}
+				BpInsertOne(bi)
 			g_state = ST_STOPPED
 			RefreshRegs()
 			/* Prefer user-BP rewind when the step landed on INT3. */
@@ -4189,11 +5435,67 @@ Namespace ehs
 			Return 0
 		}
 
-		/* Finish a one-shot RunTo after Poll/OnStop (temp INT3 cleanup). */
-		Void FinishRunTo()
+		/* Plant the one-shot INT3 at addr and run. Poll / WaitForStop finish it. */
+		UInt_64 StartRunTo(UInt_64 addr, UInt_64 slot)
+		{
+			UInt_64 temp = 0
+			UInt_64 orig = 0
+			If (FindBpAt(addr) == BP_NONE)
+			{
+				orig = ehs::Debug::PeekData(g_pid, addr)
+				UInt_64 patched = orig - (orig & 255)
+				patched = patched + 204
+				If (ehs::Debug::PokeData(g_pid, addr, patched) != 0)
+					Return 1
+				temp = 1
+			}
+			If (ehs::Debug::Cont(g_pid, 0) != 0)
+			{
+				If (temp != 0)
+					ehs::Debug::PokeData(g_pid, addr, orig)
+				Return 1
+			}
+			g_runto_addr = addr
+			g_runto_slot = slot
+			g_runto_orig = orig
+			g_runto_temp = temp
+			g_runto_active = 1
+			g_state = ST_RUNNING
+			g_have_regs = 0
+			g_loc_ok = 0
+			g_loc_line = 0
+			g_loc_file[0] = 0
+			g_loc_dirty = 0
+			g_bp_hit = BP_NONE
+			g_stop_on = 0
+			g_stop_line = 0
+			g_frame_n = 0
+			g_frame_sel = 0
+			g_local_n = 0
+			Return 0
+		}
+
+		/* Step past the run-to address, then plant it again and run. */
+		UInt_64 ResumeRunTo(UInt_64 addr, UInt_64 slot)
+		{
+			If (ehs::Debug::SingleStep(g_pid) != 0)
+				Return 1
+			If (WaitChildQuick(g_pid) != g_pid)
+				Return 1
+			OnStop(g_wait_status)
+			If (g_state != ST_STOPPED)
+				Return 1
+			If (g_bp_hit < BP_MAX)
+				Return 1
+			Return StartRunTo(addr, slot)
+		}
+
+		/* Finish a one-shot RunTo after Poll/OnStop (temp INT3 cleanup).
+		   Returns 1 when the program is running again. */
+		UInt_64 FinishRunTo()
 		{
 			If (g_runto_active == 0)
-				Return
+				Return 0
 			UInt_64 addr = g_runto_addr
 			UInt_64 temp = g_runto_temp
 			UInt_64 orig = g_runto_orig
@@ -4205,9 +5507,9 @@ Namespace ehs
 					ehs::Debug::PokeData(g_pid, addr, orig)
 			}
 			If (g_state != ST_STOPPED)
-				Return
+				Return 0
 			If (g_have_regs == 0)
-				Return
+				Return 0
 			If (temp != 0)
 			{
 				If (g_rip == addr + 1)
@@ -4217,13 +5519,32 @@ Namespace ehs
 					WriteRegs()
 				}
 			}
+			If (g_rip != addr)
+				Return 0
+			/* The slot is popped only when the frame being left returns. A
+			   recursive call reaches the same address with it still on the stack. */
+			UInt_64 *r = (UInt_64 *)g_regs_heap
+			If (temp != 0)
+			{
+				If (r[REG_RSP] <= g_runto_slot)
+				{
+					If (ResumeRunTo(addr, g_runto_slot) == 0)
+						Return 1
+					Return 0
+				}
+			}
 			RefreshLocation()
 			If (g_loc_ok != 0)
 			{
 				SetStopLine(g_loc_line)
 				g_loc_dirty = 1
 			}
-			Return
+			If (temp != 0)
+			{
+				Char_8 m[] = "Stepped out"
+				SetMsg(m)
+			}
+			Return 0
 		}
 
 		/* Synchronous run-to (short waits only — OK inside a click handler). */
@@ -4290,6 +5611,31 @@ Namespace ehs
 						}
 					}
 				}
+			}
+			Return 0
+		}
+
+		/* Calls into a library go through JMP [slot]. Follow it to the function. */
+		UInt_64 FollowThunk()
+		{
+			UInt_64 n = 0
+			While (n < 3)
+			{
+				If (g_state != ST_STOPPED)
+					Return 0
+				If (g_loc_ok != 0)
+					Return 0
+				UInt_64 at = g_rip
+				If (PeekCodeByte(at) == 72)
+					at = at + 1
+				If (PeekCodeByte(at) != 255)
+					Return 0
+				UInt_64 op = (PeekCodeByte(at + 1) / 8) & 7
+				If (op != 4)
+					Return 0
+				If (StepInsn() != 0)
+					Return 1
+				++n
 			}
 			Return 0
 		}
@@ -4378,13 +5724,10 @@ Namespace ehs
 			{
 				UInt_64 ip0 = FileIp(g_rip)
 				UInt_64 nrc, next = ehs::Dwarf::NextLineAddr(ip0)
-				If (nrc != 0)
-				{
-					Char_8 e1[] = "no next source line"
-					SetMsg(e1)
-					Return 1
-				}
-				UInt_64 target = next + g_bias
+				/* The last line has no later address; leaving it is up to the caller. */
+				UInt_64 target = 0
+				If (nrc == 0)
+					target = next + g_bias
 				g_bp_hit = BP_NONE
 				/* Restore all original bytes — do not replant until the step
 				   finishes (replant poke can clobber neighboring insns). */
@@ -4421,15 +5764,14 @@ Namespace ehs
 						SetMsg(e2)
 						Return 1
 					}
-					If (g_state == ST_STOPPED)
+					If (g_state != ST_STOPPED)
+						Continue
+					If (g_rip == before)
 					{
-						If (g_rip == before)
-						{
-							ArmBreakpoints()
-							Char_8 e3[] = "step stuck"
-							SetMsg(e3)
-							Return 1
-						}
+						ArmBreakpoints()
+						Char_8 e3[] = "step stuck"
+						SetMsg(e3)
+						Return 1
 					}
 					If (g_bp_hit < BP_MAX)
 					{
@@ -4453,8 +5795,11 @@ Namespace ehs
 					{
 						If (g_have_regs != 0)
 						{
-							If (g_rip >= target)
-								Break
+							If (target != 0)
+							{
+								If (g_rip >= target)
+									Break
+							}
 						}
 						If (SourceStepDone(startOk, startLine, startFile, startRip) != 0)
 							Break
@@ -4487,14 +5832,32 @@ Namespace ehs
 				UInt_64 clen = CallLenAt(callRip)
 				UInt_64 before = g_rip
 				UInt_64 rc = StepInsn()
+				/* A recursive call can enter on the line it left. */
+				UInt_64 entered = 0
+				If (rc == 0)
+				{
+					If (clen != 0)
+						rc = FollowThunk()
+				}
 				If (rc == 0)
 				{
 					If (g_state == ST_STOPPED)
 					{
 						If (clen != 0)
 						{
-							If (g_loc_ok == 0)
+							/* Stop inside only when there is source to show. */
+							UInt_64 enter = g_loc_ok
+							If (enter != 0)
+								enter = ehs::Project::Exists(g_loc_file)
+							If (enter == 0)
 								rc = RunToSync(callRip + clen)
+							Else
+							{
+								entered = 1
+								UInt_64 body = ehs::Dwarf::BodyAddr(FileIp(g_rip))
+								If (body != 0)
+									rc = RunToSync(body + g_bias)
+							}
 						}
 					}
 				}
@@ -4515,7 +5878,9 @@ Namespace ehs
 						Return 1
 					}
 				}
-				If (SourceStepDone(startOk, startLine, startFile, startRip) != 0)
+				If (entered == 0)
+					entered = SourceStepDone(startOk, startLine, startFile, startRip)
+				If (entered != 0)
 				{
 					ArmBreakpoints()
 					If (g_bp_hit < BP_MAX)
@@ -4543,6 +5908,115 @@ Namespace ehs
 			Return SourceStepLoop(STEP_OVER)
 		}
 
+		/* 1 when ret follows a call in code whose source can be shown. */
+		UInt_64 IsSourceReturn(UInt_64 ret)
+		{
+			UInt_64 ip = FileIp(ret)
+			If (ehs::Dwarf::FuncAt(ip, 0, 0) != 0)
+				Return 0
+			Char_8 file[256]
+			file[0] = 0
+			UInt_64 rc, line = ehs::Dwarf::Lookup(ip, file, 256)
+			If (rc != 0)
+				Return 0
+			If (ehs::Project::Exists(file) == 0)
+				Return 0
+			UInt_64 k = 2
+			While (k <= 7)
+			{
+				If (CallLenAt(ret - k) == k)
+					Return 1
+				++k
+			}
+			Return 0
+		}
+
+		/* Nearest caller with source: its return address and the stack slot
+		   that holds it. 0, 0 when no caller has source. */
+		UInt_64, UInt_64 FindStepOut()
+		{
+			If (g_regs_heap == 0)
+				Return 0, 0
+			UInt_64 *r = (UInt_64 *)g_regs_heap
+			UInt_64 rsp = r[REG_RSP]
+			UInt_64 rbp = r[REG_RBP]
+			UInt_64 slot = 0
+			/* RBP still belongs to the caller before the prologue has set it
+			   and again at RET. */
+			If (ehs::Dwarf::IsFuncStart(FileIp(g_rip)) != 0)
+				slot = rsp
+			ElIf (PeekCodeByte(g_rip) == 195)
+				slot = rsp
+			ElIf (ehs::Dwarf::IsFuncStart(FileIp(g_rip - 1)) != 0)
+				slot = rsp + 8
+			UInt_64 guard = 0
+			While (guard < FRAME_MAX)
+			{
+				++guard
+				If (slot == 0)
+				{
+					If (rbp < rsp)
+						Return 0, 0
+					If ((rbp & 7) != 0)
+						Return 0, 0
+					slot = rbp + 8
+					UInt_64 next = ehs::Debug::PeekData(g_pid, rbp)
+					If (next <= rbp)
+						next = 0
+					If (next == 18446744073709551615)
+						next = 0
+					rbp = next
+				}
+				UInt_64 ret = ehs::Debug::PeekData(g_pid, slot)
+				If (ret == 18446744073709551615)
+					Return 0, 0
+				If (ret < 4096)
+					Return 0, 0
+				If (IsSourceReturn(ret) != 0)
+					Return ret, slot
+				slot = 0
+			}
+			Return 0, 0
+		}
+
+		/* Run until the current function returns to a caller with source. The
+		   callee may run for long, so this returns while it is running. */
+		UInt_64 StepOut()
+		{
+			If (g_state != ST_STOPPED)
+			{
+				Char_8 e[] = "Not stopped"
+				SetMsg(e)
+				Return 1
+			}
+			If (g_have_regs == 0)
+				RefreshRegs()
+			UInt_64 addr, UInt_64 slot = FindStepOut()
+			/* Main has no caller to show, so leaving it runs the program on. */
+			If (addr == 0)
+				Return Cont()
+			ClearStep()
+			If (StepOffBreakpoint() != 0)
+			{
+				If (g_state == ST_STOPPED)
+				{
+					Char_8 e0[] = "step-off failed"
+					SetMsg(e0)
+				}
+				Return 1
+			}
+			ArmBreakpoints()
+			If (StartRunTo(addr, slot) != 0)
+			{
+				Char_8 e1[] = "step out failed"
+				SetMsg(e1)
+				Return 1
+			}
+			Char_8 m[] = "Running"
+			SetMsg(m)
+			Return 0
+		}
+
 		/* Compat: instruction step used to be the only Step. */
 		UInt_64 Step()
 		{
@@ -4560,6 +6034,8 @@ Namespace ehs
 			ehs::Debug::Kill(g_pid, SIGSTOP)
 			WaitChildAlive(g_pid)
 			OnStop(g_wait_status)
+			If (g_runto_active != 0)
+				FinishRunTo()
 			Return 0
 		}
 
@@ -4651,7 +6127,10 @@ Namespace ehs
 				Return 0
 			OnStop(g_wait_status)
 			If (g_runto_active != 0)
-				FinishRunTo()
+			{
+				If (FinishRunTo() != 0)
+					Return 0
+			}
 			Return 1
 		}
 

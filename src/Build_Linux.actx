@@ -1,20 +1,20 @@
 /* Compile/run via ArctyxTools (fork + pipe capture). */
-#include "Libc.actx"
-#include "OutLog.actx"
-#include "BuildLog.actx"
-#include "Buffer.actx"
+#Include "Libc.actx"
+#Include "OutLog.actx"
+#Include "BuildLog.actx"
+#Include "Buffer.actx"
 
 Namespace ehs
 {
 	Namespace Build
 	{
-		Str_8 g_arch("x64")
-		Str_8 g_target("linux")
-		Str_8 g_tools
-		Str_8 g_heap
-		Str_8 g_out
+		asl::Str_8 g_arch("x64")
+		asl::Str_8 g_target("linux")
+		asl::Str_8 g_tools
+		asl::Str_8 g_heap
+		asl::Str_8 g_out
 		/* One-shot override used by project builds (PreferOut). */
-		Str_8 g_prefer_out
+		asl::Str_8 g_prefer_out
 		Char_8 g_pathbuf[512]
 		UInt_64 g_debug = 1
 		UInt_64 g_gui = 0
@@ -44,7 +44,7 @@ Namespace ehs
 		Char_8 g_flag_lib[] = "--library"
 		Char_8 g_flag_shared[] = "--shared"
 		Char_8 g_flag_o[] = "-o"
-		Vector<Str_8> g_links
+		asl::Vector<asl::Str_8> g_links
 		UInt_64 g_link_n = 0
 		Char_8 g_link_tmp[512]
 		Char_8 g_link_dst[512]
@@ -581,7 +581,7 @@ Namespace ehs
 				g_pathbuf[0] = 0
 				Return g_pathbuf
 			}
-			Str_8 *slots = g_links
+			asl::Str_8 *slots = g_links
 			Char_8 *p = slots[i]
 			Return p
 		}
@@ -603,7 +603,7 @@ Namespace ehs
 				Return
 			If (g_link_n >= 16)
 				Return
-			Str_8 item
+			asl::Str_8 item
 			item = path
 			g_links.Push(item)
 			g_link_n = g_links.Size()

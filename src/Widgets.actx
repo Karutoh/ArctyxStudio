@@ -1,6 +1,6 @@
 /* Reusable Button, CheckBox, Label, and Panel widgets. */
-#include "Component.actx"
-#include "Window.actx"
+#Include "Component.actx"
+#Include "Window.actx"
 
 Class Button : Component
 {

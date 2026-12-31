@@ -1,14 +1,14 @@
 /* Framebuffer primitives (XRGB8888). */
-#include "Libc.actx"
-#include "Window.actx"
-#include "FontData.actx"
+#Include "Libc.actx"
+#Include "Window.actx"
+#Include "FontData.actx"
 
 Namespace ehs
 {
 	Namespace Draw
 	{
 		UInt_64 g_draw_color = 4280163870
-		/* Optional pixel clip — used for horizontally scrolled editor text. */
+		/* Optional pixel clip — used for scrolled text and lists. */
 		UInt_64 g_clip_on = 0
 		UInt_64 g_clip_x0 = 0
 		UInt_64 g_clip_y0 = 0
@@ -58,19 +58,9 @@ Namespace ehs
 			UInt_64 px = ehs::Window::Pixels()
 			If (px == 0)
 				Return 0
-			UInt_64 pix = y * w
-			pix = pix + x
-			UInt_64 word = pix / 2
-			UInt_64 *p = (UInt_64 *)px
-			UInt_64 cur = p[word]
-			UInt_64 odd = pix & 1
-			If (odd == 0)
-			{
-				UInt_64 lo = cur & 4294967295
-				Return lo
-			}
-			UInt_64 hi = cur >> 32
-			Return hi
+			UInt_32 *p = (UInt_32 *)px
+			UInt_64 cur = p[y * w + x]
+			Return cur & 4294967295
 		}
 
 		Void PutPixel(UInt_64 x, UInt_64 y, UInt_64 color)
@@ -95,25 +85,8 @@ Namespace ehs
 			UInt_64 px = ehs::Window::Pixels()
 			If (px == 0)
 				Return
-			UInt_64 pix = y * w
-			pix = pix + x
-			UInt_64 word = pix / 2
-			UInt_64 *p = (UInt_64 *)px
-			UInt_64 cur = p[word]
-			UInt_64 c = color & 4294967295
-			UInt_64 odd = pix & 1
-			If (odd == 0)
-			{
-				UInt_64 hi = cur >> 32
-				hi = hi << 32
-				p[word] = hi | c
-			}
-			Else
-			{
-				UInt_64 lo = cur & 4294967295
-				UInt_64 hi2 = c << 32
-				p[word] = lo | hi2
-			}
+			UInt_32 *p = (UInt_32 *)px
+			p[y * w + x] = color & 4294967295
 			Return
 		}
 
@@ -167,23 +140,39 @@ Namespace ehs
 			Return
 		}
 
+		/* Set the pixels [first, end), counted from the start of the framebuffer.
+		   Two at a time where a pair is aligned. With an odd window width that
+		   differs from row to row, so it depends on the index and not on x. */
+		Void FillSpan(UInt_64 px, UInt_64 first, UInt_64 end, UInt_64 color)
+		{
+			UInt_64 c = color & 4294967295
+			UInt_64 packed = c | (c << 32)
+			UInt_32 *p32 = (UInt_32 *)px
+			UInt_64 *p64 = (UInt_64 *)px
+			If (first >= end)
+				Return
+			If ((first & 1) != 0)
+			{
+				p32[first] = c
+				++first
+			}
+			UInt_64 last = end / 2
+			For (UInt_64 i = first / 2; i < last; ++i)
+				p64[i] = packed
+			If ((end & 1) != 0)
+			{
+				If (first < end)
+					p32[end - 1] = c
+			}
+			Return
+		}
+
 		Void Clear(UInt_64 color)
 		{
-			UInt_64 w = ehs::Window::Width()
-			UInt_64 h = ehs::Window::Height()
 			UInt_64 px = ehs::Window::Pixels()
 			If (px == 0)
 				Return
-			UInt_64 c = color & 4294967295
-			UInt_64 hi = c << 32
-			UInt_64 packed = c | hi
-			UInt_64 words = w * h
-			words = words / 2
-			UInt_64 *p64 = (UInt_64 *)px
-			For (UInt_64 i = 0; i < words; ++i)
-			{
-				p64[i] = packed
-			}
+			FillSpan(px, 0, ehs::Window::Width() * ehs::Window::Height(), color)
 			Return
 		}
 
@@ -203,32 +192,26 @@ Namespace ehs
 				x1 = winW
 			If (y1 > winH)
 				y1 = winH
+			If (g_clip_on != 0)
+			{
+				If (x < g_clip_x0)
+					x = g_clip_x0
+				If (y < g_clip_y0)
+					y = g_clip_y0
+				If (x1 > g_clip_x1)
+					x1 = g_clip_x1
+				If (y1 > g_clip_y1)
+					y1 = g_clip_y1
+				If (x >= x1)
+					Return
+			}
 			UInt_64 px = ehs::Window::Pixels()
 			If (px == 0)
 				Return
-			UInt_64 c = color & 4294967295
-			UInt_64 packed = c | (c << 32)
-			UInt_64 *p64 = (UInt_64 *)px
 			For (UInt_64 yy = y; yy < y1; ++yy)
 			{
 				UInt_64 row = yy * winW
-				UInt_64 xx = x
-				If ((xx & 1) != 0)
-				{
-					If (xx < x1)
-					{
-						PutPixel(xx, yy, c)
-						++xx
-					}
-				}
-				While (xx + 1 < x1)
-				{
-					UInt_64 word = (row + xx) / 2
-					p64[word] = packed
-					xx = xx + 2
-				}
-				If (xx < x1)
-					PutPixel(xx, yy, c)
+				FillSpan(px, row + x, row + x1, color)
 			}
 			Return
 		}
@@ -352,6 +335,12 @@ Namespace ehs
 				UInt_64 base = originX + i * adv
 				If (base >= hscroll)
 				{
+					/* Past the right edge: nothing more to see. */
+					If (g_clip_on != 0)
+					{
+						If (base - hscroll >= g_clip_x1)
+							Break
+					}
 					DrawGlyph(base - hscroll, y, ch)
 				}
 				Else

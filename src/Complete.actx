@@ -1,0 +1,7835 @@
+/* Completion for the editor: an index of declarations, and the popup list. */
+#Include "Libc.actx"
+#Include "Buffer.actx"
+#Include "Project.actx"
+#Include "Build.actx"
+#Include "Draw.actx"
+#Include "Window.actx"
+#Include "Dwarf.actx"
+#Include "Debugger.actx"
+
+Namespace ehs
+{
+	Namespace Complete
+	{
+		Const UInt_64 K_NS = 1
+		Const UInt_64 K_TYPE = 2
+		Const UInt_64 K_FN = 3
+		Const UInt_64 K_VAR = 4
+		Const UInt_64 K_METHOD = 5
+		Const UInt_64 K_FIELD = 6
+		Const UInt_64 K_ENUMVAL = 7
+		Const UInt_64 K_KEYWORD = 8
+		Const UInt_64 K_PRIM = 9
+		Const UInt_64 K_ALIAS = 10
+
+		Const UInt_64 F_PRIV = 1
+		Const UInt_64 F_PROT = 2
+		Const UInt_64 F_STATIC = 4
+		/* Which keyword declared a K_TYPE; a class has none of these. Library flags fill the low byte. */
+		Const UInt_64 F_STRUCT = 256
+		Const UInt_64 F_IFACE = 512
+		Const UInt_64 F_ENUM = 1024
+
+		Const UInt_64 NAME = 96
+		Const UInt_64 QUAL = 160
+		Const UInt_64 PATH = 512
+		Const UInt_64 SYM_MAX = 24000
+		Const UInt_64 FILE_MAX = 256
+		Const UInt_64 MATCH_MAX = 256
+		Const UInt_64 ROW_MAX = 10
+		Const UInt_64 ROW_H = 26
+		Const UInt_64 LIST_PAD = 3
+		Const UInt_64 ICON_W = 22
+		Const UInt_64 LOCAL_MAX = 256
+
+		/* Visual Studio dark completion list. */
+		Const UInt_64 COL_LIST = 4280229663
+		Const UInt_64 COL_LIST_SEL = 4280700792
+		Const UInt_64 COL_LIST_EDGE = 4282335046
+		Const UInt_64 COL_LIST_TEXT = 4292138196
+		Const UInt_64 COL_LIST_MATCH = 4294967295
+		Const UInt_64 COL_LIST_MUTED = 4288519581
+		Const UInt_64 COL_TIP = 4280624422
+		Const UInt_64 COL_SIG = 4281084972
+		Const UInt_64 COL_SCROLL = 4282532418
+		Const UInt_64 COL_THUMB = 4285032552
+		Const UInt_64 COL_METHOD = 4289822935
+		Const UInt_64 COL_FIELD = 4288470270
+		Const UInt_64 COL_CLASS = 4293827880
+		Const UInt_64 COL_NS = 4283417087
+		Const UInt_64 COL_KW = 4283866326
+		Const UInt_64 COL_ENUM = 4290303907
+		Const UInt_64 COL_ALIAS = 4283353520
+		Const UInt_64 COL_FN = 4292664490
+		Const UInt_64 COL_LOCK = 4291348680
+
+		/* Symbol: name, type, parent, kind, flags, signature, parameter count, path, line, address. */
+		Const UInt_64 SYM_BYTES = 80
+		UInt_64 g_syms = 0
+		UInt_64 g_sym_n = 0
+		UInt_64 g_sym_cap = 0
+		UInt_64 g_pool = 0
+		UInt_64 g_pool_n = 0
+		UInt_64 g_pool_cap = 0
+
+		UInt_64 g_files = 0
+		UInt_64 g_file_n = 0
+		UInt_64 g_ready = 0
+		UInt_64 g_stamp_len = 0
+		UInt_64 g_stamp_cur = 0
+		UInt_64 g_stamp_hash = 0
+		Char_8 g_stamp_path[512]
+
+		UInt_64 g_open = 0
+		UInt_64 g_sel = 0
+		UInt_64 g_top = 0
+		UInt_64 g_match_n = 0
+		UInt_64 g_matches = 0
+		UInt_64 g_scores = 0
+		UInt_64 g_show_all = 0
+		UInt_64 g_prefix_at = 0
+		UInt_64 g_prefix_n = 0
+		UInt_64 g_mode = 0
+		Char_8 g_owner[160]
+		UInt_64 g_owner_static = 0
+		UInt_64 g_caret_x = 0
+		UInt_64 g_caret_y = 0
+		UInt_64 g_edit_top = 0
+		UInt_64 g_edit_bot = 0
+		UInt_64 g_edit_left = 0
+		UInt_64 g_edit_right = 0
+		UInt_64 g_box_x = 0
+		UInt_64 g_box_y = 0
+		UInt_64 g_box_w = 0
+		UInt_64 g_box_h = 0
+		UInt_64 g_tip_x = 0
+		UInt_64 g_tip_y = 0
+		UInt_64 g_tip_w = 0
+		UInt_64 g_tip_h = 0
+		UInt_64 g_scroll_w = 0
+		UInt_64 g_forced = 0
+		UInt_64 g_sig_on = 0
+		UInt_64 g_sig_arg = 0
+		UInt_64 g_sig_n = 0
+		UInt_64 g_sig_i = 0
+		UInt_64 g_sig_at = 0
+		UInt_64 g_sigs = 0
+		Char_8 g_sig_name[96]
+		UInt_64 g_sig_hide = 0
+		UInt_64 g_sig_hide_at = 0
+		UInt_64 g_sig_x = 0
+		UInt_64 g_sig_y = 0
+		UInt_64 g_sig_w = 0
+		UInt_64 g_sig_h = 0
+		UInt_64 g_sig_below = 0
+		UInt_64 g_sig_up_x = 0
+		UInt_64 g_sig_up_y = 0
+		UInt_64 g_sig_dn_x = 0
+		UInt_64 g_sig_dn_y = 0
+		UInt_64 g_sig_btn = 0
+		UInt_64 g_rows_vis = 10
+		UInt_64 g_list_laid = 0
+		UInt_64 g_list_y = 0
+		UInt_64 g_probe_on = 0
+		UInt_64 g_probe_at = 0
+		UInt_64 g_hov_on = 0
+		UInt_64 g_hov_wait = 0
+		UInt_64 g_hov_since = 0
+		UInt_64 g_hov_start = 0
+		UInt_64 g_hov_end = 0
+		UInt_64 g_hov_x = 0
+		UInt_64 g_hov_y = 0
+		UInt_64 g_hov_w = 0
+		UInt_64 g_hov_h = 0
+		UInt_64 g_hov_ax = 0
+		UInt_64 g_hov_ay = 0
+		UInt_64 g_hov_sym = 0
+		UInt_64 g_hov_kind = 0
+		UInt_64 g_hov_flags = 0
+		UInt_64 g_hov_link = 0
+		UInt_64 g_hov_more = 0
+		UInt_64 g_hov_cur = 0
+		UInt_64 g_hov_len = 0
+		UInt_64 g_hov_scroll = 0
+		Char_8 g_hov_detail[320]
+		Char_8 g_hov_parent[160]
+		Char_8 g_hov_value[160]
+		UInt_64 g_scanning = 0
+		UInt_64 g_map_on = 0
+		UInt_64 g_map_scan = 0
+		UInt_64 g_map_line = 0
+		Char_8 g_loc_path[512]
+		Char_8 g_def_path[512]
+		Char_8 g_def_name[96]
+		UInt_64 g_def_line = 0
+		UInt_64 g_text_va = 0
+
+		UInt_64 g_text = 0
+		UInt_64 g_text_n = 0
+		UInt_64 g_at = 0
+		Char_8 g_path[512]
+		Char_8 g_ns[160]
+		Char_8 g_class[160]
+		UInt_64 g_class_depth = 0
+		UInt_64 g_depth = 0
+		UInt_64 g_fn_depth = 0
+		UInt_64 g_in_enum = 0
+		UInt_64 g_enum_depth = 0
+		Char_8 g_enum[160]
+		UInt_64 g_access = 0
+		UInt_64 g_stmt = 1
+
+		UInt_64 ByteAt(UInt_64 buf, UInt_64 i)
+		{
+			Char_8 *p = (Char_8 *)buf
+			UInt_64 c = p[i]
+			Return c & 255
+		}
+
+		UInt_64 AtPos()
+		{
+			If (g_probe_on != 0)
+				Return g_probe_at
+			Return ehs::Buffer::Cursor()
+		}
+
+		UInt_64 Rd16(UInt_64 buf, UInt_64 at)
+		{
+			Return ByteAt(buf, at) | (ByteAt(buf, at + 1) << 8)
+		}
+
+		UInt_64 Rd32(UInt_64 buf, UInt_64 at)
+		{
+			UInt_64 v = 0
+			UInt_64 i = 0
+			While (i < 4)
+			{
+				v = v | (ByteAt(buf, at + i) << (8 * i))
+				++i
+			}
+			Return v
+		}
+
+		UInt_64 Rd64(UInt_64 buf, UInt_64 at)
+		{
+			UInt_64 v = 0
+			UInt_64 i = 0
+			While (i < 8)
+			{
+				v = v | (ByteAt(buf, at + i) << (8 * i))
+				++i
+			}
+			Return v
+		}
+
+		UInt_64 StrLen(Char_8 *s)
+		{
+			UInt_64 n = 0
+			If (s == 0)
+				Return 0
+			While (s[n] != 0)
+				++n
+			Return n
+		}
+
+		UInt_64 StrEq(Char_8 *a, Char_8 *b)
+		{
+			If (a == 0 || b == 0)
+				Return 0
+			UInt_64 i = 0
+			While (a[i] != 0)
+			{
+				If (a[i] != b[i])
+					Return 0
+				++i
+			}
+			If (b[i] != 0)
+				Return 0
+			Return 1
+		}
+
+		Void CopyZ(Char_8 *dst, Char_8 *src, UInt_64 cap)
+		{
+			UInt_64 i = 0
+			If (cap == 0)
+				Return
+			If (src == 0)
+			{
+				dst[0] = 0
+				Return
+			}
+			While (i + 1 < cap)
+			{
+				If (src[i] == 0)
+					Break
+				dst[i] = src[i]
+				++i
+			}
+			dst[i] = 0
+			Return
+		}
+
+		Void AppendZ(Char_8 *dst, Char_8 *src, UInt_64 cap)
+		{
+			UInt_64 n = StrLen(dst)
+			UInt_64 i = 0
+			If (src == 0)
+				Return
+			While (n + 1 < cap)
+			{
+				If (src[i] == 0)
+					Break
+				dst[n] = src[i]
+				++n
+				++i
+			}
+			dst[n] = 0
+			Return
+		}
+
+		UInt_64 StartsWith(Char_8 *text, Char_8 *prefix)
+		{
+			UInt_64 i = 0
+			If (prefix[0] == 0)
+				Return 1
+			While (prefix[i] != 0)
+			{
+				If (text[i] != prefix[i])
+					Return 0
+				++i
+			}
+			Return 1
+		}
+
+		UInt_64 EndsWith(Char_8 *text, Char_8 *suffix)
+		{
+			UInt_64 n = StrLen(text)
+			UInt_64 m = StrLen(suffix)
+			If (m == 0 || n < m)
+				Return 0
+			UInt_64 i = 0
+			While (i < m)
+			{
+				If (text[n - m + i] != suffix[i])
+					Return 0
+				++i
+			}
+			Return 1
+		}
+
+		/* A source name that already carries an arch or target tag. */
+		UInt_64 NameTagged(Char_8 *stem)
+		{
+			Char_8 t0[] = "_AARCH64_Linux"
+			Char_8 t1[] = "_AARCH64_Windows"
+			Char_8 t2[] = "_AARCH64_MacOS"
+			Char_8 t3[] = "_X64_Linux"
+			Char_8 t4[] = "_X64_Windows"
+			Char_8 t5[] = "_X64_MacOS"
+			Char_8 t6[] = "_Linux"
+			Char_8 t7[] = "_Windows"
+			Char_8 t8[] = "_MacOS"
+			Char_8 t9[] = "_AARCH64"
+			Char_8 t10[] = "_X64"
+			If (EndsWith(stem, t0) != 0)
+				Return 1
+			If (EndsWith(stem, t1) != 0)
+				Return 1
+			If (EndsWith(stem, t2) != 0)
+				Return 1
+			If (EndsWith(stem, t3) != 0)
+				Return 1
+			If (EndsWith(stem, t4) != 0)
+				Return 1
+			If (EndsWith(stem, t5) != 0)
+				Return 1
+			If (EndsWith(stem, t6) != 0)
+				Return 1
+			If (EndsWith(stem, t7) != 0)
+				Return 1
+			If (EndsWith(stem, t8) != 0)
+				Return 1
+			If (EndsWith(stem, t9) != 0)
+				Return 1
+			If (EndsWith(stem, t10) != 0)
+				Return 1
+			Return 0
+		}
+
+		UInt_64 IsIdentStart(UInt_64 ch)
+		{
+			If (ch >= 65 && ch <= 90)
+				Return 1
+			If (ch >= 97 && ch <= 122)
+				Return 1
+			If (ch == 95)
+				Return 1
+			Return 0
+		}
+
+		UInt_64 IsIdentChar(UInt_64 ch)
+		{
+			If (IsIdentStart(ch) != 0)
+				Return 1
+			If (ch >= 48 && ch <= 57)
+				Return 1
+			Return 0
+		}
+
+		UInt_64 IsSpace(UInt_64 ch)
+		{
+			If (ch == 32 || ch == 9 || ch == 10 || ch == 13)
+				Return 1
+			Return 0
+		}
+
+		UInt_64 HashBuf(UInt_64 buf, UInt_64 n)
+		{
+			UInt_64 h = 1469598103934665603
+			UInt_64 i = 0
+			UInt_64 step = 1
+			If (n > 4096)
+				step = n / 4096
+			While (i < n)
+			{
+				h = h ^ ByteAt(buf, i)
+				h = h * 1099511628211
+				i = i + step
+			}
+			h = h ^ n
+			Return h
+		}
+
+		UInt_64 g_read_n = 0
+
+		UInt_64 ReadFile(Char_8 *path)
+		{
+			Char_8 mode[] = "rb"
+			UInt_64 fp = fopen(path, mode)
+			If (fp == 0)
+				Return 0
+			UInt_64 cap = 65536
+			UInt_64 buf = ehs::Libc::Malloc(cap)
+			If (buf == 0)
+			{
+				fclose(fp)
+				Return 0
+			}
+			UInt_64 n = 0
+			While (n < 16777216)
+			{
+				If (n + 4096 > cap)
+				{
+					UInt_64 ncap = cap * 2
+					UInt_64 nb = realloc(buf, ncap)
+					If (nb == 0)
+					{
+						ehs::Libc::Free(buf)
+						fclose(fp)
+						Return 0
+					}
+					buf = nb
+					cap = ncap
+				}
+				UInt_64 got = fread(buf + n, 1, 4096, fp)
+				If (got == 0)
+					Break
+				n = n + got
+				If (got < 4096)
+					Break
+			}
+			fclose(fp)
+			Char_8 *p = (Char_8 *)buf
+			If (n + 1 > cap)
+			{
+				UInt_64 nb2 = realloc(buf, n + 1)
+				If (nb2 == 0)
+				{
+					ehs::Libc::Free(buf)
+					Return 0
+				}
+				buf = nb2
+				p = (Char_8 *)buf
+			}
+			p[n] = 0
+			g_read_n = n
+			Return buf
+		}
+
+		UInt_64 FileExists(Char_8 *path)
+		{
+			Char_8 mode[] = "rb"
+			UInt_64 fp = fopen(path, mode)
+			If (fp == 0)
+				Return 0
+			fclose(fp)
+			Return 1
+		}
+
+		UInt_64 PoolPut(Char_8 *s)
+		{
+			UInt_64 n = StrLen(s)
+			If (g_pool == 0)
+			{
+				g_pool_cap = 65536
+				g_pool = ehs::Libc::Malloc(g_pool_cap)
+				If (g_pool == 0)
+					Return 0
+				g_pool_n = 1
+				Char_8 *z = (Char_8 *)g_pool
+				z[0] = 0
+			}
+			If (g_pool_n + n + 1 > g_pool_cap)
+			{
+				UInt_64 ncap = g_pool_cap * 2
+				While (g_pool_n + n + 1 > ncap)
+					ncap = ncap * 2
+				UInt_64 nb = realloc(g_pool, ncap)
+				If (nb == 0)
+					Return 0
+				g_pool = nb
+				g_pool_cap = ncap
+			}
+			UInt_64 off = g_pool_n
+			ehs::Libc::Memcpy(g_pool + off, (UInt_64)s, n + 1)
+			g_pool_n = g_pool_n + n + 1
+			Return off
+		}
+
+		Char_8 *PoolAt(UInt_64 off)
+		{
+			If (g_pool == 0)
+			{
+				Char_8 empty[] = ""
+				Return empty
+			}
+			Char_8 *p = (Char_8 *)g_pool
+			Return p + off
+		}
+
+		UInt_64 EnsureSyms()
+		{
+			If (g_syms != 0)
+				Return 1
+			g_sym_cap = 1024
+			g_syms = ehs::Libc::Malloc(g_sym_cap * SYM_BYTES)
+			If (g_syms == 0)
+				Return 0
+			g_matches = ehs::Libc::Malloc(MATCH_MAX * 8)
+			If (g_matches == 0)
+				Return 0
+			g_scores = ehs::Libc::Malloc(MATCH_MAX * 8)
+			If (g_scores == 0)
+				Return 0
+			g_sigs = ehs::Libc::Malloc(32 * 8)
+			If (g_sigs == 0)
+				Return 0
+			g_files = ehs::Libc::Malloc(FILE_MAX * PATH)
+			If (g_files == 0)
+				Return 0
+			Return 1
+		}
+
+		UInt_64 SymAt(UInt_64 i)
+		{
+			Return g_syms + i * SYM_BYTES
+		}
+
+		Void AddSym(Char_8 *name, Char_8 *type, Char_8 *parent, UInt_64 kind, UInt_64 flags)
+		{
+			If (name == 0 || name[0] == 0)
+				Return
+			If (EnsureSyms() == 0)
+				Return
+			If (g_sym_n >= SYM_MAX)
+				Return
+			If (g_sym_n >= g_sym_cap)
+			{
+				UInt_64 ncap = g_sym_cap * 2
+				UInt_64 nb = realloc(g_syms, ncap * SYM_BYTES)
+				If (nb == 0)
+					Return
+				g_syms = nb
+				g_sym_cap = ncap
+			}
+			UInt_64 rec = SymAt(g_sym_n)
+			UInt_64 *w = (UInt_64 *)rec
+			w[0] = PoolPut(name)
+			If (type == 0)
+			{
+				Char_8 empty[] = ""
+				w[1] = PoolPut(empty)
+			}
+			Else
+				w[1] = PoolPut(type)
+			If (parent == 0)
+			{
+				Char_8 empty2[] = ""
+				w[2] = PoolPut(empty2)
+			}
+			Else
+				w[2] = PoolPut(parent)
+			w[3] = kind
+			w[4] = flags
+			w[5] = 0
+			w[6] = 0
+			w[7] = 0
+			w[8] = 0
+			w[9] = 0
+			++g_sym_n
+			SetLastLoc()
+			Return
+		}
+
+		UInt_64 ScanLine()
+		{
+			UInt_64 line = 1
+			UInt_64 i = 0
+			While (i < g_at && i < g_text_n)
+			{
+				If (ByteAt(g_text, i) == 10)
+					++line
+				++i
+			}
+			Return line
+		}
+
+		Void SetLastLoc()
+		{
+			If (g_sym_n == 0)
+				Return
+			If (g_scanning == 0)
+				Return
+			UInt_64 *w = (UInt_64 *)SymAt(g_sym_n - 1)
+			w[7] = PoolPut(g_loc_path)
+			UInt_64 line = ScanLine()
+			If (g_map_on != 0)
+			{
+				If (line > g_map_scan)
+					line = g_map_line + (line - g_map_scan - 1)
+				Else
+					line = g_map_line
+			}
+			w[8] = line
+			Return
+		}
+
+		Void SetLastLine(UInt_64 line)
+		{
+			If (g_sym_n == 0)
+				Return
+			UInt_64 *w = (UInt_64 *)SymAt(g_sym_n - 1)
+			w[8] = line
+			Return
+		}
+
+		UInt_64 HereLine()
+		{
+			UInt_64 line = ScanLine()
+			If (g_map_on != 0)
+			{
+				If (line > g_map_scan)
+					line = g_map_line + (line - g_map_scan - 1)
+				Else
+					line = g_map_line
+			}
+			Return line
+		}
+
+		Char_8 *SymPath(UInt_64 i)
+		{
+			UInt_64 *w = (UInt_64 *)SymAt(i)
+			If (w[7] == 0)
+			{
+				Char_8 empty[] = ""
+				Return empty
+			}
+			Return PoolAt(w[7])
+		}
+
+		UInt_64 SymLine(UInt_64 i)
+		{
+			UInt_64 *w = (UInt_64 *)SymAt(i)
+			Return w[8]
+		}
+
+		UInt_64 SymAddr(UInt_64 i)
+		{
+			UInt_64 *w = (UInt_64 *)SymAt(i)
+			Return w[9]
+		}
+
+		Void SetLastLib(UInt_64 addr, UInt_64 size)
+		{
+			If (g_sym_n == 0)
+				Return
+			UInt_64 *w = (UInt_64 *)SymAt(g_sym_n - 1)
+			w[7] = PoolPut(g_path)
+			w[8] = 0
+			w[9] = 0
+			/* Offset 0 is a real function start. A zero size means the symbol has no body. */
+			If (size != 0)
+			{
+				If (addr != 18446744073709551615)
+					w[9] = addr + g_text_va
+			}
+			Return
+		}
+
+		Void SetLastSig(Char_8 *sig, UInt_64 params)
+		{
+			If (g_sym_n == 0)
+				Return
+			UInt_64 *w = (UInt_64 *)SymAt(g_sym_n - 1)
+			If (sig == 0)
+			{
+				Char_8 empty[] = ""
+				w[5] = PoolPut(empty)
+			}
+			Else
+				w[5] = PoolPut(sig)
+			w[6] = params
+			Return
+		}
+
+		Char_8 *SymSig(UInt_64 i)
+		{
+			UInt_64 *w = (UInt_64 *)SymAt(i)
+			If (w[5] == 0)
+			{
+				Char_8 empty[] = ""
+				Return empty
+			}
+			Return PoolAt(w[5])
+		}
+
+		UInt_64 SymParams(UInt_64 i)
+		{
+			UInt_64 *w = (UInt_64 *)SymAt(i)
+			Return w[6]
+		}
+
+		UInt_64 SymHasSig(UInt_64 i)
+		{
+			UInt_64 *w = (UInt_64 *)SymAt(i)
+			Return w[5] != 0
+		}
+
+		Char_8 *SymName(UInt_64 i)
+		{
+			UInt_64 *w = (UInt_64 *)SymAt(i)
+			Return PoolAt(w[0])
+		}
+
+		Char_8 *SymType(UInt_64 i)
+		{
+			UInt_64 *w = (UInt_64 *)SymAt(i)
+			Return PoolAt(w[1])
+		}
+
+		Char_8 *SymParent(UInt_64 i)
+		{
+			UInt_64 *w = (UInt_64 *)SymAt(i)
+			Return PoolAt(w[2])
+		}
+
+		UInt_64 SymKind(UInt_64 i)
+		{
+			UInt_64 *w = (UInt_64 *)SymAt(i)
+			Return w[3]
+		}
+
+		UInt_64 SymFlags(UInt_64 i)
+		{
+			UInt_64 *w = (UInt_64 *)SymAt(i)
+			Return w[4]
+		}
+
+		UInt_64 SeenFile(Char_8 *path)
+		{
+			UInt_64 i = 0
+			While (i < g_file_n)
+			{
+				Char_8 *p = (Char_8 *)(g_files + i * PATH)
+				If (StrEq(p, path) != 0)
+					Return 1
+				++i
+			}
+			Return 0
+		}
+
+		Void RememberFile(Char_8 *path)
+		{
+			If (g_file_n >= FILE_MAX)
+				Return
+			Char_8 *p = (Char_8 *)(g_files + g_file_n * PATH)
+			CopyZ(p, path, PATH)
+			++g_file_n
+			Return
+		}
+
+		Void DirOf(Char_8 *path, Char_8 *dir, UInt_64 cap)
+		{
+			CopyZ(dir, path, cap)
+			UInt_64 n = StrLen(dir)
+			While (n > 0)
+			{
+				--n
+				If (dir[n] == 47 || dir[n] == 92)
+				{
+					dir[n] = 0
+					Return
+				}
+			}
+			dir[0] = 0
+			Return
+		}
+
+		Void JoinPath(Char_8 *dst, UInt_64 cap, Char_8 *dir, Char_8 *rel)
+		{
+			If (rel[0] == 47 || rel[0] == 92)
+			{
+				CopyZ(dst, rel, cap)
+				Return
+			}
+			If (dir[0] == 0)
+			{
+				CopyZ(dst, rel, cap)
+				Return
+			}
+			CopyZ(dst, dir, cap)
+			UInt_64 n = StrLen(dst)
+			If (n + 1 < cap)
+			{
+				If (dst[n - 1] != 47)
+				{
+					dst[n] = 47
+					++n
+					dst[n] = 0
+				}
+			}
+			AppendZ(dst, rel, cap)
+			Return
+		}
+
+		Void UpperArch(Char_8 *dst)
+		{
+			Char_8 *a = ehs::Build::Arch()
+			If (StrEq(a, "aarch64") != 0)
+			{
+				Char_8 u[] = "AARCH64"
+				CopyZ(dst, u, 16)
+				Return
+			}
+			Char_8 x[] = "X64"
+			CopyZ(dst, x, 16)
+			Return
+		}
+
+		Void UpperTarget(Char_8 *dst)
+		{
+			Char_8 *t = ehs::Build::Target()
+			If (StrEq(t, "windows") != 0)
+			{
+				Char_8 w[] = "Windows"
+				CopyZ(dst, w, 16)
+				Return
+			}
+			If (StrEq(t, "macos") != 0)
+			{
+				Char_8 m[] = "MacOS"
+				CopyZ(dst, m, 16)
+				Return
+			}
+			Char_8 l[] = "Linux"
+			CopyZ(dst, l, 16)
+			Return
+		}
+
+		/* Same search order as the compiler for an untagged #Include. */
+		UInt_64 ResolveInclude(Char_8 *from, Char_8 *inc, Char_8 *out)
+		{
+			Char_8 dir[512]
+			Char_8 cand[512]
+			Char_8 stem[256]
+			Char_8 arch[16]
+			Char_8 tgt[16]
+			DirOf(from, dir, 512)
+			JoinPath(cand, 512, dir, inc)
+			UInt_64 n = StrLen(cand)
+			UInt_64 tagged = 0
+			If (n > 5)
+			{
+				/* A name that already ends in a tag is loaded as written. */
+				Char_8 stem[512]
+				CopyZ(stem, cand, 512)
+				If (stem[n - 5] == 46)
+					stem[n - 5] = 0
+				tagged = NameTagged(stem)
+			}
+			If (tagged != 0)
+			{
+				If (FileExists(cand) != 0)
+				{
+					CopyZ(out, cand, PATH)
+					Return 1
+				}
+			}
+			CopyZ(stem, cand, 256)
+			n = StrLen(stem)
+			If (n > 5)
+			{
+				If (stem[n - 5] == 46)
+					stem[n - 5] = 0
+			}
+			UpperArch(arch)
+			UpperTarget(tgt)
+			Char_8 under[] = "_"
+			Char_8 ext[] = ".actx"
+			CopyZ(cand, stem, 512)
+			AppendZ(cand, under, 512)
+			AppendZ(cand, arch, 512)
+			AppendZ(cand, under, 512)
+			AppendZ(cand, tgt, 512)
+			AppendZ(cand, ext, 512)
+			If (FileExists(cand) != 0)
+			{
+				CopyZ(out, cand, PATH)
+				Return 1
+			}
+			CopyZ(cand, stem, 512)
+			AppendZ(cand, under, 512)
+			AppendZ(cand, tgt, 512)
+			AppendZ(cand, ext, 512)
+			If (FileExists(cand) != 0)
+			{
+				CopyZ(out, cand, PATH)
+				Return 1
+			}
+			CopyZ(cand, stem, 512)
+			AppendZ(cand, under, 512)
+			AppendZ(cand, arch, 512)
+			AppendZ(cand, ext, 512)
+			If (FileExists(cand) != 0)
+			{
+				CopyZ(out, cand, PATH)
+				Return 1
+			}
+			CopyZ(cand, stem, 512)
+			AppendZ(cand, ext, 512)
+			If (FileExists(cand) != 0)
+			{
+				CopyZ(out, cand, PATH)
+				Return 1
+			}
+			Return 0
+		}
+
+		/* A character that can stand between the brackets of template arguments. */
+		UInt_64 IsAngleChar(UInt_64 ch)
+		{
+			If (IsIdentChar(ch) != 0)
+				Return 1
+			Return ch == 32 || ch == 9 || ch == 58 || ch == 44 || ch == 42 || ch == 38 || ch == 60 || ch == 62
+		}
+
+		/* The position after the template arguments that open at `at`, or 0 when `<` is a comparison. */
+		UInt_64 AngleEnd(UInt_64 buf, UInt_64 at, UInt_64 end)
+		{
+			UInt_64 depth = 0
+			While (at < end)
+			{
+				UInt_64 ch = ByteAt(buf, at)
+				If (IsAngleChar(ch) == 0)
+					Return 0
+				++at
+				If (ch == 60)
+					++depth
+				ElIf (ch == 62)
+				{
+					--depth
+					If (depth == 0)
+						Return at
+				}
+			}
+			Return 0
+		}
+
+		/* Where the template arguments that end at `at` open, or `at` when there are none. */
+		UInt_64 AngleStart(UInt_64 buf, UInt_64 at)
+		{
+			UInt_64 depth = 0
+			UInt_64 i = at
+			While (i > 0)
+			{
+				--i
+				UInt_64 ch = ByteAt(buf, i)
+				If (IsAngleChar(ch) == 0)
+					Return at
+				If (ch == 62)
+					++depth
+				ElIf (ch == 60)
+				{
+					--depth
+					If (depth == 0)
+						Return i
+				}
+			}
+			Return at
+		}
+
+		/* Walk back over a path such as door.state or Box<UInt_8>::Mode to where it starts.
+		   `sep` is 1 when a separator has to come before `at`, and 0 when a name does. */
+		UInt_64 ChainStart(UInt_64 buf, UInt_64 at, UInt_64 sep)
+		{
+			While (1)
+			{
+				If (sep != 0)
+				{
+					If (at >= 2 && ByteAt(buf, at - 1) == 58 && ByteAt(buf, at - 2) == 58)
+						at = at - 2
+					ElIf (at >= 2 && ByteAt(buf, at - 1) == 62 && ByteAt(buf, at - 2) == 45)
+						at = at - 2
+					ElIf (at >= 1 && ByteAt(buf, at - 1) == 46)
+						--at
+					Else
+						Return at
+				}
+				sep = 1
+				If (at > 0 && ByteAt(buf, at - 1) == 62)
+					at = AngleStart(buf, at)
+				While (at > 0 && IsIdentChar(ByteAt(buf, at - 1)) != 0)
+					--at
+			}
+			Return at
+		}
+
+		/* Copy a path without its template arguments: every instance shares the names of the template. */
+		UInt_64 CopyChain(UInt_64 buf, UInt_64 at, UInt_64 end, Char_8 *out, UInt_64 cap)
+		{
+			UInt_64 n = 0
+			While (at < end && n + 1 < cap)
+			{
+				UInt_64 ch = ByteAt(buf, at)
+				UInt_64 past = 0
+				If (ch == 60)
+					past = AngleEnd(buf, at, end)
+				If (past != 0)
+					at = past
+				Else
+				{
+					out[n] = ch
+					++n
+					++at
+				}
+			}
+			out[n] = 0
+			Return n
+		}
+
+		UInt_64 Peek(UInt_64 d)
+		{
+			If (g_at + d >= g_text_n)
+				Return 0
+			Return ByteAt(g_text, g_at + d)
+		}
+
+		Void SkipSpace()
+		{
+			While (g_at < g_text_n)
+			{
+				UInt_64 ch = Peek(0)
+				If (IsSpace(ch) == 0)
+					Break
+				++g_at
+			}
+			Return
+		}
+
+		/* Spaces on this line only. A newline belongs to the next declaration. */
+		Void SkipLineSpace()
+		{
+			While (g_at < g_text_n)
+			{
+				UInt_64 ch = Peek(0)
+				If (ch != 32 && ch != 9 && ch != 13)
+					Break
+				++g_at
+			}
+			Return
+		}
+
+		/* Skip a comment or a string starting at g_at. 1 when something was skipped. */
+		UInt_64 SkipNoise()
+		{
+			UInt_64 ch = Peek(0)
+			If (ch == 47 && Peek(1) == 47)
+			{
+				/* //@line N PATH records where template source came from. */
+				If (Peek(2) == 64 && Peek(3) == 108 && Peek(4) == 105 && Peek(5) == 110 && Peek(6) == 101)
+				{
+					g_at = g_at + 7
+					While (Peek(0) == 32)
+						++g_at
+					UInt_64 line = 0
+					While (Peek(0) >= 48 && Peek(0) <= 57)
+					{
+						line = line * 10 + (Peek(0) - 48)
+						++g_at
+					}
+					While (Peek(0) == 32)
+						++g_at
+					If (Peek(0) != 10 && Peek(0) != 0)
+					{
+						UInt_64 n = 0
+						While (g_at < g_text_n && Peek(0) != 10 && n + 1 < 512)
+						{
+							g_loc_path[n] = Peek(0)
+							++n
+							++g_at
+						}
+						g_loc_path[n] = 0
+					}
+					g_map_on = 1
+					g_map_line = line
+					g_map_scan = ScanLine()
+				}
+				While (g_at < g_text_n && Peek(0) != 10)
+					++g_at
+				Return 1
+			}
+			If (ch == 47 && Peek(1) == 42)
+			{
+				g_at = g_at + 2
+				While (g_at < g_text_n)
+				{
+					If (Peek(0) == 42 && Peek(1) == 47)
+					{
+						g_at = g_at + 2
+						Return 1
+					}
+					++g_at
+				}
+				Return 1
+			}
+			If (ch == 34)
+			{
+				++g_at
+				While (g_at < g_text_n)
+				{
+					UInt_64 c = Peek(0)
+					If (c == 92)
+					{
+						g_at = g_at + 2
+						Continue
+					}
+					++g_at
+					If (c == 34)
+						Break
+				}
+				Return 1
+			}
+			If (ch == 39)
+			{
+				++g_at
+				While (g_at < g_text_n)
+				{
+					UInt_64 c = Peek(0)
+					If (c == 92)
+					{
+						g_at = g_at + 2
+						Continue
+					}
+					++g_at
+					If (c == 39)
+						Break
+				}
+				Return 1
+			}
+			Return 0
+		}
+
+		UInt_64 ReadIdent(Char_8 *out, UInt_64 cap)
+		{
+			UInt_64 n = 0
+			If (IsIdentStart(Peek(0)) == 0)
+				Return 0
+			While (IsIdentChar(Peek(0)) != 0)
+			{
+				If (n + 1 < cap)
+				{
+					out[n] = Peek(0)
+					++n
+				}
+				++g_at
+			}
+			out[n] = 0
+			Return 1
+		}
+
+		UInt_64 IsKw(Char_8 *w, Char_8 *kw)
+		{
+			Return StrEq(w, kw)
+		}
+
+		UInt_64 IsModifier(Char_8 *w)
+		{
+			Char_8 a[] = "Const"
+			Char_8 b[] = "Static"
+			Char_8 c[] = "Priv"
+			Char_8 d[] = "Prot"
+			Char_8 e[] = "Virt"
+			Char_8 f[] = "Extern"
+			If (StrEq(w, a) != 0)
+				Return 1
+			If (StrEq(w, b) != 0)
+				Return 1
+			If (StrEq(w, c) != 0)
+				Return 1
+			If (StrEq(w, d) != 0)
+				Return 1
+			If (StrEq(w, e) != 0)
+				Return 1
+			If (StrEq(w, f) != 0)
+				Return 1
+			Return 0
+		}
+
+		/* Words that start a statement, so they are not a local's type. */
+		UInt_64 IsStmtKw(Char_8 *w)
+		{
+			Char_8 a[] = "If"
+			Char_8 b[] = "ElIf"
+			Char_8 c[] = "Else"
+			Char_8 d[] = "While"
+			Char_8 e[] = "For"
+			Char_8 f[] = "Switch"
+			Char_8 g[] = "Case"
+			Char_8 h[] = "Default"
+			Char_8 i[] = "Return"
+			Char_8 j[] = "Break"
+			Char_8 k[] = "Continue"
+			Char_8 l[] = "Defer"
+			Char_8 m[] = "New"
+			Char_8 n[] = "Del"
+			Char_8 o[] = "DelArr"
+			If (StrEq(w, a) != 0)
+				Return 1
+			If (StrEq(w, b) != 0)
+				Return 1
+			If (StrEq(w, c) != 0)
+				Return 1
+			If (StrEq(w, d) != 0)
+				Return 1
+			If (StrEq(w, e) != 0)
+				Return 1
+			If (StrEq(w, f) != 0)
+				Return 1
+			If (StrEq(w, g) != 0)
+				Return 1
+			If (StrEq(w, h) != 0)
+				Return 1
+			If (StrEq(w, i) != 0)
+				Return 1
+			If (StrEq(w, j) != 0)
+				Return 1
+			If (StrEq(w, k) != 0)
+				Return 1
+			If (StrEq(w, l) != 0)
+				Return 1
+			If (StrEq(w, m) != 0)
+				Return 1
+			If (StrEq(w, n) != 0)
+				Return 1
+			If (StrEq(w, o) != 0)
+				Return 1
+			Return 0
+		}
+
+		UInt_64 IsPrim(Char_8 *w)
+		{
+			Char_8 t0[] = "Void"
+			Char_8 t1[] = "Bool"
+			Char_8 t2[] = "Byte"
+			Char_8 t3[] = "Char_8"
+			Char_8 t4[] = "Char_16"
+			Char_8 t5[] = "Char_32"
+			Char_8 t6[] = "UInt_8"
+			Char_8 t7[] = "UInt_16"
+			Char_8 t8[] = "UInt_32"
+			Char_8 t9[] = "UInt_64"
+			Char_8 t10[] = "SInt_8"
+			Char_8 t11[] = "SInt_16"
+			Char_8 t12[] = "SInt_32"
+			Char_8 t13[] = "SInt_64"
+			Char_8 t14[] = "Float_32"
+			Char_8 t15[] = "Float_64"
+			If (StrEq(w, t0) != 0)
+				Return 1
+			If (StrEq(w, t1) != 0)
+				Return 1
+			If (StrEq(w, t2) != 0)
+				Return 1
+			If (StrEq(w, t3) != 0)
+				Return 1
+			If (StrEq(w, t4) != 0)
+				Return 1
+			If (StrEq(w, t5) != 0)
+				Return 1
+			If (StrEq(w, t6) != 0)
+				Return 1
+			If (StrEq(w, t7) != 0)
+				Return 1
+			If (StrEq(w, t8) != 0)
+				Return 1
+			If (StrEq(w, t9) != 0)
+				Return 1
+			If (StrEq(w, t10) != 0)
+				Return 1
+			If (StrEq(w, t11) != 0)
+				Return 1
+			If (StrEq(w, t12) != 0)
+				Return 1
+			If (StrEq(w, t13) != 0)
+				Return 1
+			If (StrEq(w, t14) != 0)
+				Return 1
+			If (StrEq(w, t15) != 0)
+				Return 1
+			Return 0
+		}
+
+		Void Qualify(Char_8 *out, Char_8 *parent, Char_8 *name)
+		{
+			CopyZ(out, parent, QUAL)
+			If (parent[0] != 0)
+			{
+				Char_8 sep[] = "::"
+				AppendZ(out, sep, QUAL)
+			}
+			AppendZ(out, name, QUAL)
+			Return
+		}
+
+		/* Read a type spelling: Name, Ns::Name, Name<...>, then * and &. */
+		Void ReadType(Char_8 *out, UInt_64 cap)
+		{
+			UInt_64 n = 0
+			UInt_64 depth = 0
+			out[0] = 0
+			SkipSpace()
+			While (g_at < g_text_n)
+			{
+				If (SkipNoise() != 0)
+					Continue
+				UInt_64 ch = Peek(0)
+				If (depth == 0)
+				{
+					If (IsIdentChar(ch) == 0 && ch != 58 && ch != 60 && ch != 62 && ch != 42 && ch != 38 && IsSpace(ch) == 0)
+						Break
+				}
+				If (ch == 60)
+					++depth
+				If (ch == 62)
+				{
+					If (depth > 0)
+						--depth
+				}
+				If (IsSpace(ch) != 0 && depth == 0)
+				{
+					/* Space is allowed only before * or &, or inside <>. */
+					UInt_64 save = g_at
+					SkipSpace()
+					UInt_64 nx = Peek(0)
+					If (nx != 42 && nx != 38 && nx != 60)
+					{
+						g_at = save
+						Break
+					}
+					Continue
+				}
+				If (n + 1 < cap)
+				{
+					out[n] = ch
+					++n
+				}
+				++g_at
+				If (depth == 0 && (ch == 42 || ch == 38))
+				{
+					/* Keep going for more stars. */
+				}
+			}
+			out[n] = 0
+			Return
+		}
+
+		/* Parameter text inside the parentheses at g_at, with runs of space collapsed. */
+		UInt_64 ReadParamList(Char_8 *out, UInt_64 cap)
+		{
+			out[0] = 0
+			If (Peek(0) != 40)
+				Return 0
+			UInt_64 depth = 0
+			UInt_64 n = 0
+			UInt_64 params = 0
+			UInt_64 seen = 0
+			UInt_64 space = 0
+			While (g_at < g_text_n)
+			{
+				If (SkipNoise() != 0)
+					Continue
+				UInt_64 ch = Peek(0)
+				++g_at
+				If (ch == 40)
+					++depth
+				ElIf (ch == 41)
+				{
+					If (depth > 0)
+						--depth
+					If (depth == 0)
+					{
+						out[n] = 0
+						If (seen != 0)
+							params = params + 1
+						Return params
+					}
+				}
+				If (depth == 0)
+					Continue
+				If (IsSpace(ch) != 0)
+				{
+					space = 1
+					Continue
+				}
+				If (space != 0 && n > 0 && n + 1 < cap)
+				{
+					out[n] = 32
+					++n
+				}
+				space = 0
+				If (n + 1 < cap)
+				{
+					out[n] = ch
+					++n
+				}
+				If (depth == 1 && ch != 44)
+					seen = 1
+				ElIf (depth == 1 && ch == 44)
+				{
+					params = params + 1
+					seen = 0
+				}
+			}
+			out[n] = 0
+			If (seen != 0)
+				params = params + 1
+			Return params
+		}
+
+		Void SkipBalanced(UInt_64 open, UInt_64 close)
+		{
+			UInt_64 depth = 0
+			While (g_at < g_text_n)
+			{
+				If (SkipNoise() != 0)
+					Continue
+				UInt_64 ch = Peek(0)
+				++g_at
+				If (ch == open)
+					++depth
+				ElIf (ch == close)
+				{
+					If (depth > 0)
+						--depth
+					If (depth == 0)
+						Return
+				}
+			}
+			Return
+		}
+
+		Void NoteInclude()
+		{
+			/* #Include "path" */
+			While (g_at < g_text_n && Peek(0) != 10)
+			{
+				If (Peek(0) == 34)
+				{
+					++g_at
+					Char_8 inc[256]
+					UInt_64 n = 0
+					While (g_at < g_text_n && Peek(0) != 34 && Peek(0) != 10)
+					{
+						If (n + 1 < 256)
+						{
+							inc[n] = Peek(0)
+							++n
+						}
+						++g_at
+					}
+					inc[n] = 0
+					Char_8 resolved[512]
+					If (ResolveInclude(g_path, inc, resolved) != 0)
+						ScanFile(resolved)
+					/* The compiler also reads the untagged base after a tagged file. */
+					Char_8 dir[512]
+					Char_8 base[512]
+					DirOf(g_path, dir, 512)
+					JoinPath(base, 512, dir, inc)
+					UInt_64 bn = StrLen(base)
+					If (bn < 5 || base[bn - 5] != 46)
+					{
+						Char_8 ext[] = ".actx"
+						AppendZ(base, ext, 512)
+					}
+					If (FileExists(base) != 0 && StrEq(base, resolved) == 0)
+						ScanFile(base)
+					Return
+				}
+				++g_at
+			}
+			Return
+		}
+
+		Void ScanFile(Char_8 *path)
+		{
+			If (path == 0 || path[0] == 0)
+				Return
+			If (SeenFile(path) != 0)
+				Return
+			RememberFile(path)
+			/* Whole files come from disk. The editor buffer stops at CAP. */
+			UInt_64 buf = ReadFile(path)
+			UInt_64 n = g_read_n
+			If (buf != 0)
+			{
+				ScanText(buf, n, path)
+				ehs::Libc::Free(buf)
+			}
+			Char_8 *cur = ehs::Buffer::Path()
+			If (cur != 0 && StrEq(cur, path) != 0)
+			{
+				If (buf == 0 || ehs::Buffer::Modified() != 0)
+					ScanText(ehs::Buffer::Data(), ehs::Buffer::Len(), path)
+			}
+			Return
+		}
+
+		Void ScanText(UInt_64 buf, UInt_64 n, Char_8 *path)
+		{
+			UInt_64 saveText = g_text
+			UInt_64 saveN = g_text_n
+			UInt_64 saveAt = g_at
+			Char_8 savePath[512]
+			Char_8 saveNs[160]
+			Char_8 saveClass[160]
+			UInt_64 saveClassDepth = g_class_depth
+			UInt_64 saveDepth = g_depth
+			UInt_64 saveFn = g_fn_depth
+			UInt_64 saveEnum = g_in_enum
+			UInt_64 saveEnumDepth = g_enum_depth
+			Char_8 saveEnumName[160]
+			UInt_64 saveAccess = g_access
+			UInt_64 saveScan = g_scanning
+			UInt_64 saveMap = g_map_on
+			UInt_64 saveMapScan = g_map_scan
+			UInt_64 saveMapLine = g_map_line
+			Char_8 saveLoc[512]
+			CopyZ(saveLoc, g_loc_path, 512)
+			CopyZ(savePath, g_path, 512)
+			CopyZ(saveNs, g_ns, 160)
+			CopyZ(saveClass, g_class, 160)
+			CopyZ(saveEnumName, g_enum, 160)
+
+			g_text = buf
+			g_text_n = n
+			g_at = 0
+			CopyZ(g_path, path, 512)
+			CopyZ(g_loc_path, path, 512)
+			g_scanning = 1
+			g_map_on = 0
+			g_map_scan = 0
+			g_map_line = 0
+			g_ns[0] = 0
+			g_class[0] = 0
+			g_class_depth = 0
+			g_depth = 0
+			g_fn_depth = 0
+			g_in_enum = 0
+			g_access = 0
+			g_stmt = 1
+			Char_8 nsStack[8 * 160]
+			UInt_64 nsDepth = ehs::Libc::Malloc(64)
+			UInt_64 *nsD = (UInt_64 *)nsDepth
+			UInt_64 nsN = 0
+			Char_8 classStack[8 * 160]
+			UInt_64 classDepth = ehs::Libc::Malloc(64)
+			UInt_64 *clD = (UInt_64 *)classDepth
+			UInt_64 classN = 0
+			UInt_64 fnDepth = ehs::Libc::Malloc(64)
+			UInt_64 *fnD = (UInt_64 *)fnDepth
+			UInt_64 fnN = 0
+
+			While (g_at < g_text_n)
+			{
+				If (SkipNoise() != 0)
+					Continue
+				UInt_64 ch = Peek(0)
+				If (IsSpace(ch) != 0)
+				{
+					/* Semicolons are optional, so a newline starts the next declaration. */
+					If (ch == 10 && fnN == 0)
+						g_stmt = 1
+					++g_at
+					Continue
+				}
+				If (ch == 35)
+				{
+					++g_at
+					Char_8 word[32]
+					SkipSpace()
+					If (ReadIdent(word, 32) != 0)
+					{
+						Char_8 inc[] = "Include"
+						If (StrEq(word, inc) != 0)
+							NoteInclude()
+					}
+					While (g_at < g_text_n && Peek(0) != 10)
+						++g_at
+					g_stmt = 1
+					Continue
+				}
+				If (ch == 123)
+				{
+					++g_depth
+					++g_at
+					g_stmt = 1
+					Continue
+				}
+				If (ch == 125)
+				{
+					If (g_depth > 0)
+						--g_depth
+					++g_at
+					If (classN > 0 && g_depth < clD[classN - 1])
+					{
+						--classN
+						If (classN == 0)
+							g_class[0] = 0
+						Else
+						{
+							Char_8 *cp = (Char_8 *)classStack
+							CopyZ(g_class, cp + (classN - 1) * 160, 160)
+						}
+						g_access = 0
+					}
+					If (nsN > 0 && g_depth < nsD[nsN - 1])
+					{
+						--nsN
+						If (nsN == 0)
+							g_ns[0] = 0
+						Else
+						{
+							Char_8 *np = (Char_8 *)nsStack
+							CopyZ(g_ns, np + (nsN - 1) * 160, 160)
+						}
+					}
+					If (fnN > 0 && g_depth < fnD[fnN - 1])
+						--fnN
+					If (g_in_enum != 0 && g_depth < g_enum_depth)
+						g_in_enum = 0
+					g_fn_depth = fnN
+					g_stmt = 1
+					Continue
+				}
+				If (ch == 59)
+				{
+					++g_at
+					g_stmt = 1
+					Continue
+				}
+				/* Several values can share a line. */
+				If (g_in_enum != 0 && ch == 44)
+				{
+					++g_at
+					g_stmt = 1
+					Continue
+				}
+				If (g_in_enum != 0 && g_stmt != 0 && IsIdentStart(ch) != 0)
+				{
+					Char_8 ev[96]
+					ReadIdent(ev, 96)
+					AddSym(ev, g_enum, g_enum, K_ENUMVAL, 0)
+					g_stmt = 0
+					Continue
+				}
+				UInt_64 bodyDepth = 0
+				If (nsN > 0)
+					bodyDepth = nsD[nsN - 1]
+				If (classN > 0)
+					bodyDepth = clD[classN - 1]
+				If (g_stmt == 0 || g_depth > bodyDepth)
+				{
+					++g_at
+					If (IsIdentChar(ch) != 0)
+					{
+						While (IsIdentChar(Peek(0)) != 0)
+							++g_at
+					}
+					Continue
+				}
+				If (IsIdentStart(ch) == 0)
+				{
+					++g_at
+					g_stmt = 0
+					Continue
+				}
+
+				Char_8 word[96]
+				UInt_64 flags = 0
+				While (1)
+				{
+					SkipSpace()
+					If (SkipNoise() != 0)
+						Continue
+					If (ReadIdent(word, 96) == 0)
+						Break
+					Char_8 kwPriv[] = "Priv"
+					Char_8 kwProt[] = "Prot"
+					Char_8 kwStat[] = "Static"
+					If (StrEq(word, kwPriv) != 0)
+						flags = flags | F_PRIV
+					ElIf (StrEq(word, kwProt) != 0)
+						flags = flags | F_PROT
+					ElIf (StrEq(word, kwStat) != 0)
+						flags = flags | F_STATIC
+					If (IsModifier(word) == 0)
+						Break
+				}
+				If (word[0] == 0)
+				{
+					g_stmt = 0
+					Continue
+				}
+
+				Char_8 kwNs[] = "Namespace"
+				Char_8 kwClass[] = "Class"
+				Char_8 kwStruct[] = "Struct"
+				Char_8 kwIface[] = "Interface"
+				Char_8 kwEnum[] = "Enum"
+				Char_8 kwAlias[] = "Alias"
+				If (StrEq(word, kwNs) != 0)
+				{
+					SkipSpace()
+					Char_8 name[96]
+					If (ReadIdent(name, 96) != 0)
+					{
+						Char_8 qual[160]
+						Qualify(qual, g_ns, name)
+						AddSym(name, qual, g_ns, K_NS, 0)
+						If (nsN < 8)
+						{
+							Char_8 *np = (Char_8 *)nsStack
+							CopyZ(np + nsN * 160, qual, 160)
+							nsD[nsN] = g_depth + 1
+							++nsN
+							CopyZ(g_ns, qual, 160)
+						}
+					}
+					g_stmt = 0
+					Continue
+				}
+				If (StrEq(word, kwClass) != 0 || StrEq(word, kwStruct) != 0 || StrEq(word, kwIface) != 0)
+				{
+					SkipSpace()
+					Char_8 name[96]
+					If (ReadIdent(name, 96) != 0)
+					{
+						SkipSpace()
+						If (Peek(0) == 60)
+							SkipBalanced(60, 62)
+						/* The brace often sits on the next line. Record this line before looking ahead. */
+						UInt_64 declLine = HereLine()
+						Char_8 base[160]
+						base[0] = 0
+						SkipSpace()
+						If (Peek(0) == 58)
+						{
+							++g_at
+							SkipSpace()
+							ReadType(base, 160)
+						}
+						Char_8 qual[160]
+						Qualify(qual, g_ns, name)
+						UInt_64 form = flags
+						If (StrEq(word, kwStruct) != 0)
+							form = form | F_STRUCT
+						ElIf (StrEq(word, kwIface) != 0)
+							form = form | F_IFACE
+						AddSym(name, base, g_ns, K_TYPE, form)
+						SetLastLine(declLine)
+						If (classN < 8)
+						{
+							Char_8 *cp = (Char_8 *)classStack
+							CopyZ(cp + classN * 160, qual, 160)
+							clD[classN] = g_depth + 1
+							++classN
+							CopyZ(g_class, qual, 160)
+							g_access = flags
+						}
+					}
+					g_stmt = 0
+					Continue
+				}
+				If (StrEq(word, kwEnum) != 0)
+				{
+					SkipSpace()
+					Char_8 name[96]
+					If (ReadIdent(name, 96) != 0)
+					{
+						Char_8 owner[160]
+						CopyZ(owner, g_ns, 160)
+						If (classN > 0)
+							CopyZ(owner, g_class, 160)
+						Char_8 qual[160]
+						Qualify(qual, owner, name)
+						/* The brace often sits on the next line. Record this line before looking ahead. */
+						UInt_64 declLine = HereLine()
+						/* The integer that stores the values, as in Enum State : UInt_8. */
+						Char_8 stored[160]
+						stored[0] = 0
+						SkipSpace()
+						If (Peek(0) == 58)
+						{
+							++g_at
+							SkipSpace()
+							ReadType(stored, 160)
+						}
+						AddSym(name, stored, owner, K_TYPE, flags | F_ENUM)
+						SetLastLine(declLine)
+						CopyZ(g_enum, qual, 160)
+						g_in_enum = 1
+						g_enum_depth = g_depth + 1
+					}
+					g_stmt = 0
+					Continue
+				}
+				If (StrEq(word, kwAlias) != 0)
+				{
+					SkipSpace()
+					Char_8 name[96]
+					If (ReadIdent(name, 96) != 0)
+					{
+						SkipSpace()
+						If (Peek(0) == 61)
+							++g_at
+						Char_8 target[160]
+						ReadType(target, 160)
+						AddSym(name, target, g_ns, K_ALIAS, 0)
+					}
+					g_stmt = 0
+					Continue
+				}
+
+				/* Type, then a name. Multi-return `A, B Name(` keeps every return type. */
+				Char_8 type[240]
+				CopyZ(type, word, 160)
+				SkipSpace()
+				If (Peek(0) == 60)
+				{
+					/* The type itself was a bare name; template args follow the name, handled below. */
+				}
+				/* Qualified type: word :: word, where a word can have template arguments. */
+				While (1)
+				{
+					If (Peek(0) == 58 && Peek(1) == 58)
+					{
+						g_at = g_at + 2
+						Char_8 part[96]
+						If (ReadIdent(part, 96) == 0)
+							Break
+						Char_8 sep[] = "::"
+						AppendZ(type, sep, 160)
+						AppendZ(type, part, 160)
+						SkipSpace()
+						Continue
+					}
+					If (Peek(0) != 60)
+						Break
+					UInt_64 save = g_at
+					SkipBalanced(60, 62)
+					/* Keep the template spelling on the type. */
+					UInt_64 tn = StrLen(type)
+					UInt_64 i = save
+					While (i < g_at && tn + 1 < 160)
+					{
+						type[tn] = ByteAt(g_text, i)
+						++tn
+						++i
+					}
+					type[tn] = 0
+					SkipSpace()
+				}
+				While (1)
+				{
+					SkipSpace()
+					If (Peek(0) != 42 && Peek(0) != 38)
+						Break
+					UInt_64 tn = StrLen(type)
+					If (tn + 1 < 160)
+					{
+						type[tn] = Peek(0)
+						type[tn + 1] = 0
+					}
+					++g_at
+				}
+				SkipSpace()
+				Char_8 name[96]
+				name[0] = 0
+				If (Peek(0) == 44)
+				{
+					/* Multi-return: `Bool, T Pop(`. Keep each return type, then the name. */
+					While (Peek(0) == 44)
+					{
+						++g_at
+						SkipSpace()
+						Char_8 piece[160]
+						ReadType(piece, 160)
+						Char_8 comma[] = ", "
+						AppendZ(type, comma, 240)
+						AppendZ(type, piece, 240)
+						SkipSpace()
+					}
+					ReadIdent(name, 96)
+				}
+				Else
+				{
+					name[0] = 0
+					If (Peek(0) == 126)
+					{
+						++g_at
+						ReadIdent(name, 96)
+					}
+					Else
+						ReadIdent(name, 96)
+				}
+				If (name[0] == 0)
+				{
+					/* A constructor is the class name followed by '('. */
+					If (g_class[0] != 0 && Peek(0) == 40)
+					{
+						Char_8 *shortClass = g_class
+						UInt_64 ci = 0
+						While (g_class[ci] != 0)
+						{
+							If (g_class[ci] == 58 && g_class[ci + 1] == 58)
+								shortClass = g_class + ci + 2
+							++ci
+						}
+						Char_8 *shortType = type
+						ci = 0
+						While (type[ci] != 0 && type[ci] != 60)
+						{
+							If (type[ci] == 58 && type[ci + 1] == 58)
+								shortType = type + ci + 2
+							++ci
+						}
+						If (StrEq(shortClass, shortType) != 0)
+							CopyZ(name, shortClass, 96)
+					}
+				}
+				If (name[0] == 0)
+				{
+					g_stmt = 0
+					Continue
+				}
+				SkipLineSpace()
+				If (Peek(0) == 60)
+					SkipBalanced(60, 62)
+				SkipLineSpace()
+				If (Peek(0) == 40)
+				{
+					UInt_64 kind = K_FN
+					Char_8 parent[160]
+					CopyZ(parent, g_ns, 160)
+					If (g_class[0] != 0)
+					{
+						kind = K_METHOD
+						CopyZ(parent, g_class, 160)
+					}
+					AddSym(name, type, parent, kind, flags)
+					Char_8 sig[240]
+					UInt_64 pc = ReadParamList(sig, 240)
+					SetLastSig(sig, pc)
+					SkipLineSpace()
+					Char_8 cst[] = "Const"
+					Char_8 after[16]
+					UInt_64 save = g_at
+					If (ReadIdent(after, 16) != 0)
+					{
+						If (StrEq(after, cst) == 0)
+							g_at = save
+					}
+					/* A body brace may sit on the next line. Anything else stays unread. */
+					save = g_at
+					SkipSpace()
+					If (Peek(0) == 123)
+					{
+						If (fnN < 8)
+						{
+							fnD[fnN] = g_depth + 1
+							++fnN
+						}
+					}
+					Else
+						g_at = save
+					g_stmt = 0
+					Continue
+				}
+				/* Field or variable, possibly with [N] or = ... */
+				If (g_class[0] != 0 && fnN == 0)
+					AddSym(name, type, g_class, K_FIELD, flags)
+				ElIf (fnN == 0)
+					AddSym(name, type, g_ns, K_VAR, flags)
+				g_stmt = 0
+			}
+
+			g_text = saveText
+			g_text_n = saveN
+			g_at = saveAt
+			CopyZ(g_path, savePath, 512)
+			CopyZ(g_ns, saveNs, 160)
+			CopyZ(g_class, saveClass, 160)
+			g_class_depth = saveClassDepth
+			g_depth = saveDepth
+			g_fn_depth = saveFn
+			g_in_enum = saveEnum
+			g_enum_depth = saveEnumDepth
+			CopyZ(g_enum, saveEnumName, 160)
+			g_access = saveAccess
+			g_scanning = saveScan
+			g_map_on = saveMap
+			g_map_scan = saveMapScan
+			g_map_line = saveMapLine
+			CopyZ(g_loc_path, saveLoc, 512)
+			ehs::Libc::Free(nsDepth)
+			ehs::Libc::Free(classDepth)
+			ehs::Libc::Free(fnDepth)
+			Return
+		}
+
+		Void AddBuiltins()
+		{
+			Char_8 empty[] = ""
+			Char_8 kws[33 * 12]
+			/* Filled one by one below. */
+			Char_8 k0[] = "If"
+			Char_8 k1[] = "ElIf"
+			Char_8 k2[] = "Else"
+			Char_8 k3[] = "While"
+			Char_8 k4[] = "For"
+			Char_8 k5[] = "Switch"
+			Char_8 k6[] = "Case"
+			Char_8 k7[] = "Default"
+			Char_8 k8[] = "Return"
+			Char_8 k9[] = "Break"
+			Char_8 k10[] = "Continue"
+			Char_8 k11[] = "Defer"
+			Char_8 k12[] = "Const"
+			Char_8 k13[] = "Class"
+			Char_8 k14[] = "Interface"
+			Char_8 k15[] = "Struct"
+			Char_8 k16[] = "Prot"
+			Char_8 k17[] = "Priv"
+			Char_8 k18[] = "Static"
+			Char_8 k19[] = "Virt"
+			Char_8 k20[] = "New"
+			Char_8 k21[] = "Del"
+			Char_8 k22[] = "DelArr"
+			Char_8 k23[] = "Enum"
+			Char_8 k24[] = "Namespace"
+			Char_8 k25[] = "Syscall"
+			Char_8 k26[] = "Extern"
+			Char_8 k27[] = "TypeOf"
+			Char_8 k28[] = "SizeOf"
+			Char_8 k29[] = "FnAddr"
+			Char_8 k30[] = "DataAddr"
+			Char_8 k31[] = "Mv"
+			Char_8 k32[] = "Alias"
+			AddSym(k0, empty, empty, K_KEYWORD, 0)
+			AddSym(k1, empty, empty, K_KEYWORD, 0)
+			AddSym(k2, empty, empty, K_KEYWORD, 0)
+			AddSym(k3, empty, empty, K_KEYWORD, 0)
+			AddSym(k4, empty, empty, K_KEYWORD, 0)
+			AddSym(k5, empty, empty, K_KEYWORD, 0)
+			AddSym(k6, empty, empty, K_KEYWORD, 0)
+			AddSym(k7, empty, empty, K_KEYWORD, 0)
+			AddSym(k8, empty, empty, K_KEYWORD, 0)
+			AddSym(k9, empty, empty, K_KEYWORD, 0)
+			AddSym(k10, empty, empty, K_KEYWORD, 0)
+			AddSym(k11, empty, empty, K_KEYWORD, 0)
+			AddSym(k12, empty, empty, K_KEYWORD, 0)
+			AddSym(k13, empty, empty, K_KEYWORD, 0)
+			AddSym(k14, empty, empty, K_KEYWORD, 0)
+			AddSym(k15, empty, empty, K_KEYWORD, 0)
+			AddSym(k16, empty, empty, K_KEYWORD, 0)
+			AddSym(k17, empty, empty, K_KEYWORD, 0)
+			AddSym(k18, empty, empty, K_KEYWORD, 0)
+			AddSym(k19, empty, empty, K_KEYWORD, 0)
+			AddSym(k20, empty, empty, K_KEYWORD, 0)
+			AddSym(k21, empty, empty, K_KEYWORD, 0)
+			AddSym(k22, empty, empty, K_KEYWORD, 0)
+			AddSym(k23, empty, empty, K_KEYWORD, 0)
+			AddSym(k24, empty, empty, K_KEYWORD, 0)
+			AddSym(k25, empty, empty, K_KEYWORD, 0)
+			AddSym(k26, empty, empty, K_KEYWORD, 0)
+			AddSym(k27, empty, empty, K_KEYWORD, 0)
+			AddSym(k28, empty, empty, K_KEYWORD, 0)
+			AddSym(k29, empty, empty, K_KEYWORD, 0)
+			AddSym(k30, empty, empty, K_KEYWORD, 0)
+			AddSym(k31, empty, empty, K_KEYWORD, 0)
+			AddSym(k32, empty, empty, K_KEYWORD, 0)
+			Char_8 t0[] = "Void"
+			Char_8 t1[] = "Bool"
+			Char_8 t2[] = "Byte"
+			Char_8 t3[] = "Char_8"
+			Char_8 t4[] = "Char_16"
+			Char_8 t5[] = "Char_32"
+			Char_8 t6[] = "UInt_8"
+			Char_8 t7[] = "UInt_16"
+			Char_8 t8[] = "UInt_32"
+			Char_8 t9[] = "UInt_64"
+			Char_8 t10[] = "SInt_8"
+			Char_8 t11[] = "SInt_16"
+			Char_8 t12[] = "SInt_32"
+			Char_8 t13[] = "SInt_64"
+			Char_8 t14[] = "Float_32"
+			Char_8 t15[] = "Float_64"
+			Char_8 b0[] = "True"
+			Char_8 b1[] = "False"
+			Char_8 b2[] = "Null"
+			Char_8 b3[] = "this"
+			AddSym(t0, empty, empty, K_PRIM, 0)
+			AddSym(t1, empty, empty, K_PRIM, 0)
+			AddSym(t2, empty, empty, K_PRIM, 0)
+			AddSym(t3, empty, empty, K_PRIM, 0)
+			AddSym(t4, empty, empty, K_PRIM, 0)
+			AddSym(t5, empty, empty, K_PRIM, 0)
+			AddSym(t6, empty, empty, K_PRIM, 0)
+			AddSym(t7, empty, empty, K_PRIM, 0)
+			AddSym(t8, empty, empty, K_PRIM, 0)
+			AddSym(t9, empty, empty, K_PRIM, 0)
+			AddSym(t10, empty, empty, K_PRIM, 0)
+			AddSym(t11, empty, empty, K_PRIM, 0)
+			AddSym(t12, empty, empty, K_PRIM, 0)
+			AddSym(t13, empty, empty, K_PRIM, 0)
+			AddSym(t14, empty, empty, K_PRIM, 0)
+			AddSym(t15, empty, empty, K_PRIM, 0)
+			AddSym(b0, empty, empty, K_KEYWORD, 0)
+			AddSym(b1, empty, empty, K_KEYWORD, 0)
+			AddSym(b2, empty, empty, K_KEYWORD, 0)
+			AddSym(b3, empty, empty, K_KEYWORD, 0)
+			Return
+		}
+
+		/* Library metadata cursor. */
+		UInt_64 g_meta = 0
+		UInt_64 g_meta_n = 0
+		UInt_64 g_meta_at = 0
+		UInt_64 g_meta_bad = 0
+
+		UInt_64 MetaOk(UInt_64 n)
+		{
+			If (g_meta_bad != 0)
+				Return 0
+			If (g_meta_at + n > g_meta_n)
+			{
+				g_meta_bad = 1
+				Return 0
+			}
+			Return 1
+		}
+
+		UInt_64 MetaU8()
+		{
+			If (MetaOk(1) == 0)
+				Return 0
+			UInt_64 v = ByteAt(g_meta, g_meta_at)
+			++g_meta_at
+			Return v
+		}
+
+		UInt_64 MetaU32()
+		{
+			If (MetaOk(4) == 0)
+				Return 0
+			UInt_64 v = Rd32(g_meta, g_meta_at)
+			g_meta_at = g_meta_at + 4
+			Return v
+		}
+
+		UInt_64 MetaU64()
+		{
+			If (MetaOk(8) == 0)
+				Return 0
+			UInt_64 v = Rd64(g_meta, g_meta_at)
+			g_meta_at = g_meta_at + 8
+			Return v
+		}
+
+		Void MetaSkip(UInt_64 n)
+		{
+			If (MetaOk(n) == 0)
+				Return
+			g_meta_at = g_meta_at + n
+			Return
+		}
+
+		Void MetaStr(Char_8 *out, UInt_64 cap)
+		{
+			UInt_64 n = MetaU64()
+			out[0] = 0
+			If (g_meta_bad != 0)
+				Return
+			If (MetaOk(n) == 0)
+				Return
+			UInt_64 i = 0
+			While (i < n && i + 1 < cap)
+			{
+				out[i] = ByteAt(g_meta, g_meta_at + i)
+				++i
+			}
+			out[i] = 0
+			g_meta_at = g_meta_at + n
+			Return
+		}
+
+		UInt_64 HasDollar(Char_8 *s)
+		{
+			UInt_64 i = 0
+			While (s[i] != 0)
+			{
+				If (s[i] == 36)
+					Return 1
+				++i
+			}
+			Return 0
+		}
+
+		/* Turn an instantiated spelling such as asl::Str$Char_8 into Str_8. */
+		Void PrettyType(Char_8 *in, Char_8 *out, UInt_64 cap)
+		{
+			Char_8 tmp[160]
+			CopyZ(tmp, in, 160)
+			Char_8 str8[] = "Str$Char_8"
+			Char_8 str16[] = "Str$Char_16"
+			Char_8 str32[] = "Str$Char_32"
+			Char_8 alias8[] = "Str_8"
+			Char_8 alias16[] = "Str_16"
+			Char_8 alias32[] = "Str_32"
+			If (EndsWith(tmp, str8) != 0)
+			{
+				UInt_64 n = StrLen(tmp)
+				tmp[n - 10] = 0
+				AppendZ(tmp, alias8, 160)
+			}
+			ElIf (EndsWith(tmp, str16) != 0)
+			{
+				UInt_64 n = StrLen(tmp)
+				tmp[n - 11] = 0
+				AppendZ(tmp, alias16, 160)
+			}
+			ElIf (EndsWith(tmp, str32) != 0)
+			{
+				UInt_64 n = StrLen(tmp)
+				tmp[n - 11] = 0
+				AppendZ(tmp, alias32, 160)
+			}
+			Else
+			{
+				UInt_64 n = StrLen(tmp)
+				UInt_64 cut = 0
+				UInt_64 i = 0
+				While (i < n)
+				{
+					If (tmp[i] == 36)
+						cut = i
+					++i
+				}
+				If (cut != 0)
+				{
+					tmp[cut] = 60
+					If (n + 1 < 160)
+					{
+						tmp[n] = 62
+						tmp[n + 1] = 0
+					}
+				}
+			}
+			/* Drop a namespace prefix for the status line. */
+			Char_8 *shownTy = tmp
+			UInt_64 si = 0
+			While (tmp[si] != 0)
+			{
+				If (tmp[si] == 58 && tmp[si + 1] == 58)
+					shownTy = tmp + si + 2
+				++si
+			}
+			CopyZ(out, shownTy, cap)
+			Return
+		}
+
+		/* Source spelling of a template instance: Lib::Pair$UInt_8$Lib$$Part is Lib::Pair<UInt_8, Lib::Part>. */
+		Void InstanceType(Char_8 *in, Char_8 *out, UInt_64 cap)
+		{
+			UInt_64 n = 0
+			UInt_64 i = 0
+			UInt_64 open = 0
+			While (in[i] != 0 && n + 3 < cap)
+			{
+				If (in[i] != 36)
+				{
+					out[n] = in[i]
+					++n
+				}
+				ElIf (in[i + 1] == 36)
+				{
+					out[n] = 58
+					out[n + 1] = 58
+					n = n + 2
+					++i
+				}
+				ElIf (open == 0)
+				{
+					out[n] = 60
+					++n
+					open = 1
+				}
+				Else
+				{
+					out[n] = 44
+					out[n + 1] = 32
+					n = n + 2
+				}
+				++i
+			}
+			If (open != 0)
+			{
+				out[n] = 62
+				++n
+			}
+			out[n] = 0
+			Return
+		}
+
+		UInt_64 HasSym(Char_8 *name, Char_8 *parent, UInt_64 kind)
+		{
+			UInt_64 i = 0
+			While (i < g_sym_n)
+			{
+				If (SymKind(i) == kind)
+				{
+					If (StrEq(SymName(i), name) != 0)
+					{
+						If (StrEq(SymParent(i), parent) != 0)
+							Return 1
+					}
+				}
+				++i
+			}
+			Return 0
+		}
+
+		/* Record the scope a library name sits in, and every namespace around it. stored is the integer type of an enum. */
+		Void AddLibScope(Char_8 *path, UInt_64 kind, UInt_64 flags, Char_8 *stored)
+		{
+			Char_8 name[96]
+			Char_8 parent[160]
+			UInt_64 n = StrLen(path)
+			UInt_64 last = 0
+			UInt_64 i = 0
+			While (i + 1 < n)
+			{
+				If (path[i] == 58 && path[i + 1] == 58)
+					last = i + 2
+				++i
+			}
+			CopyZ(name, path + last, 96)
+			parent[0] = 0
+			If (last > 1)
+			{
+				i = 0
+				While (i + 2 < last && i + 1 < 160)
+				{
+					parent[i] = path[i]
+					++i
+				}
+				parent[i] = 0
+			}
+			If (HasSym(name, parent, kind) == 0)
+			{
+				If (kind == K_NS)
+					AddSym(name, path, parent, kind, flags)
+				Else
+					AddSym(name, stored, parent, kind, flags)
+				SetLastLib(0, 0)
+			}
+			If (parent[0] != 0)
+				AddLibScope(parent, K_NS, 0, "")
+			Return
+		}
+
+		Void AddLibSymbol(UInt_64 kind, Char_8 *name, Char_8 *type, Char_8 *owner, UInt_64 flags, UInt_64 retKind, Char_8 *sig, UInt_64 params, UInt_64 addr, UInt_64 size)
+		{
+			If (HasDollar(name) != 0)
+				Return
+			If (name[0] == 36)
+				Return
+			Char_8 shortName[96]
+			Char_8 parent[160]
+			shortName[0] = 0
+			parent[0] = 0
+			UInt_64 n = StrLen(name)
+			UInt_64 cut = n
+			UInt_64 sep = 0
+			While (cut > 0)
+			{
+				--cut
+				If (name[cut] == 46)
+				{
+					sep = 1
+					Break
+				}
+			}
+			UInt_64 outKind = K_FN
+			If (sep != 0 && (kind == 4 || kind == 5 || kind == 6 || kind == 8 || kind == 2))
+			{
+				UInt_64 i = 0
+				While (i < cut && i + 1 < 160)
+				{
+					parent[i] = name[i]
+					++i
+				}
+				parent[i] = 0
+				CopyZ(shortName, name + cut + 1, 96)
+				If (kind == 4)
+					outKind = K_FIELD
+				Else
+					outKind = K_METHOD
+			}
+			Else
+			{
+				/* Namespace path: last :: segment is the name. */
+				UInt_64 last = 0
+				UInt_64 i = 0
+				While (i + 1 < n)
+				{
+					If (name[i] == 58 && name[i + 1] == 58)
+						last = i + 2
+					++i
+				}
+				If (last > 1)
+				{
+					i = 0
+					While (i + 2 < last && i + 1 < 160)
+					{
+						parent[i] = name[i]
+						++i
+					}
+					parent[i] = 0
+				}
+				CopyZ(shortName, name + last, 96)
+				If (kind == 1)
+				{
+					outKind = K_VAR
+					/* The compiler names the enum on each of its values. */
+					If (owner[0] != 0)
+					{
+						If (StrEq(owner, parent) != 0)
+							outKind = K_ENUMVAL
+					}
+				}
+				ElIf (kind == 3)
+				{
+					outKind = K_TYPE
+					InstanceType(owner, type, 240)
+					/* Bit 32 is the pure mark, which a class symbol only has as an Interface. */
+					If ((flags & 32) != 0)
+						flags = flags | F_IFACE
+				}
+				ElIf (kind == 7)
+				{
+					outKind = K_TYPE
+					flags = flags | F_STRUCT
+				}
+				Else
+					outKind = K_FN
+			}
+			/* Drop overload suffixes. */
+			UInt_64 h = 0
+			While (shortName[h] != 0)
+			{
+				If (shortName[h] == 35)
+				{
+					shortName[h] = 0
+					Break
+				}
+				++h
+			}
+			If (shortName[0] == 126)
+				Return
+			Char_8 shown[240]
+			CopyZ(shown, type, 240)
+			If (retKind == 2)
+			{
+				UInt_64 multi = 0
+				UInt_64 si = 0
+				While (shown[si] != 0)
+				{
+					If (shown[si] == 44)
+						multi = 1
+					++si
+				}
+				If (multi == 0)
+				{
+					Char_8 star[] = "*"
+					AppendZ(shown, star, 240)
+				}
+			}
+			If (outKind == K_ENUMVAL)
+				CopyZ(shown, parent, 240)
+			AddSym(shortName, shown, parent, outKind, flags)
+			SetLastLib(addr, size)
+			If (outKind == K_FN || outKind == K_METHOD)
+				SetLastSig(sig, params)
+			/* Also record the scopes so `asl::` can be completed. */
+			If (parent[0] != 0 && outKind != K_METHOD && outKind != K_FIELD)
+			{
+				If (outKind == K_ENUMVAL)
+				{
+					/* UInt_64 is what an enum has when its source names no type. */
+					Char_8 plain[] = "UInt_64"
+					If (StrEq(type, plain) != 0)
+						type[0] = 0
+					AddLibScope(parent, K_TYPE, F_ENUM | (flags & (F_PRIV | F_PROT)), type)
+				}
+				Else
+					AddLibScope(parent, K_NS, 0, "")
+			}
+			Return
+		}
+
+		Void ReadLibMeta(UInt_64 buf, UInt_64 n)
+		{
+			g_meta = buf
+			g_meta_n = n
+			g_meta_at = 0
+			g_meta_bad = 0
+			UInt_64 magic = MetaU32()
+			If (magic != 1279480385)
+				Return
+			UInt_64 ver = MetaU32()
+			If (ver < 1 || ver > 8)
+				Return
+			UInt_64 symN = MetaU64()
+			UInt_64 relN = MetaU64()
+			UInt_64 textN = MetaU64()
+			MetaSkip(textN)
+			UInt_64 dataN = MetaU64()
+			MetaSkip(dataN)
+			UInt_64 i = 0
+			While (i < symN && g_meta_bad == 0)
+			{
+				UInt_64 kind = MetaU8()
+				Char_8 name[160]
+				MetaStr(name, 160)
+				MetaU64()
+				UInt_64 addr = MetaU64()
+				UInt_64 size = MetaU64()
+				Char_8 type[240]
+				MetaStr(type, 240)
+				Char_8 parent[160]
+				MetaStr(parent, 160)
+				UInt_64 pc = MetaU64()
+				UInt_64 p = 0
+				Char_8 sig[240]
+				sig[0] = 0
+				While (p < pc && g_meta_bad == 0)
+				{
+					Char_8 tn[96]
+					Char_8 pn[96]
+					MetaStr(tn, 96)
+					MetaStr(pn, 96)
+					UInt_64 ptr = MetaU8()
+					UInt_64 moved = 0
+					If (ver >= 3)
+						moved = MetaU8()
+					UInt_64 pcst = 0
+					UInt_64 ref = 0
+					If (ver >= 6)
+					{
+						pcst = MetaU8()
+						ref = MetaU8()
+					}
+					UInt_64 defN = 0
+					If (ver >= 7)
+						defN = MetaU64()
+					UInt_64 d = 0
+					While (d < defN && g_meta_bad == 0)
+					{
+						MetaU8()
+						Char_8 tmp[96]
+						MetaStr(tmp, 96)
+						++d
+					}
+					If (p != 0)
+					{
+						Char_8 comma[] = ", "
+						AppendZ(sig, comma, 240)
+					}
+					If (moved != 0)
+					{
+						Char_8 mvw[] = "Mv "
+						AppendZ(sig, mvw, 240)
+					}
+					ElIf (pcst != 0)
+					{
+						Char_8 cw[] = "Const "
+						AppendZ(sig, cw, 240)
+					}
+					Char_8 pretty[160]
+					PrettyType(tn, pretty, 160)
+					AppendZ(sig, pretty, 240)
+					If (ptr != 0)
+					{
+						Char_8 star[] = " *"
+						AppendZ(sig, star, 240)
+					}
+					ElIf (ref != 0)
+					{
+						Char_8 amp[] = " &"
+						AppendZ(sig, amp, 240)
+					}
+					If (pn[0] != 0)
+					{
+						Char_8 sp[] = " "
+						AppendZ(sig, sp, 240)
+						AppendZ(sig, pn, 240)
+					}
+					++p
+				}
+				If (ver >= 8)
+				{
+					UInt_64 rc = MetaU64()
+					Char_8 rets[240]
+					rets[0] = 0
+					UInt_64 r = 0
+					While (r < rc && g_meta_bad == 0)
+					{
+						Char_8 tmp2[96]
+						MetaStr(tmp2, 96)
+						UInt_64 rptr = MetaU8()
+						UInt_64 rref = MetaU8()
+						If (r != 0)
+						{
+							Char_8 comma[] = ", "
+							AppendZ(rets, comma, 240)
+						}
+						Char_8 prettyRet[160]
+						PrettyType(tmp2, prettyRet, 160)
+						AppendZ(rets, prettyRet, 240)
+						If (rptr != 0)
+						{
+							Char_8 star[] = "*"
+							AppendZ(rets, star, 240)
+						}
+						ElIf (rref != 0)
+						{
+							Char_8 amp[] = "&"
+							AppendZ(rets, amp, 240)
+						}
+						++r
+					}
+					If (rc > 1)
+						CopyZ(type, rets, 240)
+				}
+				If (ver >= 2)
+					MetaU8()
+				UInt_64 flags = 0
+				If (ver >= 5)
+					flags = MetaU8()
+				UInt_64 retKind = 0
+				If (ver >= 7)
+				{
+					retKind = MetaU8()
+					MetaSkip(4)
+				}
+				AddLibSymbol(kind, name, type, parent, flags, retKind, sig, pc, addr, size)
+				++i
+			}
+			UInt_64 ri = 0
+			While (ri < relN && g_meta_bad == 0)
+			{
+				MetaSkip(8)
+				Char_8 rn[96]
+				MetaStr(rn, 96)
+				MetaU8()
+				++ri
+			}
+			If (ver >= 4 && g_meta_bad == 0)
+			{
+				UInt_64 tn = MetaU64()
+				If (MetaOk(tn) != 0 && tn > 0)
+				{
+					/* Template source is stored with the library. Scan it for the
+					   readable class and method names; instantiated spellings were skipped. */
+					ScanText(g_meta + g_meta_at, tn, g_path)
+				}
+			}
+			Return
+		}
+
+		UInt_64 g_meta_off = 0
+		UInt_64 g_meta_sz = 0
+
+		/* Virtual address of .text. Library metadata stores offsets from that base. */
+		UInt_64 TextBase(UInt_64 buf, UInt_64 n)
+		{
+			If (n >= 4 && ByteAt(buf, 0) == 127 && ByteAt(buf, 1) == 69)
+			{
+				If (n < 64)
+					Return 0
+				UInt_64 shoff = Rd64(buf, 40)
+				UInt_64 shentsize = Rd16(buf, 58)
+				UInt_64 shnum = Rd16(buf, 60)
+				UInt_64 shstrndx = Rd16(buf, 62)
+				If (shoff == 0 || shentsize < 64 || shstrndx >= shnum)
+					Return 0
+				If (shoff + shnum * shentsize > n)
+					Return 0
+				UInt_64 shstr = shoff + shstrndx * shentsize
+				UInt_64 strOff = Rd64(buf, shstr + 24)
+				UInt_64 strSize = Rd64(buf, shstr + 32)
+				UInt_64 i = 0
+				While (i < shnum)
+				{
+					UInt_64 sh = shoff + i * shentsize
+					UInt_64 nameOff = Rd32(buf, sh)
+					If (nameOff + 5 < strSize)
+					{
+						UInt_64 at = buf + strOff + nameOff
+						If (ByteAt(at, 0) == 46 && ByteAt(at, 1) == 116 && ByteAt(at, 2) == 101 && ByteAt(at, 3) == 120 && ByteAt(at, 4) == 116 && ByteAt(at, 5) == 0)
+							Return Rd64(buf, sh + 16)
+					}
+					++i
+				}
+				Return 0
+			}
+			If (n >= 2 && ByteAt(buf, 0) == 77 && ByteAt(buf, 1) == 90)
+			{
+				UInt_64 lfanew = Rd32(buf, 60)
+				If (lfanew + 24 > n)
+					Return 0
+				UInt_64 nsec = Rd16(buf, lfanew + 6)
+				UInt_64 optsz = Rd16(buf, lfanew + 20)
+				UInt_64 sect = lfanew + 24 + optsz
+				UInt_64 i = 0
+				While (i < nsec)
+				{
+					UInt_64 at = sect + i * 40
+					If (at + 40 > n)
+						Return 0
+					If (ByteAt(buf, at) == 46 && ByteAt(buf, at + 1) == 116 && ByteAt(buf, at + 2) == 101 && ByteAt(buf, at + 3) == 120 && ByteAt(buf, at + 4) == 116)
+						Return Rd32(buf, at + 12)
+					++i
+				}
+				Return 0
+			}
+			If (n >= 32 && Rd32(buf, 0) == 4277009103)
+			{
+				UInt_64 ncmds = Rd32(buf, 16)
+				UInt_64 cmdAt = 32
+				UInt_64 c = 0
+				While (c < ncmds)
+				{
+					If (cmdAt + 8 > n)
+						Return 0
+					UInt_64 cmd = Rd32(buf, cmdAt)
+					UInt_64 cmdsize = Rd32(buf, cmdAt + 4)
+					If (cmdsize < 8 || cmdAt + cmdsize > n)
+						Return 0
+					If (cmd == 25 && cmdsize >= 72)
+					{
+						UInt_64 nsects = Rd32(buf, cmdAt + 64)
+						UInt_64 s = cmdAt + 72
+						UInt_64 i = 0
+						While (i < nsects)
+						{
+							If (s + 80 > cmdAt + cmdsize)
+								Return 0
+							If (ByteAt(buf, s) == 95 && ByteAt(buf, s + 1) == 95 && ByteAt(buf, s + 2) == 116 && ByteAt(buf, s + 3) == 101 && ByteAt(buf, s + 4) == 120 && ByteAt(buf, s + 5) == 116)
+								Return Rd64(buf, s + 32)
+							s = s + 80
+							++i
+						}
+					}
+					cmdAt = cmdAt + cmdsize
+					++c
+				}
+			}
+			Return 0
+		}
+
+		UInt_64 FindMeta(UInt_64 buf, UInt_64 n)
+		{
+			If (n >= 4 && ByteAt(buf, 0) == 127 && ByteAt(buf, 1) == 69)
+			{
+				If (n < 64)
+					Return 0
+				UInt_64 shoff = Rd64(buf, 40)
+				UInt_64 shentsize = Rd16(buf, 58)
+				UInt_64 shnum = Rd16(buf, 60)
+				UInt_64 shstrndx = Rd16(buf, 62)
+				If (shoff == 0 || shentsize < 64 || shstrndx >= shnum)
+					Return 0
+				If (shoff + shnum * shentsize > n)
+					Return 0
+				UInt_64 shstr = shoff + shstrndx * shentsize
+				UInt_64 strOff = Rd64(buf, shstr + 24)
+				UInt_64 strSize = Rd64(buf, shstr + 32)
+				UInt_64 i = 0
+				While (i < shnum)
+				{
+					UInt_64 sh = shoff + i * shentsize
+					UInt_64 nameOff = Rd32(buf, sh)
+					If (nameOff + 7 < strSize)
+					{
+						UInt_64 at = buf + strOff + nameOff
+						If (ByteAt(at, 0) == 46 && ByteAt(at, 1) == 97 && ByteAt(at, 2) == 114 && ByteAt(at, 3) == 99 && ByteAt(at, 4) == 116 && ByteAt(at, 5) == 121 && ByteAt(at, 6) == 120)
+						{
+							g_meta_off = Rd64(buf, sh + 24)
+							g_meta_sz = Rd64(buf, sh + 32)
+							Return 1
+						}
+					}
+					++i
+				}
+				Return 0
+			}
+			If (n >= 2 && ByteAt(buf, 0) == 77 && ByteAt(buf, 1) == 90)
+			{
+				UInt_64 lfanew = Rd32(buf, 60)
+				If (lfanew + 24 > n)
+					Return 0
+				UInt_64 nsec = Rd16(buf, lfanew + 6)
+				UInt_64 optsz = Rd16(buf, lfanew + 20)
+				UInt_64 sect = lfanew + 24 + optsz
+				UInt_64 i = 0
+				While (i < nsec)
+				{
+					UInt_64 at = sect + i * 40
+					If (at + 40 > n)
+						Return 0
+					If (ByteAt(buf, at) == 46 && ByteAt(buf, at + 1) == 97 && ByteAt(buf, at + 6) == 120)
+					{
+						UInt_64 raw = Rd32(buf, at + 16)
+						UInt_64 ptr = Rd32(buf, at + 20)
+						UInt_64 vsize = Rd32(buf, at + 8)
+						g_meta_sz = raw
+						If (vsize != 0 && vsize < raw)
+							g_meta_sz = vsize
+						g_meta_off = ptr
+						Return 1
+					}
+					++i
+				}
+				Return 0
+			}
+			If (n >= 32 && Rd32(buf, 0) == 4277009103)
+			{
+				UInt_64 ncmds = Rd32(buf, 16)
+				UInt_64 cmdAt = 32
+				UInt_64 c = 0
+				While (c < ncmds)
+				{
+					If (cmdAt + 8 > n)
+						Return 0
+					UInt_64 cmd = Rd32(buf, cmdAt)
+					UInt_64 cmdsize = Rd32(buf, cmdAt + 4)
+					If (cmdsize < 8 || cmdAt + cmdsize > n)
+						Return 0
+					If (cmd == 25 && cmdsize >= 72)
+					{
+						UInt_64 nsects = Rd32(buf, cmdAt + 64)
+						UInt_64 s = cmdAt + 72
+						UInt_64 i = 0
+						While (i < nsects)
+						{
+							If (s + 80 > cmdAt + cmdsize)
+								Return 0
+							If (ByteAt(buf, s) == 95 && ByteAt(buf, s + 1) == 95 && ByteAt(buf, s + 2) == 97 && ByteAt(buf, s + 7) == 120)
+							{
+								g_meta_off = Rd32(buf, s + 48)
+								g_meta_sz = Rd64(buf, s + 40)
+								Return 1
+							}
+							s = s + 80
+							++i
+						}
+					}
+					cmdAt = cmdAt + cmdsize
+					++c
+				}
+			}
+			Return 0
+		}
+
+		/* An enum value of a class names the class as its scope, before the class itself is known.
+		   Remove the namespaces recorded since `from` that turned out to be classes. */
+		Void DropClassScopes(UInt_64 from)
+		{
+			UInt_64 out = from
+			UInt_64 i = from
+			While (i < g_sym_n)
+			{
+				UInt_64 keep = 1
+				If (SymKind(i) == K_NS)
+				{
+					If (HasSym(SymName(i), SymParent(i), K_TYPE) != 0)
+						keep = 0
+				}
+				If (keep != 0)
+				{
+					If (out != i)
+					{
+						UInt_64 *to = (UInt_64 *)SymAt(out)
+						UInt_64 *rec = (UInt_64 *)SymAt(i)
+						UInt_64 w = 0
+						While (w < SYM_BYTES / 8)
+						{
+							to[w] = rec[w]
+							++w
+						}
+					}
+					++out
+				}
+				++i
+			}
+			g_sym_n = out
+			Return
+		}
+
+		Void ScanLibrary(Char_8 *path)
+		{
+			If (path == 0 || path[0] == 0)
+				Return
+			If (SeenFile(path) != 0)
+				Return
+			RememberFile(path)
+			UInt_64 buf = ReadFile(path)
+			UInt_64 n = g_read_n
+			If (buf == 0)
+				Return
+			CopyZ(g_path, path, PATH)
+			UInt_64 firstSym = g_sym_n
+			g_text_va = TextBase(buf, n)
+			If (n >= 8 && Rd32(buf, 0) == 1279480385)
+				ReadLibMeta(buf, n)
+			ElIf (FindMeta(buf, n) != 0)
+			{
+				If (g_meta_off + g_meta_sz <= n)
+					ReadLibMeta(buf + g_meta_off, g_meta_sz)
+			}
+			DropClassScopes(firstSym)
+			ehs::Libc::Free(buf)
+			Return
+		}
+
+		Void Rebuild()
+		{
+			If (EnsureSyms() == 0)
+				Return
+			g_sym_n = 0
+			g_pool_n = 0
+			If (g_pool != 0)
+			{
+				Char_8 *z = (Char_8 *)g_pool
+				z[0] = 0
+				g_pool_n = 1
+			}
+			g_file_n = 0
+			AddBuiltins()
+			Char_8 *cur = ehs::Buffer::Path()
+			If (cur != 0 && cur[0] != 0)
+				ScanFile(cur)
+			If (ehs::Project::Loaded() != 0)
+			{
+				UInt_64 i = 0
+				UInt_64 n = ehs::Project::FileCount()
+				While (i < n)
+				{
+					ScanFile(ehs::Project::FileAbs(i))
+					++i
+				}
+				i = 0
+				n = ehs::Project::LibraryCount()
+				While (i < n)
+				{
+					ScanLibrary(ehs::Project::LibraryAbs(i))
+					++i
+				}
+			}
+			g_ready = 1
+			g_stamp_len = ehs::Buffer::Len()
+			g_stamp_cur = ehs::Buffer::Cursor()
+			g_stamp_hash = HashBuf(ehs::Buffer::Data(), ehs::Buffer::Len())
+			CopyZ(g_stamp_path, ehs::Buffer::Path(), 512)
+			Return
+		}
+
+		Void EnsureIndex()
+		{
+			UInt_64 hash = HashBuf(ehs::Buffer::Data(), ehs::Buffer::Len())
+			If (g_ready != 0)
+			{
+				If (hash == g_stamp_hash && ehs::Buffer::Len() == g_stamp_len)
+				{
+					If (StrEq(g_stamp_path, ehs::Buffer::Path()) != 0)
+						Return
+				}
+			}
+			Rebuild()
+			Return
+		}
+
+		/* Drop template arguments, pointer marks, spaces and Const. */
+		Void StripType(Char_8 *type, Char_8 *out)
+		{
+			Char_8 cur[160]
+			Char_8 cst[] = "Const "
+			UInt_64 from = 0
+			If (StartsWith(type, cst) != 0)
+				from = 6
+			UInt_64 n = 0
+			UInt_64 angle = 0
+			While (type[from] != 0 && n + 1 < 160)
+			{
+				/* Keep what follows the arguments, as in Box<UInt_8>::Mode. */
+				UInt_64 ch = type[from]
+				If (ch == 60)
+					++angle
+				If (angle == 0 && ch != 32 && ch != 42 && ch != 38)
+				{
+					cur[n] = ch
+					++n
+				}
+				If (ch == 62 && angle > 0)
+					--angle
+				++from
+			}
+			cur[n] = 0
+			CopyZ(out, cur, 160)
+			Return
+		}
+
+		/* StripType, then follow an Alias. */
+		Void BaseType(Char_8 *type, Char_8 *out)
+		{
+			Char_8 cur[160]
+			StripType(type, cur)
+			UInt_64 hop = 0
+			While (hop < 4)
+			{
+				UInt_64 found = 0
+				UInt_64 i = 0
+				While (i < g_sym_n)
+				{
+					If (SymKind(i) == K_ALIAS)
+					{
+						Char_8 qual[160]
+						Qualify(qual, SymParent(i), SymName(i))
+						If (StrEq(SymName(i), cur) != 0 || StrEq(qual, cur) != 0)
+						{
+							Char_8 *al = SymType(i)
+							If (al[0] != 0 && StrEq(al, cur) == 0 && StrEq(al, qual) == 0)
+							{
+								StripType(al, cur)
+								found = 1
+								Break
+							}
+						}
+					}
+					++i
+				}
+				If (found == 0)
+					Break
+				++hop
+			}
+			CopyZ(out, cur, 160)
+			Return
+		}
+
+		UInt_64 TypeEq(Char_8 *a, Char_8 *b)
+		{
+			Char_8 ba[160]
+			Char_8 bb[160]
+			BaseType(a, ba)
+			BaseType(b, bb)
+			If (StrEq(ba, bb) != 0)
+				Return 1
+			/* Short name match: asl::Str and Str. */
+			UInt_64 na = StrLen(ba)
+			UInt_64 nb = StrLen(bb)
+			Char_8 *sa = ba
+			Char_8 *sb = bb
+			UInt_64 i = 0
+			While (i + 1 < na)
+			{
+				If (ba[i] == 58 && ba[i + 1] == 58)
+					sa = ba + i + 2
+				++i
+			}
+			i = 0
+			While (i + 1 < nb)
+			{
+				If (bb[i] == 58 && bb[i + 1] == 58)
+					sb = bb + i + 2
+				++i
+			}
+			Return StrEq(sa, sb)
+		}
+
+		UInt_64 ParentIs(Char_8 *parent, Char_8 *owner)
+		{
+			If (owner[0] == 0)
+				Return 0
+			If (StrEq(parent, owner) != 0)
+				Return 1
+			If (TypeEq(parent, owner) != 0)
+				Return 1
+			Return 0
+		}
+
+		/* Split Ns::Door::State into Ns::Door and State. */
+		Void SplitPath(Char_8 *path, Char_8 *owner, Char_8 *name)
+		{
+			UInt_64 cut = 0
+			UInt_64 last = 0
+			UInt_64 i = 0
+			While (path[i] != 0)
+			{
+				If (path[i] == 58 && path[i + 1] == 58)
+				{
+					cut = i
+					last = i + 2
+					++i
+				}
+				++i
+			}
+			CopyZ(name, path + last, 96)
+			CopyZ(owner, path, 160)
+			owner[cut] = 0
+			Return
+		}
+
+		/* The enum, class or alias with exactly this full name, or SYM_MAX. `isEnum` picks enums or
+		   classes. A file with unsaved edits is read twice, and the later reading is the current one. */
+		UInt_64 NamedAt(Char_8 *full, UInt_64 kind, UInt_64 isEnum)
+		{
+			Char_8 owner[160]
+			Char_8 name[96]
+			SplitPath(full, owner, name)
+			UInt_64 found = SYM_MAX
+			UInt_64 i = 0
+			While (i < g_sym_n)
+			{
+				If (SymKind(i) == kind && ((SymFlags(i) & F_ENUM) != 0) == isEnum)
+				{
+					If (StrEq(SymName(i), name) != 0 && StrEq(SymParent(i), owner) != 0)
+					{
+						If (found == SYM_MAX)
+							found = i
+						ElIf (StrEq(SymPath(i), SymPath(found)) != 0)
+							found = i
+					}
+				}
+				++i
+			}
+			Return found
+		}
+
+		UInt_64 TypeAt(Char_8 *full, UInt_64 isEnum)
+		{
+			Return NamedAt(full, K_TYPE, isEnum)
+		}
+
+		/* Full name of a symbol, or nothing for SYM_MAX. */
+		Void FullName(UInt_64 sym, Char_8 *out)
+		{
+			out[0] = 0
+			If (sym < g_sym_n)
+				Qualify(out, SymParent(sym), SymName(sym))
+			Return
+		}
+
+		/* Change A::B::C to A::B. 0 when `scope` was already the outermost one. */
+		UInt_64 OuterScope(Char_8 *scope)
+		{
+			If (scope[0] == 0)
+				Return 0
+			Char_8 outer[160]
+			Char_8 rest[96]
+			SplitPath(scope, outer, rest)
+			CopyZ(scope, outer, 160)
+			Return 1
+		}
+
+		/* The class a type means when it is written inside `scope`, or SYM_MAX: the nearest scope wins.
+		   The target of an alias is read in the scope of the alias. */
+		UInt_64 ClassFrom(Char_8 *scope, Char_8 *type)
+		{
+			Char_8 at[160]
+			Char_8 path[160]
+			CopyZ(at, scope, 160)
+			StripType(type, path)
+			If (path[0] == 0)
+				Return SYM_MAX
+			UInt_64 hop = 0
+			While (hop < 6)
+			{
+				UInt_64 alias = SYM_MAX
+				While (alias == SYM_MAX)
+				{
+					Char_8 full[160]
+					Qualify(full, at, path)
+					UInt_64 got = TypeAt(full, 0)
+					If (got < SYM_MAX)
+						Return got
+					alias = NamedAt(full, K_ALIAS, 0)
+					If (alias == SYM_MAX)
+					{
+						If (OuterScope(at) == 0)
+							Return SYM_MAX
+					}
+				}
+				CopyZ(at, SymParent(alias), 160)
+				StripType(SymType(alias), path)
+				++hop
+			}
+			Return SYM_MAX
+		}
+
+		/* The class that `cls` extends, or SYM_MAX. */
+		UInt_64 BaseOf(UInt_64 cls)
+		{
+			Char_8 *par = SymType(cls)
+			If (par[0] == 0)
+				Return SYM_MAX
+			UInt_64 got = ClassFrom(SymParent(cls), par)
+			If (got == cls)
+				Return SYM_MAX
+			Return got
+		}
+
+		/* 1 when `cls` is the class `owner` or extends it. Both are full names. */
+		UInt_64 ClassExtends(Char_8 *cls, Char_8 *owner)
+		{
+			If (cls[0] == 0)
+				Return 0
+			If (StrEq(cls, owner) != 0)
+				Return 1
+			UInt_64 at = TypeAt(cls, 0)
+			UInt_64 hop = 0
+			While (at < SYM_MAX && hop < 8)
+			{
+				Char_8 full[160]
+				FullName(at, full)
+				If (StrEq(full, owner) != 0)
+					Return 1
+				at = BaseOf(at)
+				++hop
+			}
+			Return 0
+		}
+
+		/* An enum of the class `cls` or of a class it extends. */
+		UInt_64 EnumOf(UInt_64 cls, Char_8 *name)
+		{
+			UInt_64 hop = 0
+			While (cls < SYM_MAX && hop < 8)
+			{
+				Char_8 owner[160]
+				Char_8 full[160]
+				Qualify(owner, SymParent(cls), SymName(cls))
+				Qualify(full, owner, name)
+				UInt_64 got = TypeAt(full, 1)
+				If (got < SYM_MAX)
+					Return got
+				cls = BaseOf(cls)
+				++hop
+			}
+			Return SYM_MAX
+		}
+
+		/* The enum that `type` means when it is written inside `scope`, found the way the compiler does:
+		   the class first, then the classes it extends, then each namespace outward. */
+		UInt_64 EnumFrom(Char_8 *scope, Char_8 *type)
+		{
+			Char_8 path[160]
+			Char_8 owner[160]
+			Char_8 name[96]
+			StripType(type, path)
+			If (path[0] == 0)
+				Return SYM_MAX
+			SplitPath(path, owner, name)
+			UInt_64 cls = SYM_MAX
+			If (owner[0] != 0)
+				cls = ClassFrom(scope, owner)
+			Else
+				cls = TypeAt(scope, 0)
+			UInt_64 got = EnumOf(cls, name)
+			If (got < SYM_MAX)
+				Return got
+			Char_8 at[160]
+			CopyZ(at, scope, 160)
+			While (1)
+			{
+				Char_8 full[160]
+				Qualify(full, at, path)
+				got = TypeAt(full, 1)
+				If (got < SYM_MAX)
+					Return got
+				If (OuterScope(at) == 0)
+					Break
+			}
+			Return SYM_MAX
+		}
+
+		/* The enum that `path` means at the caret. */
+		UInt_64 EnumNamed(Char_8 *path)
+		{
+			If (g_class[0] != 0)
+				Return EnumFrom(g_class, path)
+			Return EnumFrom(g_ns, path)
+		}
+
+		/* Full name of the enum or class that `type` means inside `scope`. A type that is not in the
+		   index, such as T, stays as it is written. */
+		Void FullType(Char_8 *scope, Char_8 *type, Char_8 *out)
+		{
+			UInt_64 got = EnumFrom(scope, type)
+			If (got == SYM_MAX)
+				got = ClassFrom(scope, type)
+			If (got < SYM_MAX)
+				FullName(got, out)
+			Else
+				CopyZ(out, type, 160)
+			Return
+		}
+
+		/* The owner of a member list: a full class name when the index has the class. */
+		Void OwnerName(Char_8 *owner, Char_8 *out)
+		{
+			If (TypeAt(owner, 0) < SYM_MAX || TypeAt(owner, 1) < SYM_MAX)
+			{
+				CopyZ(out, owner, 160)
+				Return
+			}
+			UInt_64 cls = ClassFrom(g_ns, owner)
+			If (cls < SYM_MAX)
+				FullName(cls, out)
+			Else
+				BaseType(owner, out)
+			Return
+		}
+
+		/* 1 when the symbol is a member of `owner`. `exact` is 1 when the index has that class. */
+		UInt_64 Owns(Char_8 *owner, UInt_64 exact, UInt_64 sym)
+		{
+			If (exact != 0)
+				Return StrEq(SymParent(sym), owner)
+			Return ParentIs(SymParent(sym), owner)
+		}
+
+		/* 1 when the index has the class or enum, so names compare in full. */
+		UInt_64 IsExact(Char_8 *owner)
+		{
+			If (TypeAt(owner, 0) < SYM_MAX)
+				Return 1
+			Return TypeAt(owner, 1) < SYM_MAX
+		}
+
+		/* Change a class name to the class it extends. 0 when it extends none. */
+		UInt_64 ToBase(Char_8 *owner)
+		{
+			UInt_64 cls = TypeAt(owner, 0)
+			If (cls == SYM_MAX)
+				Return 0
+			Char_8 *par = SymType(cls)
+			If (par[0] == 0)
+				Return 0
+			Char_8 up[160]
+			UInt_64 base = BaseOf(cls)
+			If (base < SYM_MAX)
+				FullName(base, up)
+			Else
+				BaseType(par, up)
+			If (StrEq(up, owner) != 0)
+				Return 0
+			CopyZ(owner, up, 160)
+			Return 1
+		}
+
+		/* A symbol of this kind and name that is seen from the caret, or SYM_MAX: the nearest scope wins.
+		   Kind 0 takes any that has a full name. `parent` is the path written before the name. */
+		UInt_64 ScopedSym(Char_8 *name, Char_8 *parent, UInt_64 kind)
+		{
+			Char_8 at[160]
+			CopyZ(at, g_ns, 160)
+			While (1)
+			{
+				Char_8 full[160]
+				CopyZ(full, at, 160)
+				If (parent[0] != 0)
+					Qualify(full, at, parent)
+				UInt_64 i = 0
+				While (i < g_sym_n)
+				{
+					UInt_64 k = SymKind(i)
+					UInt_64 fits = k == kind
+					If (kind == 0)
+						fits = k != K_KEYWORD && k != K_PRIM && k != K_METHOD && k != K_FIELD
+					If (fits != 0)
+					{
+						If (StrEq(SymName(i), name) != 0 && StrEq(SymParent(i), full) != 0)
+							Return i
+					}
+					++i
+				}
+				If (OuterScope(at) == 0)
+					Break
+			}
+			Return SYM_MAX
+		}
+
+		/* 1 when Priv or Prot keeps this enum away from the code at the caret. */
+		UInt_64 EnumHidden(UInt_64 sym)
+		{
+			UInt_64 fl = SymFlags(sym)
+			If ((fl & F_PRIV) != 0)
+				Return StrEq(SymParent(sym), g_class) == 0
+			If ((fl & F_PROT) != 0)
+				Return ClassExtends(g_class, SymParent(sym)) == 0
+			Return 0
+		}
+
+		/* The value `name` of an enum, or SYM_MAX. */
+		UInt_64 EnumValue(UInt_64 en, Char_8 *name)
+		{
+			Char_8 full[160]
+			Qualify(full, SymParent(en), SymName(en))
+			UInt_64 i = 0
+			While (i < g_sym_n)
+			{
+				If (SymKind(i) == K_ENUMVAL)
+				{
+					If (StrEq(SymName(i), name) != 0)
+					{
+						If (StrEq(SymParent(i), full) != 0)
+							Return i
+					}
+				}
+				++i
+			}
+			Return SYM_MAX
+		}
+
+		/* The function around the caret: its parameter list and its body brace. 0 when there is none. */
+		UInt_64 g_fn_open = 0
+		UInt_64 g_fn_close = 0
+		UInt_64 g_fn_body = 0
+
+		/* Names that the caret can see in the current function, in the order of their declarations. */
+		UInt_64 g_loc_n = 0
+		UInt_64 g_locs = 0
+		/* Position of the name and depth of its block, for each local. */
+		UInt_64 g_loc_info = 0
+
+		Void AddLocal(Char_8 *name, Char_8 *type, UInt_64 at, UInt_64 depth)
+		{
+			If (g_locs == 0)
+				g_locs = ehs::Libc::Malloc(LOCAL_MAX * 256)
+			If (g_loc_info == 0)
+				g_loc_info = ehs::Libc::Malloc(LOCAL_MAX * 16)
+			If (g_locs == 0 || g_loc_info == 0 || g_loc_n >= LOCAL_MAX)
+				Return
+			Char_8 *nm = (Char_8 *)(g_locs + g_loc_n * 256)
+			Char_8 *tp = (Char_8 *)(g_locs + g_loc_n * 256 + 96)
+			UInt_64 *info = (UInt_64 *)(g_loc_info + g_loc_n * 16)
+			CopyZ(nm, name, 96)
+			CopyZ(tp, type, 160)
+			info[0] = at
+			info[1] = depth
+			++g_loc_n
+			Return
+		}
+
+		/* The local called `name`, or LOCAL_MAX. The innermost one wins. */
+		UInt_64 LocalNamed(Char_8 *name)
+		{
+			UInt_64 i = g_loc_n
+			While (i > 0)
+			{
+				--i
+				Char_8 *nm = (Char_8 *)(g_locs + i * 256)
+				If (StrEq(nm, name) != 0)
+					Return i
+			}
+			Return LOCAL_MAX
+		}
+
+		Char_8 *LocalType(Char_8 *name)
+		{
+			UInt_64 i = LocalNamed(name)
+			If (i < LOCAL_MAX)
+			{
+				Char_8 *tp = (Char_8 *)(g_locs + i * 256 + 96)
+				Return tp
+			}
+			Char_8 empty[] = ""
+			Return empty
+		}
+
+		/* Member type of owner.name, following one field. */
+		UInt_64 MemberType(Char_8 *owner, Char_8 *name, Char_8 *out)
+		{
+			Char_8 at[160]
+			OwnerName(owner, at)
+			UInt_64 hop = 0
+			While (hop < 8)
+			{
+				UInt_64 exact = IsExact(at)
+				UInt_64 i = 0
+				While (i < g_sym_n)
+				{
+					If (SymKind(i) == K_FIELD || SymKind(i) == K_METHOD)
+					{
+						If (StrEq(SymName(i), name) != 0 && Owns(at, exact, i) != 0)
+						{
+							FullType(SymParent(i), SymType(i), out)
+							Return 1
+						}
+					}
+					++i
+				}
+				If (ToBase(at) == 0)
+					Break
+				++hop
+			}
+			Return 0
+		}
+
+		/* Type of a name at the caret: a local, a member of this class, a variable, then any field. */
+		UInt_64 LookupType(Char_8 *name, Char_8 *out)
+		{
+			Char_8 th[] = "this"
+			If (StrEq(name, th) != 0 && g_class[0] != 0)
+			{
+				CopyZ(out, g_class, 160)
+				Return 1
+			}
+			Char_8 *lt = LocalType(name)
+			If (lt[0] != 0)
+			{
+				Char_8 *scope = g_ns
+				If (g_class[0] != 0)
+					scope = g_class
+				FullType(scope, lt, out)
+				Return 1
+			}
+			If (g_class[0] != 0)
+			{
+				If (MemberType(g_class, name, out) != 0)
+					Return 1
+			}
+			Char_8 none[] = ""
+			UInt_64 i = ScopedSym(name, none, K_VAR)
+			If (i == SYM_MAX)
+				i = 0
+			While (i < g_sym_n)
+			{
+				UInt_64 k = SymKind(i)
+				If (k == K_VAR || k == K_FIELD)
+				{
+					If (StrEq(SymName(i), name) != 0)
+					{
+						FullType(SymParent(i), SymType(i), out)
+						Return 1
+					}
+				}
+				++i
+			}
+			Return 0
+		}
+
+		/* Namespace and class that contain the cursor, from the open buffer. */
+		Void CursorScope()
+		{
+			g_ns[0] = 0
+			g_class[0] = 0
+			UInt_64 buf = ehs::Buffer::Data()
+			UInt_64 cur = AtPos()
+			If (buf == 0)
+				Return
+			UInt_64 saveText = g_text
+			UInt_64 saveN = g_text_n
+			UInt_64 saveAt = g_at
+			g_text = buf
+			g_text_n = cur
+			g_at = 0
+			UInt_64 depth = 0
+			Char_8 nsStack[8 * 160]
+			UInt_64 nsDepth = ehs::Libc::Malloc(64)
+			UInt_64 *nsD = (UInt_64 *)nsDepth
+			UInt_64 nsN = 0
+			Char_8 classStack[8 * 160]
+			UInt_64 classDepth = ehs::Libc::Malloc(64)
+			UInt_64 *clD = (UInt_64 *)classDepth
+			UInt_64 classN = 0
+			Char_8 pending[160]
+			UInt_64 pendKind = 0
+			UInt_64 fnDepth = 0
+			UInt_64 paren = 0
+			g_fn_open = 0
+			g_fn_close = 0
+			g_fn_body = 0
+			pending[0] = 0
+			While (g_at < g_text_n)
+			{
+				If (SkipNoise() != 0)
+					Continue
+				UInt_64 ch = Peek(0)
+				/* Outside of a body, the last (...) before a brace is the parameter list. */
+				If (fnDepth == 0)
+				{
+					If (ch == 40)
+					{
+						If (paren == 0)
+						{
+							g_fn_open = g_at
+							g_fn_close = 0
+						}
+						++paren
+					}
+					ElIf (ch == 41 && paren > 0)
+					{
+						--paren
+						If (paren == 0)
+							g_fn_close = g_at
+					}
+					ElIf (ch == 61 && paren == 0)
+						g_fn_close = 0
+				}
+				If (ch == 123)
+				{
+					++depth
+					If (fnDepth == 0)
+					{
+						If (pendKind == 0 && g_fn_close != 0)
+						{
+							fnDepth = depth
+							g_fn_body = g_at
+						}
+						Else
+							g_fn_close = 0
+						paren = 0
+					}
+					++g_at
+					If (pendKind == 1 && nsN < 8)
+					{
+						Char_8 *np = (Char_8 *)nsStack
+						CopyZ(np + nsN * 160, pending, 160)
+						nsD[nsN] = depth
+						++nsN
+						CopyZ(g_ns, pending, 160)
+					}
+					ElIf (pendKind == 2 && classN < 8)
+					{
+						Char_8 *cp = (Char_8 *)classStack
+						CopyZ(cp + classN * 160, pending, 160)
+						clD[classN] = depth
+						++classN
+						CopyZ(g_class, pending, 160)
+					}
+					pendKind = 0
+					Continue
+				}
+				If (ch == 125)
+				{
+					If (depth > 0)
+						--depth
+					++g_at
+					If (depth < fnDepth)
+						fnDepth = 0
+					If (fnDepth == 0)
+					{
+						g_fn_close = 0
+						g_fn_body = 0
+						paren = 0
+						pendKind = 0
+					}
+					If (classN > 0 && depth < clD[classN - 1])
+					{
+						--classN
+						If (classN == 0)
+							g_class[0] = 0
+						Else
+						{
+							Char_8 *cp = (Char_8 *)classStack
+							CopyZ(g_class, cp + (classN - 1) * 160, 160)
+						}
+					}
+					If (nsN > 0 && depth < nsD[nsN - 1])
+					{
+						--nsN
+						If (nsN == 0)
+							g_ns[0] = 0
+						Else
+						{
+							Char_8 *np = (Char_8 *)nsStack
+							CopyZ(g_ns, np + (nsN - 1) * 160, 160)
+						}
+					}
+					Continue
+				}
+				If (IsIdentStart(ch) != 0)
+				{
+					Char_8 word[96]
+					ReadIdent(word, 96)
+					Char_8 kwNs[] = "Namespace"
+					Char_8 kwClass[] = "Class"
+					Char_8 kwStruct[] = "Struct"
+					Char_8 kwIface[] = "Interface"
+					UInt_64 kind = 0
+					If (StrEq(word, kwNs) != 0)
+						kind = 1
+					ElIf (StrEq(word, kwClass) != 0 || StrEq(word, kwStruct) != 0 || StrEq(word, kwIface) != 0)
+						kind = 2
+					ElIf (fnDepth == 0)
+					{
+						/* The brace of an enum or of a compile-time #If opens no function. */
+						Char_8 kwEnum[] = "Enum"
+						Char_8 kwIf[] = "If"
+						Char_8 kwElIf[] = "ElIf"
+						Char_8 kwElse[] = "Else"
+						If (StrEq(word, kwEnum) != 0 || StrEq(word, kwIf) != 0 || StrEq(word, kwElIf) != 0 || StrEq(word, kwElse) != 0)
+							pendKind = 3
+					}
+					If (kind != 0)
+					{
+						SkipSpace()
+						Char_8 name[96]
+						If (ReadIdent(name, 96) != 0)
+						{
+							If (kind == 1)
+								Qualify(pending, g_ns, name)
+							Else
+								Qualify(pending, g_ns, name)
+							pendKind = kind
+						}
+					}
+					Continue
+				}
+				++g_at
+			}
+			If (fnDepth == 0)
+			{
+				g_fn_close = 0
+				/* A parameter can be hovered where it is declared. */
+				If (paren != 0 && g_probe_on != 0)
+				{
+					g_text_n = ehs::Buffer::Len()
+					While (g_at < g_text_n && g_fn_close == 0)
+					{
+						If (SkipNoise() != 0)
+							Continue
+						If (Peek(0) == 40)
+							++paren
+						ElIf (Peek(0) == 41)
+						{
+							--paren
+							If (paren == 0)
+								g_fn_close = g_at
+						}
+						++g_at
+					}
+				}
+				If (g_fn_close == 0)
+					g_fn_open = 0
+			}
+			g_text = saveText
+			g_text_n = saveN
+			g_at = saveAt
+			ehs::Libc::Free(nsDepth)
+			ehs::Libc::Free(classDepth)
+			Return
+		}
+
+		/* Read the type of a parameter or local at g_at, such as Const Box<UInt_8>::Mode &.
+		   Leaves g_at at the name. 0 when no type starts here. */
+		UInt_64 ReadLocalType(Char_8 *out)
+		{
+			Char_8 word[96]
+			Char_8 mv[] = "Mv"
+			out[0] = 0
+			While (1)
+			{
+				If (ReadIdent(word, 96) == 0)
+					Return 0
+				If (IsModifier(word) == 0 && StrEq(word, mv) == 0)
+					Break
+				SkipLineSpace()
+			}
+			If (IsStmtKw(word) != 0)
+				Return 0
+			CopyZ(out, word, 160)
+			UInt_64 from = g_at
+			While (1)
+			{
+				If (Peek(0) == 58 && Peek(1) == 58 && IsIdentStart(Peek(2)) != 0)
+				{
+					g_at = g_at + 2
+					ReadIdent(word, 96)
+					Continue
+				}
+				If (Peek(0) != 60)
+					Break
+				UInt_64 past = AngleEnd(g_text, g_at, g_text_n)
+				If (past == 0)
+					Return 0
+				g_at = past
+			}
+			UInt_64 n = StrLen(out)
+			While (from < g_at && n + 1 < 160)
+			{
+				out[n] = ByteAt(g_text, from)
+				++n
+				++from
+			}
+			SkipLineSpace()
+			While (Peek(0) == 42 || Peek(0) == 38)
+			{
+				If (n + 1 < 160)
+				{
+					out[n] = Peek(0)
+					++n
+				}
+				++g_at
+				SkipLineSpace()
+			}
+			out[n] = 0
+			Return 1
+		}
+
+		/* The parameters and locals that the caret can see. CursorScope finds the function first. */
+		Void ScanLocals()
+		{
+			g_loc_n = 0
+			UInt_64 buf = ehs::Buffer::Data()
+			UInt_64 cur = AtPos()
+			If (buf == 0)
+				Return
+			/* A hovered name can be the declaration itself, so the whole word counts. */
+			If (g_probe_on != 0)
+			{
+				While (IsIdentChar(ByteAt(buf, cur)) != 0)
+					++cur
+			}
+			UInt_64 saveText = g_text
+			UInt_64 saveN = g_text_n
+			UInt_64 saveAt = g_at
+			g_text = buf
+			Char_8 type[160]
+			Char_8 name[96]
+			If (g_fn_close > g_fn_open)
+			{
+				g_text_n = g_fn_close
+				g_at = g_fn_open + 1
+				While (g_at < g_text_n)
+				{
+					SkipSpace()
+					If (ReadLocalType(type) != 0)
+					{
+						UInt_64 at = g_at
+						If (ReadIdent(name, 96) != 0)
+							AddLocal(name, type, at, 0)
+					}
+					/* A default value follows the name. */
+					While (g_at < g_text_n && Peek(0) != 44)
+					{
+						If (SkipNoise() == 0)
+							++g_at
+					}
+					++g_at
+				}
+			}
+			If (g_fn_body != 0)
+			{
+				g_text_n = cur
+				g_at = g_fn_body
+				UInt_64 depth = 0
+				UInt_64 stmt = 1
+				While (g_at < g_text_n)
+				{
+					If (SkipNoise() != 0)
+						Continue
+					UInt_64 ch = Peek(0)
+					If (ch == 123)
+						++depth
+					ElIf (ch == 125)
+					{
+						/* The names of a block end with it. */
+						While (g_loc_n > 0)
+						{
+							UInt_64 *info = (UInt_64 *)(g_loc_info + (g_loc_n - 1) * 16)
+							If (info[1] < depth)
+								Break
+							--g_loc_n
+						}
+						If (depth > 0)
+							--depth
+					}
+					If (ch == 59 || ch == 123 || ch == 125 || ch == 10)
+					{
+						stmt = 1
+						++g_at
+						Continue
+					}
+					If (IsSpace(ch) != 0)
+					{
+						++g_at
+						Continue
+					}
+					If (stmt != 0 && IsIdentStart(ch) != 0)
+					{
+						UInt_64 from = g_at
+						UInt_64 block = depth
+						UInt_64 typed = ReadLocalType(type)
+						If (typed == 0 && g_at == from + 3 && ch == 70)
+						{
+							/* For (UInt_64 i = 0; ...) declares a name for the block of the loop. */
+							SkipSpace()
+							If (Peek(0) == 40)
+							{
+								++g_at
+								SkipSpace()
+								typed = ReadLocalType(type)
+								++block
+							}
+						}
+						If (typed != 0)
+						{
+							UInt_64 at = g_at
+							If (ReadIdent(name, 96) != 0)
+								AddLocal(name, type, at, block)
+						}
+						stmt = 0
+						Continue
+					}
+					stmt = 0
+					If (IsIdentChar(ch) != 0)
+					{
+						While (IsIdentChar(Peek(0)) != 0)
+							++g_at
+					}
+					Else
+						++g_at
+				}
+			}
+			g_text = saveText
+			g_text_n = saveN
+			g_at = saveAt
+			Return
+		}
+
+		/* Context at the cursor. Sets g_mode: 0 plain, 1 member, 2 scope. */
+		Void ReadContext()
+		{
+			UInt_64 buf = ehs::Buffer::Data()
+			UInt_64 cur = ehs::Buffer::Cursor()
+			g_prefix_at = cur
+			g_prefix_n = 0
+			g_mode = 0
+			g_owner[0] = 0
+			g_owner_static = 0
+			If (buf == 0)
+				Return
+			UInt_64 at = cur
+			While (at > 0 && IsIdentChar(ByteAt(buf, at - 1)) != 0)
+				--at
+			g_prefix_at = at
+			g_prefix_n = cur - at
+			If (at >= 1 && ByteAt(buf, at - 1) == 46)
+			{
+				g_mode = 1
+				at = at - 1
+			}
+			ElIf (at >= 2 && ByteAt(buf, at - 1) == 62 && ByteAt(buf, at - 2) == 45)
+			{
+				g_mode = 1
+				at = at - 2
+			}
+			ElIf (at >= 2 && ByteAt(buf, at - 1) == 58 && ByteAt(buf, at - 2) == 58)
+			{
+				g_mode = 2
+				at = at - 2
+			}
+			If (g_mode == 0)
+				Return
+			Char_8 chain[160]
+			UInt_64 n = CopyChain(buf, ChainStart(buf, at, 0), at, chain, 160)
+			If (g_mode == 2)
+			{
+				CopyZ(g_owner, chain, 160)
+				g_owner_static = 1
+				Return
+			}
+			/* Resolve the chain from the left. */
+			Char_8 piece[96]
+			Char_8 type[160]
+			type[0] = 0
+			UInt_64 i = 0
+			UInt_64 first = 1
+			While (i <= n)
+			{
+				UInt_64 pn = 0
+				While (i < n && chain[i] != 46 && !(chain[i] == 45 && chain[i + 1] == 62) && !(chain[i] == 58 && chain[i + 1] == 58))
+				{
+					If (pn + 1 < 96)
+					{
+						piece[pn] = chain[i]
+						++pn
+					}
+					++i
+				}
+				piece[pn] = 0
+				If (first != 0)
+				{
+					If (LookupType(piece, type) == 0)
+						type[0] = 0
+					first = 0
+				}
+				ElIf (piece[0] != 0)
+				{
+					Char_8 next[160]
+					If (MemberType(type, piece, next) != 0)
+						CopyZ(type, next, 160)
+					Else
+						type[0] = 0
+				}
+				If (i >= n)
+					Break
+				If (chain[i] == 58)
+					i = i + 2
+				ElIf (chain[i] == 45)
+					i = i + 2
+				Else
+					++i
+			}
+			OwnerName(type, g_owner)
+			Return
+		}
+
+		UInt_64 CursorInCode()
+		{
+			UInt_64 buf = ehs::Buffer::Data()
+			UInt_64 cur = AtPos()
+			UInt_64 line = ehs::Buffer::LineStart(cur)
+			UInt_64 i = line
+			UInt_64 str = 0
+			While (i < cur)
+			{
+				UInt_64 ch = ByteAt(buf, i)
+				If (str == 0 && ch == 47 && i + 1 < cur && ByteAt(buf, i + 1) == 47)
+					Return 0
+				If (ch == 34 && (i == 0 || ByteAt(buf, i - 1) != 92))
+					str = 1 - str
+				++i
+			}
+			If (str != 0)
+				Return 0
+			Return 1
+		}
+
+		UInt_64 CursorInComment()
+		{
+			UInt_64 buf = ehs::Buffer::Data()
+			UInt_64 cur = ehs::Buffer::Cursor()
+			UInt_64 line = ehs::Buffer::LineStart(cur)
+			UInt_64 i = line
+			UInt_64 str = 0
+			While (i < cur)
+			{
+				UInt_64 ch = ByteAt(buf, i)
+				If (str == 0)
+				{
+					If (ch == 47)
+					{
+						If (i + 1 < cur)
+						{
+							If (ByteAt(buf, i + 1) == 47)
+								Return 1
+						}
+					}
+				}
+				If (ch == 34)
+				{
+					If (i == 0)
+						str = 1 - str
+					ElIf (ByteAt(buf, i - 1) != 92)
+						str = 1 - str
+				}
+				++i
+			}
+			Return 0
+		}
+
+		UInt_64 Already(UInt_64 sym)
+		{
+			UInt_64 *m = (UInt_64 *)g_matches
+			UInt_64 i = 0
+			While (i < g_match_n)
+			{
+				If (StrEq(SymName(m[i]), SymName(sym)) != 0)
+					Return 1
+				++i
+			}
+			Return 0
+		}
+
+		UInt_64 FoldCh(UInt_64 ch)
+		{
+			If (ch >= 65)
+			{
+				If (ch <= 90)
+					Return ch + 32
+			}
+			Return ch
+		}
+
+		UInt_64 WordStart(Char_8 *name, UInt_64 i)
+		{
+			If (i == 0)
+				Return 1
+			UInt_64 prev = name[i - 1]
+			UInt_64 ch = name[i]
+			If (prev == 95)
+				Return 1
+			If (prev >= 97)
+			{
+				If (prev <= 122)
+				{
+					If (ch >= 65)
+					{
+						If (ch <= 90)
+							Return 1
+					}
+				}
+			}
+			Return 0
+		}
+
+		UInt_64 CamelMatch(Char_8 *name, Char_8 *prefix)
+		{
+			UInt_64 pi = 0
+			UInt_64 i = 0
+			If (prefix[0] == 0)
+				Return 1
+			While (name[i] != 0)
+			{
+				If (WordStart(name, i) != 0)
+				{
+					If (FoldCh(name[i]) == FoldCh(prefix[pi]))
+					{
+						++pi
+						If (prefix[pi] == 0)
+							Return 1
+					}
+				}
+				++i
+			}
+			Return 0
+		}
+
+		UInt_64 WordPrefix(Char_8 *name, Char_8 *prefix)
+		{
+			UInt_64 i = 0
+			While (name[i] != 0)
+			{
+				If (WordStart(name, i) != 0)
+				{
+					UInt_64 p = 0
+					UInt_64 ok = 1
+					While (prefix[p] != 0)
+					{
+						If (name[i + p] == 0)
+							ok = 0
+						ElIf (FoldCh(name[i + p]) != FoldCh(prefix[p]))
+							ok = 0
+						++p
+					}
+					If (ok != 0)
+						Return 1
+				}
+				++i
+			}
+			Return 0
+		}
+
+		UInt_64 HasSub(Char_8 *name, Char_8 *prefix)
+		{
+			UInt_64 i = 0
+			If (prefix[0] == 0)
+				Return 1
+			While (name[i] != 0)
+			{
+				UInt_64 p = 0
+				UInt_64 ok = 1
+				While (prefix[p] != 0)
+				{
+					If (name[i + p] == 0)
+						ok = 0
+					ElIf (FoldCh(name[i + p]) != FoldCh(prefix[p]))
+						ok = 0
+					++p
+				}
+				If (ok != 0)
+					Return 1
+				++i
+			}
+			Return 0
+		}
+
+		UInt_64 FuzzySubseq(Char_8 *name, Char_8 *prefix)
+		{
+			UInt_64 p = 0
+			UInt_64 i = 0
+			If (prefix[0] == 0)
+				Return 1
+			While (name[i] != 0)
+			{
+				If (FoldCh(name[i]) == FoldCh(prefix[p]))
+				{
+					++p
+					If (prefix[p] == 0)
+						Return 1
+				}
+				++i
+			}
+			Return 0
+		}
+
+		UInt_64 PrefixScore(Char_8 *name, Char_8 *prefix, UInt_64 fold)
+		{
+			UInt_64 i = 0
+			While (prefix[i] != 0)
+			{
+				UInt_64 a = name[i]
+				UInt_64 b = prefix[i]
+				If (a == 0)
+					Return 0
+				If (fold != 0)
+				{
+					a = FoldCh(a)
+					b = FoldCh(b)
+				}
+				If (a != b)
+					Return 0
+				++i
+			}
+			Return 1
+		}
+
+		UInt_64 MatchScore(Char_8 *name, Char_8 *prefix)
+		{
+			If (prefix[0] == 0)
+				Return 1
+			If (PrefixScore(name, prefix, 0) != 0)
+				Return 500
+			If (PrefixScore(name, prefix, 1) != 0)
+				Return 400
+			If (CamelMatch(name, prefix) != 0)
+				Return 300
+			If (WordPrefix(name, prefix) != 0)
+				Return 250
+			If (HasSub(name, prefix) != 0)
+				Return 150
+			If (StrLen(prefix) >= 2)
+			{
+				If (FuzzySubseq(name, prefix) != 0)
+					Return 80
+			}
+			Return 0
+		}
+
+		UInt_64 CommitChar(UInt_64 ch)
+		{
+			If (ch == 32)
+				Return 1
+			If (ch == 123 || ch == 125)
+				Return 1
+			If (ch == 91 || ch == 93)
+				Return 1
+			If (ch == 40 || ch == 41)
+				Return 1
+			If (ch == 46 || ch == 44)
+				Return 1
+			If (ch == 58 || ch == 59)
+				Return 1
+			If (ch == 43 || ch == 45)
+				Return 1
+			If (ch == 42 || ch == 47 || ch == 37)
+				Return 1
+			If (ch == 38 || ch == 124 || ch == 94)
+				Return 1
+			If (ch == 33 || ch == 61)
+				Return 1
+			If (ch == 60 || ch == 62)
+				Return 1
+			If (ch == 63 || ch == 64 || ch == 35 || ch == 92)
+				Return 1
+			Return 0
+		}
+
+		Void Consider(UInt_64 sym, Char_8 *prefix)
+		{
+			If (g_match_n >= MATCH_MAX)
+				Return
+			UInt_64 score = MatchScore(SymName(sym), prefix)
+			If (score == 0)
+				Return
+			If (Already(sym) != 0)
+				Return
+			UInt_64 *m = (UInt_64 *)g_matches
+			UInt_64 *sc = (UInt_64 *)g_scores
+			m[g_match_n] = sym
+			sc[g_match_n] = score
+			++g_match_n
+			Return
+		}
+
+		Void CollectMembers(Char_8 *owner, Char_8 *prefix, UInt_64 wantStatic)
+		{
+			Char_8 at[160]
+			OwnerName(owner, at)
+			UInt_64 hop = 0
+			While (hop < 8)
+			{
+				UInt_64 exact = IsExact(at)
+				UInt_64 i = 0
+				While (i < g_sym_n)
+				{
+					UInt_64 k = SymKind(i)
+					If (k == K_METHOD || k == K_FIELD)
+					{
+						If (Owns(at, exact, i) != 0)
+						{
+							UInt_64 fl = SymFlags(i)
+							UInt_64 hide = 0
+							If ((fl & F_PRIV) != 0)
+							{
+								If (exact != 0)
+									hide = StrEq(g_class, at) == 0
+								Else
+									hide = TypeEq(g_class, at) == 0
+							}
+							If (wantStatic != 0)
+							{
+								If ((fl & F_STATIC) == 0)
+									hide = 1
+							}
+							If (hide == 0)
+								Consider(i, prefix)
+						}
+					}
+					++i
+				}
+				If (ToBase(at) == 0)
+					Break
+				++hop
+			}
+			Return
+		}
+
+		UInt_64 NameBefore(Char_8 *a, Char_8 *b)
+		{
+			UInt_64 i = 0
+			While (i < 96)
+			{
+				UInt_64 ca = 0
+				UInt_64 cb = 0
+				If (a != 0)
+					ca = a[i]
+				If (b != 0)
+					cb = b[i]
+				If (ca == 0)
+				{
+					If (cb == 0)
+						Return 0
+					Return 1
+				}
+				If (cb == 0)
+					Return 0
+				UInt_64 fa = FoldCh(ca)
+				UInt_64 fb = FoldCh(cb)
+				If (fa < fb)
+					Return 1
+				If (fa > fb)
+					Return 0
+				If (ca < cb)
+					Return 1
+				If (ca > cb)
+					Return 0
+				++i
+			}
+			Return 0
+		}
+
+		UInt_64 MatchBefore(UInt_64 hold, UInt_64 holdScore, UInt_64 other, UInt_64 otherScore)
+		{
+			If (holdScore > otherScore)
+				Return 1
+			If (holdScore < otherScore)
+				Return 0
+			Return NameBefore(SymName(hold), SymName(other))
+		}
+
+		Void SortMatches()
+		{
+			UInt_64 *m = (UInt_64 *)g_matches
+			UInt_64 *sc = (UInt_64 *)g_scores
+			UInt_64 i = 1
+			While (i < g_match_n)
+			{
+				UInt_64 hold = m[i]
+				UInt_64 holdScore = sc[i]
+				UInt_64 j = i
+				While (j > 0)
+				{
+					If (MatchBefore(hold, holdScore, m[j - 1], sc[j - 1]) == 0)
+						Break
+					m[j] = m[j - 1]
+					sc[j] = sc[j - 1]
+					--j
+				}
+				m[j] = hold
+				sc[j] = holdScore
+				++i
+			}
+			Return
+		}
+
+		Void BuildMatches()
+		{
+			g_match_n = 0
+			Char_8 prefix[96]
+			UInt_64 buf = ehs::Buffer::Data()
+			UInt_64 i = 0
+			While (i < g_prefix_n && i + 1 < 96)
+			{
+				prefix[i] = ByteAt(buf, g_prefix_at + i)
+				++i
+			}
+			prefix[i] = 0
+			If (g_show_all != 0)
+				prefix[0] = 0
+			If (g_mode == 1)
+			{
+				If (g_owner[0] != 0)
+					CollectMembers(g_owner, prefix, 0)
+				SortMatches()
+				Return
+			}
+			If (g_mode == 2)
+			{
+				/* Values of an enum. */
+				UInt_64 en = EnumNamed(g_owner)
+				UInt_64 s = 0
+				If (en < SYM_MAX)
+				{
+					Char_8 full[160]
+					Qualify(full, SymParent(en), SymName(en))
+					If (EnumHidden(en) != 0)
+						s = g_sym_n
+					While (s < g_sym_n)
+					{
+						If (SymKind(s) == K_ENUMVAL)
+						{
+							If (StrEq(SymParent(s), full) != 0)
+								Consider(s, prefix)
+						}
+						++s
+					}
+					SortMatches()
+					Return
+				}
+				/* Namespace or class members, with the enums a class inherits. */
+				Char_8 ownerName[160]
+				ownerName[0] = 0
+				UInt_64 cls = ClassFrom(g_ns, g_owner)
+				If (cls == SYM_MAX)
+				{
+					Char_8 nsOwner[160]
+					Char_8 nsName[96]
+					SplitPath(g_owner, nsOwner, nsName)
+					FullName(ScopedSym(nsName, nsOwner, K_NS), ownerName)
+				}
+				If (cls < SYM_MAX)
+					Qualify(ownerName, SymParent(cls), SymName(cls))
+				While (s < g_sym_n)
+				{
+					UInt_64 k = SymKind(s)
+					If (k == K_NS || k == K_TYPE || k == K_ALIAS || k == K_FN || k == K_VAR || k == K_METHOD || k == K_FIELD || k == K_ENUMVAL)
+					{
+						UInt_64 mine = 0
+						If (k == K_TYPE && (SymFlags(s) & F_ENUM) != 0 && ownerName[0] != 0)
+						{
+							If (EnumHidden(s) == 0)
+								mine = ClassExtends(ownerName, SymParent(s))
+						}
+						ElIf (ownerName[0] != 0)
+							mine = StrEq(SymParent(s), ownerName)
+						ElIf (ParentIs(SymParent(s), g_owner) != 0 || StrEq(SymParent(s), g_owner) != 0)
+							mine = 1
+						If (mine != 0)
+							Consider(s, prefix)
+					}
+					++s
+				}
+				SortMatches()
+				Return
+			}
+			i = 0
+			While (i < g_sym_n)
+			{
+				UInt_64 k = SymKind(i)
+				If (k == K_METHOD || k == K_FIELD || k == K_ENUMVAL)
+				{
+					++i
+					Continue
+				}
+				/* Short names, plus the first segment is already a namespace symbol. */
+				Char_8 *parent = SymParent(i)
+				If (k == K_TYPE && (SymFlags(i) & F_ENUM) != 0)
+				{
+					/* The enum of a class has a short name only inside that class and the ones that extend it. */
+					If (TypeAt(parent, 0) < SYM_MAX)
+					{
+						If (EnumHidden(i) != 0 || ClassExtends(g_class, parent) == 0)
+						{
+							++i
+							Continue
+						}
+					}
+				}
+				If (parent[0] == 0 || StrEq(parent, g_ns) != 0 || k == K_KEYWORD || k == K_PRIM || k == K_NS || k == K_TYPE || k == K_ALIAS)
+					Consider(i, prefix)
+				++i
+			}
+			/* Members of the class that holds the caret, including inherited ones. */
+			If (g_class[0] != 0)
+				CollectMembers(g_class, prefix, 0)
+			/* Locals and parameters. */
+			i = 0
+			While (i < g_loc_n)
+			{
+				Char_8 *nm = (Char_8 *)(g_locs + i * 256)
+				If (MatchScore(nm, prefix) != 0)
+				{
+					/* Locals are not in the symbol table; add a temporary symbol. */
+					Char_8 *tp = (Char_8 *)(g_locs + i * 256 + 96)
+					UInt_64 before = g_sym_n
+					AddSym(nm, tp, "", K_VAR, 0)
+					If (g_sym_n > before)
+						Consider(before, prefix)
+				}
+				++i
+			}
+			SortMatches()
+			Return
+		}
+
+		Void NoteCaret(UInt_64 x, UInt_64 y, UInt_64 top, UInt_64 bot, UInt_64 left, UInt_64 right)
+		{
+			g_caret_x = x
+			g_caret_y = y
+			g_edit_top = top
+			g_edit_bot = bot
+			g_edit_left = left
+			g_edit_right = right
+			Return
+		}
+
+		UInt_64 IsOpen()
+		{
+			Return g_open
+		}
+
+		Void HideHover()
+		{
+			UInt_64 shown = g_hov_on
+			g_hov_on = 0
+			g_hov_wait = 0
+			g_hov_link = 0
+			g_hov_w = 0
+			g_hov_h = 0
+			If (shown != 0)
+				ehs::Window::MarkDirty()
+			Return
+		}
+
+		Void Close()
+		{
+			If (g_open != 0)
+			{
+				g_open = 0
+				g_forced = 0
+				g_show_all = 0
+				ehs::Window::MarkDirty()
+			}
+			Return
+		}
+
+		Void Refresh()
+		{
+			If (ehs::Buffer::Path()[0] == 0)
+			{
+				Close()
+				Return
+			}
+			If (CursorInCode() == 0)
+			{
+				Close()
+				Return
+			}
+			EnsureIndex()
+			CursorScope()
+			ScanLocals()
+			ReadContext()
+			If (g_forced == 0 && g_mode == 0 && g_prefix_n == 0)
+			{
+				Close()
+				Return
+			}
+			BuildMatches()
+			If (g_match_n == 0)
+			{
+				Close()
+				Return
+			}
+			g_sel = 0
+			g_top = 0
+			g_open = 1
+			ehs::Window::MarkDirty()
+			Return
+		}
+
+		Void Accept()
+		{
+			If (g_open == 0 || g_match_n == 0)
+				Return
+			UInt_64 *m = (UInt_64 *)g_matches
+			Char_8 *name = SymName(m[g_sel])
+			UInt_64 n = StrLen(name)
+			UInt_64 at = g_prefix_at
+			UInt_64 old = g_prefix_n
+			If (ehs::Buffer::Replace(at, old, name, n) == 0)
+			{
+				ehs::Buffer::SetCursor(at + n)
+			}
+			Close()
+			Return
+		}
+
+		UInt_64 SigOn()
+		{
+			Return g_sig_on
+		}
+
+		UInt_64 InRect(UInt_64 mx, UInt_64 my, UInt_64 x, UInt_64 y, UInt_64 w, UInt_64 h)
+		{
+			If (w == 0 || h == 0)
+				Return 0
+			If (mx < x || my < y)
+				Return 0
+			If (mx >= x + w || my >= y + h)
+				Return 0
+			Return 1
+		}
+
+		UInt_64 Hit(UInt_64 mx, UInt_64 my)
+		{
+			If (g_open == 0)
+				Return 0
+			If (InRect(mx, my, g_box_x, g_box_y, g_box_w, g_box_h) != 0)
+				Return 1
+			If (InRect(mx, my, g_tip_x, g_tip_y, g_tip_w, g_tip_h) != 0)
+				Return 1
+			Return 0
+		}
+
+		UInt_64 VisRows()
+		{
+			If (g_rows_vis == 0)
+				Return ROW_MAX
+			If (g_rows_vis > ROW_MAX)
+				Return ROW_MAX
+			Return g_rows_vis
+		}
+
+		UInt_64 ListHeight(UInt_64 rows)
+		{
+			Return rows * ROW_H + LIST_PAD * 2
+		}
+
+		UInt_64 RowsThatFit(UInt_64 px)
+		{
+			If (px <= LIST_PAD * 2)
+				Return 0
+			UInt_64 rows = (px - LIST_PAD * 2) / ROW_H
+			If (rows > ROW_MAX)
+				rows = ROW_MAX
+			Return rows
+		}
+
+		Void ClampTop()
+		{
+			UInt_64 vis = VisRows()
+			If (g_match_n <= vis)
+			{
+				g_top = 0
+				Return
+			}
+			If (g_top + vis > g_match_n)
+				g_top = g_match_n - vis
+			Return
+		}
+
+		Void AfterEdit()
+		{
+			g_forced = 0
+			g_show_all = 0
+			Refresh()
+			UInt_64 cur = ehs::Buffer::Cursor()
+			If (cur > 0)
+			{
+				UInt_64 ch = ByteAt(ehs::Buffer::Data(), cur - 1)
+				If (ch == 40)
+					g_sig_hide = 0
+				ElIf (ch == 44)
+					g_sig_hide = 0
+			}
+			Return
+		}
+
+		Void CycleOverload(UInt_64 down)
+		{
+			If (g_sig_n < 2)
+				Return
+			If (down != 0)
+			{
+				g_sig_i = g_sig_i + 1
+				If (g_sig_i >= g_sig_n)
+					g_sig_i = 0
+			}
+			Else
+			{
+				If (g_sig_i == 0)
+					g_sig_i = g_sig_n - 1
+				Else
+					g_sig_i = g_sig_i - 1
+			}
+			ehs::Window::MarkDirty()
+			Return
+		}
+
+		Void DismissSig()
+		{
+			If (g_sig_on == 0)
+				Return
+			g_sig_hide = 1
+			g_sig_hide_at = g_sig_at
+			g_sig_on = 0
+			g_sig_w = 0
+			g_sig_h = 0
+			ehs::Window::MarkDirty()
+			Return
+		}
+
+		Void KeepSelVisible()
+		{
+			If (g_sel < g_top)
+				g_top = g_sel
+			If (g_sel >= g_top + VisRows())
+				g_top = g_sel + 1 - VisRows()
+			ClampTop()
+			Return
+		}
+
+		Void MoveSel(UInt_64 down, UInt_64 step)
+		{
+			If (down != 0)
+			{
+				If (g_sel + step < g_match_n)
+					g_sel = g_sel + step
+				Else
+					If (g_match_n > 0)
+						g_sel = g_match_n - 1
+			}
+			Else
+			{
+				If (g_sel > step)
+					g_sel = g_sel - step
+				Else
+					g_sel = 0
+			}
+			KeepSelVisible()
+			ehs::Window::MarkDirty()
+			Return
+		}
+
+		UInt_64 SamePrefix(Char_8 *name)
+		{
+			UInt_64 buf = ehs::Buffer::Data()
+			UInt_64 i = 0
+			If (StrLen(name) != g_prefix_n)
+				Return 0
+			While (i < g_prefix_n)
+			{
+				If (name[i] != ByteAt(buf, g_prefix_at + i))
+					Return 0
+				++i
+			}
+			Return 1
+		}
+
+		/* 1 when the key was used by the popup or the overload list. */
+		UInt_64 OnKey(UInt_64 sym, UInt_64 utf)
+		{
+			If (sym == 32)
+			{
+				If (utf == 0)
+				{
+					If (ehs::Xkb::ShiftDown() != 0)
+					{
+						g_sig_hide = 0
+						ehs::Window::MarkDirty()
+						Return 1
+					}
+					If (g_open != 0)
+					{
+						If (g_show_all == 0)
+						{
+							If (g_prefix_n > 0)
+							{
+								If (g_match_n == 1)
+								{
+									UInt_64 *only = (UInt_64 *)g_matches
+									If (SamePrefix(SymName(only[0])) == 0)
+									{
+										Accept()
+										Return 1
+									}
+								}
+								g_show_all = 1
+								g_forced = 1
+								Refresh()
+								Return 1
+							}
+						}
+					}
+					g_forced = 1
+					Refresh()
+					If (g_match_n == 1)
+					{
+						If (g_prefix_n > 0)
+						{
+							UInt_64 *only = (UInt_64 *)g_matches
+							If (SamePrefix(SymName(only[0])) == 0)
+								Accept()
+						}
+					}
+					Return 1
+				}
+			}
+			If (g_open == 0)
+			{
+				If (g_sig_on != 0)
+				{
+					If (g_sig_n > 1)
+					{
+						If (sym == 65364)
+						{
+							CycleOverload(1)
+							Return 1
+						}
+						If (sym == 65362)
+						{
+							CycleOverload(0)
+							Return 1
+						}
+					}
+					If (sym == 65307)
+					{
+						DismissSig()
+						Return 1
+					}
+				}
+				Return 0
+			}
+			If (sym == 65307)
+			{
+				Close()
+				Return 1
+			}
+			If (sym == 65364)
+			{
+				MoveSel(1, 1)
+				Return 1
+			}
+			If (sym == 65362)
+			{
+				MoveSel(0, 1)
+				Return 1
+			}
+			If (sym == 65366)
+			{
+				MoveSel(1, VisRows())
+				Return 1
+			}
+			If (sym == 65365)
+			{
+				MoveSel(0, VisRows())
+				Return 1
+			}
+			If (sym == 65289 || sym == 65293)
+			{
+				Accept()
+				Return 1
+			}
+			If (sym == 65361 || sym == 65363 || sym == 65360 || sym == 65367)
+			{
+				Close()
+				Return 0
+			}
+			If (utf >= 32)
+			{
+				If (IsIdentChar(utf) == 0)
+				{
+					If (CommitChar(utf) != 0)
+					{
+						Accept()
+						ehs::Buffer::InsertChar(utf)
+						AfterEdit()
+						Return 1
+					}
+				}
+			}
+			Return 0
+		}
+
+		UInt_64 OnWheel(UInt_64 mx, UInt_64 my, UInt_64 down, UInt_64 up)
+		{
+			If (g_sig_on != 0)
+			{
+				If (g_sig_w != 0)
+				{
+					If (InRect(mx, my, g_sig_x, g_sig_y, g_sig_w, g_sig_h) != 0)
+					{
+						If (g_sig_n > 1)
+						{
+							If (down != 0)
+								CycleOverload(1)
+							ElIf (up != 0)
+								CycleOverload(0)
+						}
+						Return 1
+					}
+				}
+			}
+			If (g_open == 0)
+				Return 0
+			If (Hit(mx, my) == 0)
+				Return 0
+			If (down != 0)
+				g_top = g_top + down
+			If (up != 0)
+			{
+				If (g_top > up)
+					g_top = g_top - up
+				Else
+					g_top = 0
+			}
+			ClampTop()
+			If (g_sel < g_top)
+				g_sel = g_top
+			If (g_match_n > 0)
+			{
+				If (g_sel >= g_top + VisRows())
+					g_sel = g_top + VisRows() - 1
+				If (g_sel >= g_match_n)
+					g_sel = g_match_n - 1
+			}
+			ehs::Window::MarkDirty()
+			Return 1
+		}
+
+		Void OnMove(UInt_64 mx, UInt_64 my)
+		{
+			If (g_open == 0)
+				Return
+			If (InRect(mx, my, g_box_x, g_box_y, g_box_w, g_box_h) == 0)
+				Return
+			If (g_scroll_w != 0)
+			{
+				If (mx >= g_box_x + g_box_w - g_scroll_w)
+					Return
+			}
+			If (my < g_box_y + LIST_PAD)
+				Return
+			UInt_64 row = (my - g_box_y - LIST_PAD) / ROW_H
+			If (row >= VisRows())
+				Return
+			UInt_64 idx = g_top + row
+			If (idx >= g_match_n)
+				Return
+			If (idx == g_sel)
+				Return
+			g_sel = idx
+			ehs::Window::MarkDirty()
+			Return
+		}
+
+		UInt_64 OnClick(UInt_64 mx, UInt_64 my)
+		{
+			If (g_sig_on != 0)
+			{
+				If (g_sig_w != 0)
+				{
+					If (InRect(mx, my, g_sig_x, g_sig_y, g_sig_w, g_sig_h) != 0)
+					{
+						If (g_sig_n > 1)
+						{
+							If (g_sig_btn != 0)
+							{
+								If (InRect(mx, my, g_sig_up_x, g_sig_up_y, g_sig_btn, g_sig_btn) != 0)
+								{
+									CycleOverload(0)
+									Return 1
+								}
+								If (InRect(mx, my, g_sig_dn_x, g_sig_dn_y, g_sig_btn, g_sig_btn) != 0)
+								{
+									CycleOverload(1)
+									Return 1
+								}
+							}
+						}
+						Return 1
+					}
+				}
+			}
+			If (g_open == 0)
+				Return 0
+			If (Hit(mx, my) == 0)
+			{
+				Close()
+				Return 0
+			}
+			If (InRect(mx, my, g_tip_x, g_tip_y, g_tip_w, g_tip_h) != 0)
+				Return 1
+			If (g_scroll_w != 0 && mx >= g_box_x + g_box_w - g_scroll_w)
+			{
+				UInt_64 track = g_box_h - LIST_PAD * 2
+				If (track > 0 && g_match_n > VisRows())
+				{
+					UInt_64 rel = 0
+					If (my > g_box_y + LIST_PAD)
+						rel = my - g_box_y - LIST_PAD
+					If (rel > track)
+						rel = track
+					g_top = rel * (g_match_n - VisRows()) / track
+					ClampTop()
+					If (g_sel < g_top)
+						g_sel = g_top
+					If (g_sel >= g_top + VisRows())
+						g_sel = g_top + VisRows() - 1
+					ehs::Window::MarkDirty()
+				}
+				Return 1
+			}
+			If (my < g_box_y + LIST_PAD)
+				Return 1
+			UInt_64 row = (my - g_box_y - LIST_PAD) / ROW_H
+			If (row >= VisRows())
+				Return 1
+			UInt_64 idx = g_top + row
+			If (idx < g_match_n)
+			{
+				g_sel = idx
+				Accept()
+			}
+			Return 1
+		}
+
+		Void DrawBox(UInt_64 x, UInt_64 y, UInt_64 w, UInt_64 h, UInt_64 fill)
+		{
+			ehs::Draw::FillRect(x, y, w, h, fill)
+			ehs::Draw::HLine(x, y, w, COL_LIST_EDGE)
+			ehs::Draw::HLine(x, y + h - 1, w, COL_LIST_EDGE)
+			ehs::Draw::VLine(x, y, h, COL_LIST_EDGE)
+			ehs::Draw::VLine(x + w - 1, y, h, COL_LIST_EDGE)
+			Return
+		}
+
+		Void DrawCube(UInt_64 x, UInt_64 y, UInt_64 face, UInt_64 top, UInt_64 side)
+		{
+			UInt_64 edge = 4279900698
+			ehs::Draw::HLine(x + 4, y + 1, 7, edge)
+			ehs::Draw::PutPixel(x + 3, y + 2, edge)
+			ehs::Draw::HLine(x + 4, y + 2, 8, top)
+			ehs::Draw::PutPixel(x + 12, y + 2, edge)
+			ehs::Draw::PutPixel(x + 2, y + 3, edge)
+			ehs::Draw::HLine(x + 3, y + 3, 9, top)
+			ehs::Draw::PutPixel(x + 12, y + 3, edge)
+			ehs::Draw::PutPixel(x + 13, y + 3, edge)
+			ehs::Draw::PutPixel(x + 2, y + 4, edge)
+			ehs::Draw::HLine(x + 3, y + 4, 8, top)
+			ehs::Draw::PutPixel(x + 11, y + 4, side)
+			ehs::Draw::PutPixel(x + 12, y + 4, side)
+			ehs::Draw::PutPixel(x + 13, y + 4, edge)
+			UInt_64 row = 5
+			While (row < 13)
+			{
+				ehs::Draw::PutPixel(x + 1, y + row, edge)
+				ehs::Draw::FillRect(x + 2, y + row, 9, 1, face)
+				ehs::Draw::PutPixel(x + 11, y + row, side)
+				ehs::Draw::PutPixel(x + 12, y + row, side)
+				ehs::Draw::PutPixel(x + 13, y + row, edge)
+				++row
+			}
+			ehs::Draw::PutPixel(x + 2, y + 13, edge)
+			ehs::Draw::HLine(x + 3, y + 13, 8, side)
+			ehs::Draw::PutPixel(x + 12, y + 13, side)
+			ehs::Draw::PutPixel(x + 13, y + 13, edge)
+			ehs::Draw::HLine(x + 3, y + 14, 10, edge)
+			Return
+		}
+
+		Void DrawLock(UInt_64 x, UInt_64 y)
+		{
+			UInt_64 ink = COL_LOCK
+			UInt_64 edge = 4279900698
+			ehs::Draw::FillRect(x + 1, y + 3, 7, 6, edge)
+			ehs::Draw::VLine(x + 2, y + 1, 3, edge)
+			ehs::Draw::VLine(x + 6, y + 1, 3, edge)
+			ehs::Draw::HLine(x + 2, y, 5, edge)
+			ehs::Draw::FillRect(x + 2, y + 4, 5, 4, ink)
+			ehs::Draw::VLine(x + 3, y + 1, 3, ink)
+			ehs::Draw::VLine(x + 5, y + 1, 3, ink)
+			ehs::Draw::HLine(x + 3, y + 1, 3, ink)
+			ehs::Draw::PutPixel(x + 4, y + 5, edge)
+			ehs::Draw::PutPixel(x + 4, y + 6, edge)
+			Return
+		}
+
+		Void DrawProt(UInt_64 x, UInt_64 y)
+		{
+			UInt_64 ink = 4294959242
+			UInt_64 edge = 4279900698
+			ehs::Draw::PutPixel(x + 4, y, edge)
+			ehs::Draw::HLine(x + 3, y + 1, 3, edge)
+			ehs::Draw::HLine(x, y + 3, 9, edge)
+			ehs::Draw::HLine(x + 1, y + 4, 7, edge)
+			ehs::Draw::PutPixel(x + 2, y + 5, edge)
+			ehs::Draw::PutPixel(x + 6, y + 5, edge)
+			ehs::Draw::PutPixel(x + 1, y + 6, edge)
+			ehs::Draw::PutPixel(x + 7, y + 6, edge)
+			ehs::Draw::PutPixel(x + 4, y + 1, ink)
+			ehs::Draw::HLine(x + 3, y + 2, 3, ink)
+			ehs::Draw::HLine(x + 1, y + 3, 7, ink)
+			ehs::Draw::HLine(x + 2, y + 4, 5, ink)
+			ehs::Draw::PutPixel(x + 2, y + 5, ink)
+			ehs::Draw::PutPixel(x + 6, y + 5, ink)
+			ehs::Draw::PutPixel(x + 1, y + 6, ink)
+			ehs::Draw::PutPixel(x + 7, y + 6, ink)
+			Return
+		}
+
+		Void DrawStaticMark(UInt_64 x, UInt_64 y)
+		{
+			ehs::Draw::FillRect(x, y + 12, 5, 4, 4279900698)
+			ehs::Draw::HLine(x + 1, y + 13, 3, COL_LIST_TEXT)
+			ehs::Draw::HLine(x + 1, y + 15, 3, COL_LIST_TEXT)
+			Return
+		}
+
+		Void DrawKindIcon(UInt_64 x, UInt_64 y, UInt_64 kind, UInt_64 flags)
+		{
+			If (kind == K_METHOD || kind == K_FN)
+				DrawCube(x, y, COL_METHOD, 4291998954, 4286205856)
+			ElIf (kind == K_FIELD || kind == K_VAR)
+				DrawCube(x, y, COL_FIELD, 4292145407, 4283076542)
+			ElIf (kind == K_TYPE && (flags & F_ENUM) == 0)
+				DrawCube(x, y, COL_CLASS, 4294953050, 4289751568)
+			ElIf (kind == K_ALIAS)
+				DrawCube(x, y, COL_ALIAS, 4288603860, 4280979322)
+			ElIf (kind == K_NS)
+			{
+				ehs::Draw::PutPixel(x + 5, y + 2, COL_NS)
+				ehs::Draw::VLine(x + 4, y + 3, 4, COL_NS)
+				ehs::Draw::PutPixel(x + 3, y + 7, COL_NS)
+				ehs::Draw::PutPixel(x + 2, y + 8, COL_NS)
+				ehs::Draw::PutPixel(x + 3, y + 9, COL_NS)
+				ehs::Draw::VLine(x + 4, y + 10, 4, COL_NS)
+				ehs::Draw::PutPixel(x + 5, y + 14, COL_NS)
+				ehs::Draw::PutPixel(x + 10, y + 2, COL_NS)
+				ehs::Draw::VLine(x + 11, y + 3, 4, COL_NS)
+				ehs::Draw::PutPixel(x + 12, y + 7, COL_NS)
+				ehs::Draw::PutPixel(x + 13, y + 8, COL_NS)
+				ehs::Draw::PutPixel(x + 12, y + 9, COL_NS)
+				ehs::Draw::VLine(x + 11, y + 10, 4, COL_NS)
+				ehs::Draw::PutPixel(x + 10, y + 14, COL_NS)
+			}
+			ElIf (kind == K_ENUMVAL || kind == K_TYPE)
+			{
+				ehs::Draw::FillRect(x + 3, y + 3, 10, 2, COL_ENUM)
+				ehs::Draw::HLine(x + 3, y + 5, 10, 4284248676)
+				ehs::Draw::FillRect(x + 3, y + 7, 10, 2, COL_ENUM)
+				ehs::Draw::HLine(x + 3, y + 9, 10, 4284248676)
+				ehs::Draw::FillRect(x + 3, y + 11, 10, 2, COL_ENUM)
+				ehs::Draw::HLine(x + 3, y + 13, 10, 4284248676)
+			}
+			Else
+			{
+				ehs::Draw::FillRect(x + 2, y + 2, 12, 12, COL_KW)
+				ehs::Draw::HLine(x + 2, y + 2, 12, 4282802828)
+				ehs::Draw::FillRect(x + 4, y + 5, 8, 1, 4291618544)
+				ehs::Draw::FillRect(x + 4, y + 8, 8, 1, 4291618544)
+				ehs::Draw::FillRect(x + 4, y + 11, 5, 1, 4291618544)
+			}
+			If ((flags & F_STATIC) != 0)
+				DrawStaticMark(x, y)
+			If ((flags & F_PRIV) != 0)
+				DrawLock(x + 8, y + 8)
+			ElIf ((flags & F_PROT) != 0)
+				DrawProt(x + 7, y + 8)
+			Return
+		}
+
+		Void AppendCallSig(Char_8 *out, Char_8 *sig, UInt_64 cap)
+		{
+			Char_8 inner[200]
+			UInt_64 n = StrLen(sig)
+			UInt_64 a = 0
+			UInt_64 b = n
+			If (n > 0 && sig[0] == 40)
+			{
+				a = 1
+				If (b > a && sig[b - 1] == 41)
+					--b
+			}
+			While (a < b && IsSpace(sig[a]) != 0)
+				++a
+			While (b > a && IsSpace(sig[b - 1]) != 0)
+				--b
+			UInt_64 i = 0
+			While (a < b && i + 1 < 200)
+			{
+				inner[i] = sig[a]
+				++i
+				++a
+			}
+			inner[i] = 0
+			Char_8 open[] = "("
+			Char_8 close[] = ")"
+			AppendZ(out, open, cap)
+			AppendZ(out, inner, cap)
+			AppendZ(out, close, cap)
+			Return
+		}
+
+		Void DetailOf(UInt_64 sym, Char_8 *out, UInt_64 cap)
+		{
+			out[0] = 0
+			UInt_64 kind = SymKind(sym)
+			Char_8 *tp = SymType(sym)
+			Char_8 *nm = SymName(sym)
+			UInt_64 fl = SymFlags(sym)
+			Char_8 sp[] = " "
+			Char_8 aliasLab[] = "Alias "
+			Char_8 ns[] = "Namespace "
+			Char_8 cls[] = "Class "
+			Char_8 strc[] = "Struct "
+			Char_8 ifc[] = "Interface "
+			Char_8 enm[] = "Enum "
+			Char_8 stat[] = "Static "
+			If ((fl & F_STATIC) != 0)
+				AppendZ(out, stat, cap)
+			If (kind == K_METHOD || kind == K_FN)
+			{
+				If (tp[0] != 0)
+				{
+					AppendZ(out, tp, cap)
+					AppendZ(out, sp, cap)
+				}
+				AppendZ(out, nm, cap)
+				AppendCallSig(out, SymSig(sym), cap)
+				Return
+			}
+			If (kind == K_FIELD || kind == K_VAR || kind == K_ENUMVAL)
+			{
+				If (tp[0] != 0)
+				{
+					AppendZ(out, tp, cap)
+					AppendZ(out, sp, cap)
+				}
+				AppendZ(out, nm, cap)
+				Return
+			}
+			If (kind == K_ALIAS)
+			{
+				AppendZ(out, aliasLab, cap)
+				AppendZ(out, nm, cap)
+				If (tp[0] != 0)
+				{
+					Char_8 eq[] = " = "
+					AppendZ(out, eq, cap)
+					AppendZ(out, tp, cap)
+				}
+				Return
+			}
+			If (kind == K_NS)
+			{
+				AppendZ(out, ns, cap)
+				AppendZ(out, nm, cap)
+				Return
+			}
+			If (kind == K_TYPE)
+			{
+				If ((fl & F_ENUM) != 0)
+					AppendZ(out, enm, cap)
+				ElIf ((fl & F_STRUCT) != 0)
+					AppendZ(out, strc, cap)
+				ElIf ((fl & F_IFACE) != 0)
+					AppendZ(out, ifc, cap)
+				Else
+					AppendZ(out, cls, cap)
+				AppendZ(out, nm, cap)
+				If (tp[0] != 0)
+				{
+					Char_8 base[] = " : "
+					AppendZ(out, base, cap)
+					AppendZ(out, tp, cap)
+				}
+				Return
+			}
+			AppendZ(out, nm, cap)
+			Return
+		}
+
+		Void DrawName(UInt_64 x, UInt_64 y, Char_8 *name, UInt_64 right, UInt_64 selected)
+		{
+			Char_8 shown[96]
+			UInt_64 n = StrLen(name)
+			UInt_64 maxc = 0
+			If (right > x)
+				maxc = (right - x) / 12
+			If (n > maxc)
+				n = maxc
+			UInt_64 i = 0
+			While (i < n && i + 1 < 96)
+			{
+				shown[i] = name[i]
+				++i
+			}
+			shown[i] = 0
+			If (selected != 0)
+				ehs::Draw::SetBrush(COL_LIST_MATCH)
+			Else
+				ehs::Draw::SetBrush(COL_LIST_TEXT)
+			ehs::Draw::DrawText(x, y, shown)
+			If (g_prefix_n > 0 && g_prefix_n <= i)
+			{
+				UInt_64 buf = ehs::Buffer::Data()
+				UInt_64 same = 1
+				UInt_64 p = 0
+				While (p < g_prefix_n)
+				{
+					If (FoldCh(shown[p]) != FoldCh(ByteAt(buf, g_prefix_at + p)))
+						same = 0
+					++p
+				}
+				If (same != 0)
+				{
+					Char_8 pre[96]
+					p = 0
+					While (p < g_prefix_n)
+					{
+						pre[p] = shown[p]
+						++p
+					}
+					pre[p] = 0
+					ehs::Draw::SetBrush(COL_LIST_MATCH)
+					ehs::Draw::DrawText(x, y, pre)
+				}
+			}
+			Return
+		}
+
+		Void DrawTip(UInt_64 listX, UInt_64 listY, UInt_64 listW, UInt_64 selRow)
+		{
+			g_tip_w = 0
+			g_tip_h = 0
+			UInt_64 *m = (UInt_64 *)g_matches
+			UInt_64 sym = m[g_sel]
+			Char_8 detail[320]
+			DetailOf(sym, detail, 320)
+			Char_8 *parent = SymParent(sym)
+			UInt_64 lines = 1
+			If (parent[0] != 0)
+				lines = 2
+			UInt_64 wide = StrLen(detail)
+			If (parent[0] != 0)
+			{
+				Char_8 inlab[] = "in "
+				UInt_64 pw = StrLen(inlab) + StrLen(parent)
+				If (pw > wide)
+					wide = pw
+			}
+			UInt_64 tipW = wide * 12 + 36
+			If (tipW < 80)
+				tipW = 80
+			UInt_64 room = 0
+			If (g_edit_right > g_edit_left)
+				room = g_edit_right - g_edit_left
+			If (room > 24 && tipW > room - 8)
+				tipW = room - 8
+			UInt_64 tipH = lines * ROW_H + LIST_PAD * 2
+			UInt_64 tipX = listX + listW + 2
+			If (g_edit_right > g_edit_left && tipX + tipW > g_edit_right)
+			{
+				If (listX > tipW + 2)
+					tipX = listX - tipW - 2
+				Else
+					tipX = g_edit_left
+			}
+			UInt_64 tipY = listY + LIST_PAD + selRow * ROW_H
+			If (tipY + tipH > g_edit_bot && g_edit_bot > tipH)
+				tipY = g_edit_bot - tipH
+			If (tipY < g_edit_top)
+				tipY = g_edit_top
+			g_tip_x = tipX
+			g_tip_y = tipY
+			g_tip_w = tipW
+			g_tip_h = tipH
+			DrawBox(tipX, tipY, tipW, tipH, COL_TIP)
+			ehs::Draw::SetClip(tipX + 1, tipY + 1, tipX + tipW - 1, tipY + tipH - 1)
+			DrawKindIcon(tipX + 4, tipY + LIST_PAD + 5, SymKind(sym), SymFlags(sym))
+			ehs::Draw::SetBrush(COL_LIST_TEXT)
+			ehs::Draw::DrawText(tipX + 24, tipY + LIST_PAD, detail)
+			If (parent[0] != 0)
+			{
+				Char_8 line[200]
+				Char_8 inlab[] = "in "
+				line[0] = 0
+				AppendZ(line, inlab, 200)
+				AppendZ(line, parent, 200)
+				ehs::Draw::SetBrush(COL_LIST_MUTED)
+				ehs::Draw::DrawText(tipX + 24, tipY + LIST_PAD + ROW_H, line)
+			}
+			ehs::Draw::ClearClip()
+			Return
+		}
+
+		Void Draw()
+		{
+			If (g_open == 0 || g_match_n == 0)
+				Return
+			ClampTop()
+			UInt_64 rows = g_match_n - g_top
+			If (rows > VisRows())
+				rows = VisRows()
+			UInt_64 wide = 6
+			UInt_64 *m = (UInt_64 *)g_matches
+			UInt_64 i = 0
+			While (i < rows)
+			{
+				UInt_64 n = StrLen(SymName(m[g_top + i]))
+				If (n > wide)
+					wide = n
+				++i
+			}
+			g_scroll_w = 0
+			If (g_match_n > VisRows())
+				g_scroll_w = 12
+			UInt_64 boxW = wide * 12 + ICON_W + 20 + g_scroll_w
+			If (boxW < 160)
+				boxW = 160
+			If (boxW > 420)
+				boxW = 420
+			UInt_64 boxH = rows * ROW_H + LIST_PAD * 2
+			UInt_64 x = g_caret_x
+			UInt_64 y = g_caret_y + 26
+			If (g_list_laid != 0)
+				y = g_list_y
+			Else
+			{
+				If (g_sig_on != 0)
+				{
+					If (g_sig_h != 0)
+					{
+						If (g_sig_below != 0)
+							y = g_sig_y + g_sig_h + 2
+					}
+				}
+				If (y + boxH > g_edit_bot && g_caret_y > boxH)
+					y = g_caret_y - boxH
+			}
+			If (g_edit_right > g_edit_left && x + boxW > g_edit_right)
+			{
+				If (g_edit_right > boxW)
+					x = g_edit_right - boxW
+			}
+			g_box_x = x
+			g_box_y = y
+			g_box_w = boxW
+			g_box_h = boxH
+			ehs::Draw::FillRect(x + 2, y + boxH, boxW, 2, 4278190080)
+			ehs::Draw::FillRect(x + boxW, y + 2, 2, boxH, 4278190080)
+			DrawBox(x, y, boxW, boxH, COL_LIST)
+			i = 0
+			While (i < rows)
+			{
+				UInt_64 idx = g_top + i
+				UInt_64 ry = y + LIST_PAD + i * ROW_H
+				UInt_64 selected = 0
+				If (idx == g_sel)
+				{
+					selected = 1
+					ehs::Draw::FillRect(x + 1, ry, boxW - 2 - g_scroll_w, ROW_H, COL_LIST_SEL)
+				}
+				DrawKindIcon(x + 3, ry + 5, SymKind(m[idx]), SymFlags(m[idx]))
+				DrawName(x + 3 + ICON_W, ry, SymName(m[idx]), x + boxW - 4 - g_scroll_w, selected)
+				++i
+			}
+			If (g_scroll_w != 0)
+			{
+				UInt_64 sx = x + boxW - g_scroll_w
+				ehs::Draw::FillRect(sx, y + 1, g_scroll_w - 1, boxH - 2, COL_SCROLL)
+				UInt_64 track = boxH - LIST_PAD * 2
+				UInt_64 thumb = track * VisRows() / g_match_n
+				If (thumb < 16)
+					thumb = 16
+				If (thumb > track)
+					thumb = track
+				UInt_64 span = track - thumb
+				UInt_64 ty = y + LIST_PAD
+				If (g_match_n > VisRows() && span > 0)
+					ty = ty + span * g_top / (g_match_n - VisRows())
+				ehs::Draw::FillRect(sx + 2, ty, g_scroll_w - 5, thumb, COL_THUMB)
+			}
+			UInt_64 selRow = 0
+			If (g_sel >= g_top)
+				selRow = g_sel - g_top
+			DrawTip(x, y, boxW, selRow)
+			Return
+		}
+
+		Void Invalidate()
+		{
+			g_ready = 0
+			g_sig_on = 0
+			HideHover()
+			Close()
+			Return
+		}
+
+		UInt_64 CallByte(UInt_64 buf, UInt_64 i)
+		{
+			Return ByteAt(buf, i)
+		}
+
+		/* Walk back from a call '(' to the callee, including . -> and :: . */
+		UInt_64 CallName(UInt_64 buf, UInt_64 openAt, Char_8 *out, UInt_64 cap)
+		{
+			out[0] = 0
+			If (openAt == 0)
+				Return 0
+			UInt_64 at = openAt
+			While (at > 0 && IsSpace(CallByte(buf, at - 1)) != 0)
+				--at
+			If (at > 0 && CallByte(buf, at - 1) == 62)
+			{
+				UInt_64 depth = 0
+				While (at > 0)
+				{
+					--at
+					UInt_64 ch = CallByte(buf, at)
+					If (ch == 62)
+						++depth
+					ElIf (ch == 60)
+					{
+						If (depth > 0)
+							--depth
+						If (depth == 0)
+							Break
+					}
+				}
+				While (at > 0 && IsSpace(CallByte(buf, at - 1)) != 0)
+					--at
+			}
+			UInt_64 end = at
+			While (at > 0)
+			{
+				UInt_64 ch = CallByte(buf, at - 1)
+				If (IsIdentChar(ch) != 0 || ch == 58 || ch == 46 || ch == 62 || ch == 45)
+					--at
+				Else
+					Break
+			}
+			UInt_64 n = 0
+			While (at < end && n + 1 < cap)
+			{
+				out[n] = CallByte(buf, at)
+				++n
+				++at
+			}
+			out[n] = 0
+			Return n != 0
+		}
+
+		Void AddSig(UInt_64 sym)
+		{
+			If (g_sig_n >= 32)
+				Return
+			UInt_64 *s = (UInt_64 *)g_sigs
+			UInt_64 i = 0
+			While (i < g_sig_n)
+			{
+				If (StrEq(SymName(s[i]), SymName(sym)) != 0 && StrEq(SymSig(s[i]), SymSig(sym)) != 0 && SymParams(s[i]) == SymParams(sym))
+					Return
+				++i
+			}
+			s[g_sig_n] = sym
+			++g_sig_n
+			Return
+		}
+
+		UInt_64 MethodOn(Char_8 *owner, Char_8 *name)
+		{
+			If (owner[0] == 0)
+				Return 0
+			Char_8 at[160]
+			OwnerName(owner, at)
+			UInt_64 hop = 0
+			While (hop < 8)
+			{
+				UInt_64 exact = IsExact(at)
+				UInt_64 found = 0
+				UInt_64 i = 0
+				While (i < g_sym_n)
+				{
+					If (SymKind(i) == K_METHOD && StrEq(SymName(i), name) != 0)
+					{
+						If (Owns(at, exact, i) != 0)
+						{
+							AddSig(i)
+							found = 1
+						}
+					}
+					++i
+				}
+				If (found != 0)
+					Return 1
+				If (ToBase(at) == 0)
+					Break
+				++hop
+			}
+			Return 0
+		}
+
+		UInt_64 TypeNamed(Char_8 *name, Char_8 *out)
+		{
+			UInt_64 cls = ClassFrom(g_ns, name)
+			If (cls < SYM_MAX)
+			{
+				FullName(cls, out)
+				Return 1
+			}
+			Char_8 base[160]
+			BaseType(name, base)
+			UInt_64 i = 0
+			While (i < g_sym_n)
+			{
+				UInt_64 k = SymKind(i)
+				If (k == K_TYPE || k == K_ALIAS)
+				{
+					Char_8 qual[160]
+					Qualify(qual, SymParent(i), SymName(i))
+					If (StrEq(SymName(i), base) != 0 || StrEq(qual, base) != 0 || StrEq(SymName(i), name) != 0 || StrEq(qual, name) != 0)
+					{
+						BaseType(qual, out)
+						If (out[0] == 0)
+							CopyZ(out, qual, 160)
+						Return 1
+					}
+				}
+				++i
+			}
+			Return 0
+		}
+
+		Void CollectCall(Char_8 *chain)
+		{
+			g_sig_n = 0
+			Char_8 piece[96]
+			Char_8 type[160]
+			type[0] = 0
+			UInt_64 n = StrLen(chain)
+			UInt_64 i = 0
+			UInt_64 first = 1
+			UInt_64 method = 0
+			Char_8 last[96]
+			last[0] = 0
+			While (i <= n)
+			{
+				UInt_64 pn = 0
+				While (i < n && chain[i] != 46 && !(chain[i] == 45 && chain[i + 1] == 62) && !(chain[i] == 58 && chain[i + 1] == 58))
+				{
+					If (pn + 1 < 96)
+					{
+						piece[pn] = chain[i]
+						++pn
+					}
+					++i
+				}
+				piece[pn] = 0
+				CopyZ(last, piece, 96)
+				If (i >= n)
+					Break
+				If (first != 0)
+				{
+					If (LookupType(piece, type) == 0)
+					{
+						/* Namespace or type qualifier, such as asl::Console::WriteLn. */
+						CopyZ(type, piece, 160)
+					}
+					first = 0
+				}
+				ElIf (piece[0] != 0)
+				{
+					Char_8 next[160]
+					If (method != 0)
+					{
+						If (MemberType(type, piece, next) != 0)
+							CopyZ(type, next, 160)
+						Else
+							type[0] = 0
+					}
+					Else
+					{
+						Char_8 qual[160]
+						Qualify(qual, type, piece)
+						CopyZ(type, qual, 160)
+					}
+				}
+				If (chain[i] == 46 || chain[i] == 45)
+					method = 1
+				Else
+					method = 0
+				If (chain[i] == 58)
+					i = i + 2
+				ElIf (chain[i] == 45)
+					i = i + 2
+				Else
+					++i
+			}
+			CopyZ(g_sig_name, last, 96)
+			If (last[0] == 0)
+				Return
+			If (method != 0)
+			{
+				Char_8 owner[160]
+				/* The receiver is everything before the last . or -> . */
+				CopyZ(owner, type, 160)
+				MethodOn(owner, last)
+				Return
+			}
+			/* Free function, or a constructor named by its type. */
+			Char_8 parent[160]
+			parent[0] = 0
+			UInt_64 cut = 0
+			i = 0
+			While (chain[i] != 0)
+			{
+				If (chain[i] == 58 && chain[i + 1] == 58)
+					cut = i
+				++i
+			}
+			If (cut != 0)
+			{
+				i = 0
+				While (i < cut && i + 1 < 160)
+				{
+					parent[i] = chain[i]
+					++i
+				}
+				parent[i] = 0
+			}
+			If (parent[0] == 0 && g_class[0] != 0)
+			{
+				If (MethodOn(g_class, last) != 0)
+					Return
+			}
+			/* The constructors of one class. */
+			UInt_64 cls = ClassFrom(g_ns, chain)
+			If (cls < SYM_MAX)
+			{
+				Char_8 full[160]
+				FullName(cls, full)
+				If (MethodOn(full, SymName(cls)) != 0)
+				{
+					CopyZ(g_sig_name, SymName(cls), 96)
+					Return
+				}
+			}
+			/* A method named through its class, or the overloads in the nearest namespace. */
+			UInt_64 holder = ClassFrom(g_ns, parent)
+			If (holder < SYM_MAX)
+			{
+				Char_8 full[160]
+				FullName(holder, full)
+				If (MethodOn(full, last) != 0)
+					Return
+			}
+			UInt_64 near = ScopedSym(last, parent, K_FN)
+			UInt_64 s = 0
+			If (near < SYM_MAX)
+			{
+				While (s < g_sym_n)
+				{
+					If (SymKind(s) == K_FN && StrEq(SymName(s), last) != 0)
+					{
+						If (StrEq(SymParent(s), SymParent(near)) != 0)
+							AddSig(s)
+					}
+					++s
+				}
+				Return
+			}
+			While (s < g_sym_n)
+			{
+				If ((SymKind(s) == K_FN || SymKind(s) == K_METHOD) && StrEq(SymName(s), last) != 0)
+				{
+					If (parent[0] == 0 || ParentIs(SymParent(s), parent) != 0 || StrEq(SymParent(s), parent) != 0)
+						AddSig(s)
+				}
+				++s
+			}
+			If (g_sig_n != 0)
+				Return
+			Char_8 ty[160]
+			If (TypeNamed(chain, ty) != 0)
+			{
+				Char_8 *shortTy = ty
+				i = 0
+				While (ty[i] != 0)
+				{
+					If (ty[i] == 58 && ty[i + 1] == 58)
+						shortTy = ty + i + 2
+					++i
+				}
+				MethodOn(ty, shortTy)
+				CopyZ(g_sig_name, shortTy, 96)
+			}
+			Return
+		}
+
+		UInt_64 BareChain(Char_8 *chain)
+		{
+			UInt_64 i = 0
+			If (chain[0] == 0)
+				Return 0
+			While (chain[i] != 0)
+			{
+				If (chain[i] == 46)
+					Return 0
+				If (chain[i] == 58)
+					Return 0
+				If (chain[i] == 45)
+					Return 0
+				++i
+			}
+			Return 1
+		}
+
+		UInt_64 InFnBody()
+		{
+			UInt_64 buf = ehs::Buffer::Data()
+			UInt_64 i = ehs::Buffer::Cursor()
+			UInt_64 depth = 0
+			If (buf == 0)
+				Return 0
+			While (i > 0)
+			{
+				--i
+				UInt_64 ch = ByteAt(buf, i)
+				If (ch == 125)
+					++depth
+				ElIf (ch == 123)
+				{
+					If (depth == 0)
+						Return 1
+					--depth
+				}
+			}
+			Return 0
+		}
+
+		UInt_64 TypeBeforeCall(UInt_64 buf, UInt_64 openAt, Char_8 *out, UInt_64 cap)
+		{
+			out[0] = 0
+			UInt_64 at = openAt
+			While (at > 0)
+			{
+				If (IsSpace(ByteAt(buf, at - 1)) == 0)
+					Break
+				--at
+			}
+			If (at == 0)
+				Return 0
+			If (IsIdentChar(ByteAt(buf, at - 1)) == 0)
+				Return 0
+			While (at > 0)
+			{
+				If (IsIdentChar(ByteAt(buf, at - 1)) == 0)
+					Break
+				--at
+			}
+			While (at > 0)
+			{
+				If (IsSpace(ByteAt(buf, at - 1)) == 0)
+					Break
+				--at
+			}
+			While (at > 0)
+			{
+				UInt_64 mark = ByteAt(buf, at - 1)
+				If (mark != 42)
+				{
+					If (mark != 38)
+						Break
+				}
+				--at
+				While (at > 0)
+				{
+					If (IsSpace(ByteAt(buf, at - 1)) == 0)
+						Break
+					--at
+				}
+			}
+			UInt_64 end = at
+			If (end == 0)
+				Return 0
+			If (ByteAt(buf, end - 1) == 62)
+			{
+				UInt_64 depth = 0
+				While (at > 0)
+				{
+					--at
+					UInt_64 ch = ByteAt(buf, at)
+					If (ch == 62)
+						++depth
+					ElIf (ch == 60)
+					{
+						If (depth > 0)
+							--depth
+						If (depth == 0)
+							Break
+					}
+				}
+			}
+			While (at > 0)
+			{
+				If (IsIdentChar(ByteAt(buf, at - 1)) == 0)
+					Break
+				--at
+			}
+			While (at >= 2)
+			{
+				If (ByteAt(buf, at - 1) != 58)
+					Break
+				If (ByteAt(buf, at - 2) != 58)
+					Break
+				at = at - 2
+				While (at > 0)
+				{
+					If (IsIdentChar(ByteAt(buf, at - 1)) == 0)
+						Break
+					--at
+				}
+			}
+			If (at >= end)
+				Return 0
+			UInt_64 n = 0
+			While (at < end)
+			{
+				If (n + 1 < cap)
+				{
+					out[n] = ByteAt(buf, at)
+					++n
+				}
+				++at
+			}
+			out[n] = 0
+			Return n != 0
+		}
+
+		Void UseConstructors(Char_8 *declared)
+		{
+			Char_8 ty[160]
+			If (TypeNamed(declared, ty) == 0)
+				Return
+			Char_8 *shortTy = ty
+			UInt_64 i = 0
+			While (ty[i] != 0)
+			{
+				If (ty[i] == 58)
+				{
+					If (ty[i + 1] == 58)
+						shortTy = ty + i + 2
+				}
+				++i
+			}
+			g_sig_n = 0
+			MethodOn(ty, shortTy)
+			If (g_sig_n != 0)
+				CopyZ(g_sig_name, shortTy, 96)
+			Return
+		}
+
+		Void RefreshSig()
+		{
+			UInt_64 keepAt = g_sig_at
+			UInt_64 keepArg = g_sig_arg
+			UInt_64 keepI = g_sig_i
+			g_sig_on = 0
+			If (ehs::Buffer::Path()[0] == 0)
+			{
+				g_sig_hide = 0
+				Return
+			}
+			If (CursorInComment() != 0)
+			{
+				g_sig_hide = 0
+				Return
+			}
+			EnsureIndex()
+			CursorScope()
+			ScanLocals()
+			UInt_64 buf = ehs::Buffer::Data()
+			UInt_64 cur = ehs::Buffer::Cursor()
+			UInt_64 stack = ehs::Libc::Malloc(16 * 16)
+			If (stack == 0)
+				Return
+			UInt_64 *opens = (UInt_64 *)stack
+			UInt_64 *args = (UInt_64 *)(stack + 128)
+			UInt_64 depth = 0
+			UInt_64 i = 0
+			UInt_64 str = 0
+			While (i < cur)
+			{
+				UInt_64 ch = ByteAt(buf, i)
+				If (str == 0 && ch == 47 && i + 1 < cur && ByteAt(buf, i + 1) == 47)
+				{
+					While (i < cur && ByteAt(buf, i) != 10)
+						++i
+					Continue
+				}
+				If (str == 0 && ch == 47 && i + 1 < cur && ByteAt(buf, i + 1) == 42)
+				{
+					i = i + 2
+					While (i + 1 < cur && !(ByteAt(buf, i) == 42 && ByteAt(buf, i + 1) == 47))
+						++i
+					If (i + 1 < cur)
+						i = i + 2
+					Continue
+				}
+				If (ch == 34 && (i == 0 || ByteAt(buf, i - 1) != 92))
+					str = 1 - str
+				If (str != 0)
+				{
+					++i
+					Continue
+				}
+				If (ch == 40 && depth < 16)
+				{
+					opens[depth] = i
+					args[depth] = 0
+					++depth
+				}
+				ElIf (ch == 41 && depth > 0)
+					--depth
+				ElIf (ch == 44 && depth > 0)
+					args[depth - 1] = args[depth - 1] + 1
+				++i
+			}
+			While (depth > 0)
+			{
+				--depth
+				Char_8 chain[160]
+				If (CallName(buf, opens[depth], chain, 160) == 0)
+					Continue
+				Char_8 kwIf[] = "If"
+				Char_8 kwEl[] = "ElIf"
+				Char_8 kwWh[] = "While"
+				Char_8 kwFor[] = "For"
+				Char_8 kwSw[] = "Switch"
+				If (StrEq(chain, kwIf) != 0 || StrEq(chain, kwEl) != 0 || StrEq(chain, kwWh) != 0 || StrEq(chain, kwFor) != 0 || StrEq(chain, kwSw) != 0)
+					Continue
+				CollectCall(chain)
+				If (BareChain(chain) != 0)
+				{
+					If (InFnBody() != 0)
+					{
+						Char_8 declared[160]
+						If (TypeBeforeCall(buf, opens[depth], declared, 160) != 0)
+							UseConstructors(declared)
+					}
+				}
+				If (g_sig_n == 0)
+					Continue
+				g_sig_arg = args[depth]
+				g_sig_at = opens[depth]
+				If (keepAt == g_sig_at && keepArg == g_sig_arg && keepI < g_sig_n)
+					g_sig_i = keepI
+				Else
+				{
+					g_sig_i = 0
+					/* Prefer an overload that still has this parameter. */
+					UInt_64 typed = 0
+					UInt_64 p = opens[depth] + 1
+					While (p < cur)
+					{
+						If (IsSpace(ByteAt(buf, p)) == 0)
+							typed = 1
+						++p
+					}
+					UInt_64 pick = g_sig_n
+					UInt_64 s = 0
+					While (s < g_sig_n)
+					{
+						UInt_64 *sg = (UInt_64 *)g_sigs
+						UInt_64 pc = SymParams(sg[s])
+						UInt_64 fits = 0
+						If (typed == 0 && g_sig_arg == 0)
+							fits = 1
+						ElIf (pc > g_sig_arg)
+							fits = 1
+						If (fits != 0)
+						{
+							If (pick == g_sig_n || pc < SymParams(sg[pick]))
+								pick = s
+						}
+						++s
+					}
+					If (pick < g_sig_n)
+						g_sig_i = pick
+				}
+				g_sig_on = 1
+				If (g_sig_hide != 0)
+				{
+					If (g_sig_at == g_sig_hide_at)
+						g_sig_on = 0
+					Else
+						g_sig_hide = 0
+				}
+				ehs::Libc::Free(stack)
+				Return
+			}
+			ehs::Libc::Free(stack)
+			g_sig_hide = 0
+			Return
+		}
+
+		UInt_64 SigSym()
+		{
+			UInt_64 *sg = (UInt_64 *)g_sigs
+			Return sg[g_sig_i]
+		}
+
+		UInt_64 EmitSig(UInt_64 x, UInt_64 y, UInt_64 right, Char_8 *text, UInt_64 color, UInt_64 bold, UInt_64 draw)
+		{
+			UInt_64 n = StrLen(text)
+			If (draw != 0)
+			{
+				If (x < right)
+				{
+					ehs::Draw::SetBrush(color)
+					ehs::Draw::DrawText(x, y, text)
+					If (bold != 0)
+						ehs::Draw::DrawText(x + 1, y, text)
+				}
+			}
+			Return x + n * 12
+		}
+
+		/* 1 when the keyword introduces a type or a namespace, so the names after it are not variables. */
+		UInt_64 IsDeclWord(Char_8 *word)
+		{
+			Char_8 kwEnum[] = "Enum"
+			Char_8 kwClass[] = "Class"
+			Char_8 kwStruct[] = "Struct"
+			Char_8 kwIface[] = "Interface"
+			Char_8 kwNs[] = "Namespace"
+			Char_8 kwAlias[] = "Alias"
+			If (StrEq(word, kwEnum) != 0)
+				Return 1
+			If (StrEq(word, kwClass) != 0)
+				Return 1
+			If (StrEq(word, kwStruct) != 0)
+				Return 1
+			If (StrEq(word, kwIface) != 0)
+				Return 1
+			If (StrEq(word, kwNs) != 0)
+				Return 1
+			If (StrEq(word, kwAlias) != 0)
+				Return 1
+			Return 0
+		}
+
+		UInt_64 SigWordColor(Char_8 *word, UInt_64 name)
+		{
+			If (name != 0)
+				Return COL_FIELD
+			Char_8 kwConst[] = "Const"
+			Char_8 kwMv[] = "Mv"
+			Char_8 kwStatic[] = "Static"
+			If (IsDeclWord(word) != 0)
+				Return COL_KW
+			If (StrEq(word, kwStatic) != 0)
+				Return COL_KW
+			If (StrEq(word, kwConst) != 0)
+				Return COL_KW
+			If (StrEq(word, kwMv) != 0)
+				Return COL_KW
+			If (IsPrim(word) != 0)
+				Return COL_KW
+			Return COL_ALIAS
+		}
+
+		UInt_64 PaintPiece(UInt_64 x, UInt_64 y, UInt_64 right, Char_8 *piece, UInt_64 bold, UInt_64 draw)
+		{
+			UInt_64 idents = 0
+			UInt_64 i = 0
+			While (piece[i] != 0)
+			{
+				If (IsIdentStart(piece[i]) != 0)
+				{
+					++idents
+					While (IsIdentChar(piece[i]) != 0)
+						++i
+				}
+				Else
+					++i
+			}
+			UInt_64 seen = 0
+			UInt_64 names = 1
+			i = 0
+			While (piece[i] != 0)
+			{
+				If (IsIdentStart(piece[i]) != 0)
+				{
+					Char_8 word[96]
+					UInt_64 wn = 0
+					While (IsIdentChar(piece[i]) != 0)
+					{
+						If (wn + 1 < 96)
+						{
+							word[wn] = piece[i]
+							++wn
+						}
+						++i
+					}
+					word[wn] = 0
+					++seen
+					If (seen == 1)
+					{
+						If (IsDeclWord(word) != 0)
+							names = 0
+					}
+					UInt_64 name = 0
+					If (idents >= 2)
+					{
+						If (seen == idents)
+							name = names
+					}
+					x = EmitSig(x, y, right, word, SigWordColor(word, name), bold, draw)
+				}
+				Else
+				{
+					Char_8 one[2]
+					one[0] = piece[i]
+					one[1] = 0
+					x = EmitSig(x, y, right, one, COL_LIST_TEXT, bold, draw)
+					++i
+				}
+			}
+			Return x
+		}
+
+		Void ShortQual(Char_8 *qual, Char_8 *out)
+		{
+			Char_8 *shortName = qual
+			UInt_64 i = 0
+			While (qual[i] != 0)
+			{
+				If (qual[i] == 58)
+				{
+					If (qual[i + 1] == 58)
+						shortName = qual + i + 2
+				}
+				++i
+			}
+			UInt_64 n = 0
+			While (shortName[n] != 0)
+			{
+				If (shortName[n] == 60)
+					Break
+				If (n + 1 < 96)
+					out[n] = shortName[n]
+				++n
+			}
+			If (n > 95)
+				n = 95
+			out[n] = 0
+			Return
+		}
+
+		UInt_64 PaintRetTypes(UInt_64 x, UInt_64 y, UInt_64 right, Char_8 *tp, UInt_64 draw)
+		{
+			UInt_64 i = 0
+			While (tp[i] != 0)
+			{
+				While (tp[i] == 32)
+					++i
+				UInt_64 start = i
+				UInt_64 depth = 0
+				While (tp[i] != 0)
+				{
+					If (tp[i] == 60)
+						++depth
+					ElIf (tp[i] == 62)
+					{
+						If (depth > 0)
+							--depth
+					}
+					ElIf (tp[i] == 44)
+					{
+						If (depth == 0)
+							Break
+					}
+					++i
+				}
+				UInt_64 end = i
+				While (end > start && tp[end - 1] == 32)
+					--end
+				UInt_64 k = start
+				While (k < end)
+				{
+					If (IsIdentStart(tp[k]) != 0)
+					{
+						Char_8 word[96]
+						UInt_64 wn = 0
+						While (k < end)
+						{
+							If (IsIdentChar(tp[k]) == 0)
+								Break
+							If (wn + 1 < 96)
+							{
+								word[wn] = tp[k]
+								++wn
+							}
+							++k
+						}
+						word[wn] = 0
+						x = EmitSig(x, y, right, word, SigWordColor(word, 0), 0, draw)
+					}
+					Else
+					{
+						Char_8 one[2]
+						one[0] = tp[k]
+						one[1] = 0
+						x = EmitSig(x, y, right, one, COL_LIST_TEXT, 0, draw)
+						++k
+					}
+				}
+				If (tp[i] == 44)
+				{
+					Char_8 comma[] = ", "
+					x = EmitSig(x, y, right, comma, COL_LIST_TEXT, 0, draw)
+					++i
+				}
+			}
+			Return x
+		}
+
+		UInt_64 PaintDecl(UInt_64 sym, UInt_64 x, UInt_64 y, UInt_64 right, UInt_64 draw, UInt_64 boldArg)
+		{
+			Char_8 *tp = SymType(sym)
+			Char_8 sp[] = " "
+			Char_8 *parent = SymParent(sym)
+			UInt_64 ctor = 0
+			If (parent[0] != 0)
+			{
+				Char_8 owner[96]
+				ShortQual(parent, owner)
+				If (StrEq(owner, SymName(sym)) != 0)
+					ctor = 1
+			}
+			If (ctor == 0)
+			{
+				If (tp[0] != 0)
+				{
+					x = PaintRetTypes(x, y, right, tp, draw)
+					x = EmitSig(x, y, right, sp, COL_LIST_TEXT, 0, draw)
+				}
+			}
+			If (ctor == 0)
+			{
+				If (parent[0] != 0)
+				{
+					Char_8 owner[96]
+					ShortQual(parent, owner)
+					If (owner[0] != 0)
+					{
+						UInt_64 ownerColor = COL_ALIAS
+						If (SymKind(sym) == K_FN)
+							ownerColor = COL_NS
+						x = EmitSig(x, y, right, owner, ownerColor, 0, draw)
+						Char_8 sep[] = "."
+						If (SymKind(sym) != K_METHOD)
+						{
+							sep[0] = 58
+							Char_8 both[] = "::"
+							x = EmitSig(x, y, right, both, COL_LIST_TEXT, 0, draw)
+						}
+						Else
+							x = EmitSig(x, y, right, sep, COL_LIST_TEXT, 0, draw)
+					}
+				}
+			}
+			x = EmitSig(x, y, right, SymName(sym), COL_FN, 0, draw)
+			Char_8 open[] = "("
+			x = EmitSig(x, y, right, open, COL_LIST_TEXT, 0, draw)
+			Char_8 *sig = SymSig(sym)
+			UInt_64 n = StrLen(sig)
+			UInt_64 i = 0
+			If (n > 0)
+			{
+				If (sig[0] == 40)
+				{
+					i = 1
+					If (sig[n - 1] == 41)
+						--n
+				}
+			}
+			While (i < n)
+			{
+				If (sig[i] != 32)
+					Break
+				++i
+			}
+			While (n > i)
+			{
+				If (sig[n - 1] != 32)
+					Break
+				--n
+			}
+			UInt_64 arg = 0
+			UInt_64 depth = 0
+			While (i < n)
+			{
+				UInt_64 start = i
+				While (i < n)
+				{
+					UInt_64 ch = sig[i]
+					If (ch == 40)
+						++depth
+					ElIf (ch == 60)
+						++depth
+					ElIf (ch == 41)
+					{
+						If (depth > 0)
+							--depth
+					}
+					ElIf (ch == 62)
+					{
+						If (depth > 0)
+							--depth
+					}
+					ElIf (ch == 44)
+					{
+						If (depth == 0)
+							Break
+					}
+					++i
+				}
+				Char_8 piece[160]
+				UInt_64 pn = 0
+				UInt_64 k = start
+				UInt_64 pieceEnd = i
+				While (k < pieceEnd)
+				{
+					If (sig[k] != 32)
+						Break
+					++k
+				}
+				While (pieceEnd > k)
+				{
+					If (sig[pieceEnd - 1] != 32)
+						Break
+					--pieceEnd
+				}
+				While (k < pieceEnd)
+				{
+					If (pn + 1 < 160)
+					{
+						piece[pn] = sig[k]
+						++pn
+					}
+					++k
+				}
+				piece[pn] = 0
+				UInt_64 bold = 0
+				If (arg == boldArg)
+					bold = 1
+				x = PaintPiece(x, y, right, piece, bold, draw)
+				If (i < n)
+				{
+					If (sig[i] == 44)
+					{
+						Char_8 comma[] = ", "
+						x = EmitSig(x, y, right, comma, COL_LIST_TEXT, 0, draw)
+						i = i + 1
+						If (i < n)
+						{
+							If (sig[i] == 32)
+								++i
+						}
+						++arg
+					}
+				}
+			}
+			Char_8 close[] = ")"
+			x = EmitSig(x, y, right, close, COL_LIST_TEXT, 0, draw)
+			Return x
+		}
+
+		UInt_64 PaintSigLine(UInt_64 x, UInt_64 y, UInt_64 right, UInt_64 draw)
+		{
+			Return PaintDecl(SigSym(), x, y, right, draw, g_sig_arg)
+		}
+
+		Void OfLabel(Char_8 *out, UInt_64 cur, UInt_64 total)
+		{
+			UInt_64 n = 0
+			If (cur >= 10)
+			{
+				out[n] = 48 + (cur / 10)
+				++n
+			}
+			out[n] = 48 + (cur % 10)
+			++n
+			out[n] = 32
+			++n
+			out[n] = 111
+			++n
+			out[n] = 102
+			++n
+			out[n] = 32
+			++n
+			If (total >= 10)
+			{
+				out[n] = 48 + (total / 10)
+				++n
+			}
+			out[n] = 48 + (total % 10)
+			++n
+			out[n] = 0
+			Return
+		}
+
+		Void DrawChev(UInt_64 x, UInt_64 y, UInt_64 up)
+		{
+			UInt_64 ink = COL_LIST_TEXT
+			If (up != 0)
+			{
+				ehs::Draw::PutPixel(x + 3, y, ink)
+				ehs::Draw::HLine(x + 2, y + 1, 3, ink)
+				ehs::Draw::HLine(x + 1, y + 2, 5, ink)
+				ehs::Draw::HLine(x, y + 3, 7, ink)
+			}
+			Else
+			{
+				ehs::Draw::HLine(x, y, 7, ink)
+				ehs::Draw::HLine(x + 1, y + 1, 5, ink)
+				ehs::Draw::HLine(x + 2, y + 2, 3, ink)
+				ehs::Draw::PutPixel(x + 3, y + 3, ink)
+			}
+			Return
+		}
+
+		Void DrawSigHelp()
+		{
+			RefreshSig()
+			g_sig_w = 0
+			g_sig_h = 0
+			g_sig_below = 0
+			g_sig_btn = 0
+			g_rows_vis = ROW_MAX
+			g_list_laid = 0
+			If (g_sig_on == 0)
+				Return
+			If (g_sig_n == 0)
+				Return
+			UInt_64 sym = SigSym()
+			Char_8 *parent = SymParent(sym)
+			UInt_64 lines = 1
+			If (parent[0] != 0)
+				lines = 2
+			UInt_64 sigW = PaintSigLine(0, 0, 100000, 0)
+			UInt_64 docW = 0
+			If (parent[0] != 0)
+			{
+				Char_8 inlab[] = "in "
+				docW = (StrLen(inlab) + StrLen(parent)) * 12
+			}
+			UInt_64 bodyW = sigW
+			If (docW > bodyW)
+				bodyW = docW
+			UInt_64 pagerW = 0
+			If (g_sig_n > 1)
+			{
+				If (lines > 1)
+					pagerW = 88
+				Else
+					pagerW = 120
+			}
+			UInt_64 boxW = pagerW + bodyW + 16
+			If (boxW < 120)
+				boxW = 120
+			UInt_64 room = 0
+			If (g_edit_right > g_edit_left)
+				room = g_edit_right - g_edit_left
+			If (room > 24)
+			{
+				If (boxW > room - 8)
+					boxW = room - 8
+			}
+			UInt_64 boxH = lines * ROW_H + 8
+			UInt_64 x = g_caret_x
+			If (g_edit_right > g_edit_left)
+			{
+				If (x + boxW > g_edit_right)
+				{
+					If (g_edit_right > boxW)
+						x = g_edit_right - boxW
+					Else
+						x = g_edit_left
+				}
+			}
+			If (x < g_edit_left)
+				x = g_edit_left
+			UInt_64 y = g_caret_y + 26
+			g_sig_below = 1
+			UInt_64 listOpen = 0
+			If (g_open != 0)
+			{
+				If (g_match_n != 0)
+					listOpen = 1
+			}
+			If (listOpen != 0)
+			{
+				UInt_64 fullRows = g_match_n
+				If (fullRows > ROW_MAX)
+					fullRows = ROW_MAX
+				UInt_64 fullH = ListHeight(fullRows)
+				UInt_64 rows = fullRows
+				UInt_64 listH = fullH
+				UInt_64 listY = y + boxH + 2
+				UInt_64 placed = 0
+				If (y + boxH + 2 + fullH <= g_edit_bot)
+					placed = 1
+				If (placed == 0)
+				{
+					UInt_64 pairH = boxH + 2 + fullH
+					If (g_caret_y > g_edit_top + pairH)
+					{
+						y = g_caret_y - pairH
+						g_sig_below = 0
+						listY = y + boxH + 2
+						placed = 1
+					}
+				}
+				If (placed == 0)
+				{
+					UInt_64 roomBelow = 0
+					If (g_edit_bot > y + boxH + 2)
+						roomBelow = g_edit_bot - (y + boxH + 2)
+					UInt_64 fit = RowsThatFit(roomBelow)
+					If (fit >= 1)
+					{
+						If (fit < g_match_n)
+							rows = fit
+						Else
+							rows = g_match_n
+						If (rows > ROW_MAX)
+							rows = ROW_MAX
+						listH = ListHeight(rows)
+						listY = y + boxH + 2
+						placed = 1
+					}
+				}
+				If (placed == 0)
+				{
+					If (g_caret_y > fullH)
+						listY = g_caret_y - fullH
+					Else
+						listY = g_edit_top
+					If (y + boxH > g_edit_bot)
+					{
+						If (g_caret_y > g_edit_top + boxH)
+						{
+							y = g_caret_y - boxH
+							g_sig_below = 0
+						}
+					}
+				}
+				g_rows_vis = rows
+				g_list_y = listY
+				g_list_laid = 1
+				ClampTop()
+				If (g_sel < g_top)
+					g_top = g_sel
+				If (g_sel >= g_top + rows)
+					g_top = g_sel + 1 - rows
+				ClampTop()
+			}
+			Else
+			{
+				If (y + boxH > g_edit_bot)
+				{
+					If (g_caret_y > g_edit_top + boxH)
+					{
+						y = g_caret_y - boxH
+						g_sig_below = 0
+					}
+				}
+			}
+			If (y < g_edit_top)
+				y = g_edit_top
+			g_sig_x = x
+			g_sig_y = y
+			g_sig_w = boxW
+			g_sig_h = boxH
+			ehs::Draw::FillRect(x + 2, y + boxH, boxW, 2, 4278190080)
+			ehs::Draw::FillRect(x + boxW, y + 2, 2, boxH, 4278190080)
+			DrawBox(x, y, boxW, boxH, COL_SIG)
+			ehs::Draw::SetClip(x + 1, y + 1, x + boxW - 1, y + boxH - 1)
+			UInt_64 textX = x + 8
+			If (g_sig_n > 1)
+			{
+				Char_8 lab[16]
+				OfLabel(lab, g_sig_i + 1, g_sig_n)
+				g_sig_btn = 16
+				If (lines > 1)
+				{
+					UInt_64 labW = StrLen(lab) * 12
+					UInt_64 labX = x + 8
+					If (pagerW > labW + 8)
+						labX = x + (pagerW - labW) / 2
+					g_sig_up_x = x + 28
+					g_sig_up_y = y + 4
+					g_sig_dn_x = x + 28
+					g_sig_dn_y = y + boxH - 18
+					DrawChev(x + 36, y + 8, 1)
+					ehs::Draw::SetBrush(COL_LIST_MUTED)
+					ehs::Draw::DrawText(labX, y + (boxH - 26) / 2, lab)
+					DrawChev(x + 36, y + boxH - 14, 0)
+					textX = x + pagerW
+				}
+				Else
+				{
+					UInt_64 mid = y + 4
+					g_sig_up_x = x + 6
+					g_sig_up_y = y + 5
+					g_sig_dn_x = x + 96
+					g_sig_dn_y = y + 5
+					DrawChev(x + 10, y + 11, 1)
+					ehs::Draw::SetBrush(COL_LIST_MUTED)
+					ehs::Draw::DrawText(x + 26, mid, lab)
+					DrawChev(x + 100, y + 11, 0)
+					textX = x + pagerW
+				}
+			}
+			PaintSigLine(textX, y + 4, x + boxW - 6, 1)
+			If (parent[0] != 0)
+			{
+				Char_8 line[200]
+				Char_8 inlab[] = "in "
+				line[0] = 0
+				AppendZ(line, inlab, 200)
+				AppendZ(line, parent, 200)
+				ehs::Draw::SetBrush(COL_LIST_MUTED)
+				ehs::Draw::DrawText(textX, y + 4 + ROW_H, line)
+			}
+			ehs::Draw::ClearClip()
+			Return
+		}
+
+		Char_8 *DefPath()
+		{
+			Return g_def_path
+		}
+
+		Char_8 *DefName()
+		{
+			Return g_def_name
+		}
+
+		UInt_64 DefLine()
+		{
+			Return g_def_line
+		}
+
+		UInt_64 SourceFile(Char_8 *path)
+		{
+			Char_8 ext[] = ".actx"
+			Return EndsWith(path, ext)
+		}
+
+		UInt_64 LineOfBuf(UInt_64 buf, UInt_64 pos)
+		{
+			UInt_64 line = 1
+			UInt_64 i = 0
+			While (i < pos)
+			{
+				If (ByteAt(buf, i) == 10)
+					++line
+				++i
+			}
+			Return line
+		}
+
+		UInt_64 WordAtBuf(UInt_64 buf, UInt_64 n, UInt_64 at, Char_8 *name)
+		{
+			UInt_64 i = 0
+			While (name[i] != 0)
+			{
+				If (at + i >= n)
+					Return 0
+				If (ByteAt(buf, at + i) != name[i])
+					Return 0
+				++i
+			}
+			If (at > 0 && IsIdentChar(ByteAt(buf, at - 1)) != 0)
+				Return 0
+			If (at + i < n && IsIdentChar(ByteAt(buf, at + i)) != 0)
+				Return 0
+			Return 1
+		}
+
+		UInt_64 HasWord(UInt_64 buf, UInt_64 n, Char_8 *name)
+		{
+			If (name[0] == 0)
+				Return 1
+			UInt_64 at = 0
+			While (at < n)
+			{
+				If (WordAtBuf(buf, n, at, name) != 0)
+					Return 1
+				++at
+			}
+			Return 0
+		}
+
+		Void ShortName(Char_8 *qual, Char_8 *out)
+		{
+			Char_8 *shortName = qual
+			UInt_64 i = 0
+			While (qual[i] != 0)
+			{
+				If (qual[i] == 58 && qual[i + 1] == 58)
+					shortName = qual + i + 2
+				++i
+			}
+			CopyZ(out, shortName, 96)
+			Return
+		}
+
+		/* Line of a declaration of name in this source, or 0. */
+		UInt_64 DeclLine(UInt_64 buf, UInt_64 n, Char_8 *name, UInt_64 kind)
+		{
+			UInt_64 line = 1
+			UInt_64 at = 0
+			UInt_64 lineAt = 0
+			While (at <= n)
+			{
+				If (at == n || ByteAt(buf, at) == 10)
+				{
+					UInt_64 p = lineAt
+					While (p < at && (ByteAt(buf, p) == 32 || ByteAt(buf, p) == 9))
+						++p
+					UInt_64 comment = 0
+					If (p + 1 < at && ByteAt(buf, p) == 47 && ByteAt(buf, p + 1) == 47)
+						comment = 1
+					If (comment == 0)
+					{
+						UInt_64 q = lineAt
+						While (q < at)
+						{
+							If (WordAtBuf(buf, n, q, name) != 0)
+							{
+								UInt_64 before = 0
+								If (q > 0)
+									before = ByteAt(buf, q - 1)
+								UInt_64 memberUse = 0
+								If (before == 46 || before == 62)
+									memberUse = 1
+								If (q >= 2 && ByteAt(buf, q - 1) == 58 && ByteAt(buf, q - 2) == 58)
+									memberUse = 0
+								If (memberUse == 0)
+								{
+									UInt_64 after = q + StrLen(name)
+									While (after < at && (ByteAt(buf, after) == 32 || ByteAt(buf, after) == 9))
+										++after
+									UInt_64 call = 0
+									If (after < at && ByteAt(buf, after) == 40)
+										call = 1
+									If (after < at && ByteAt(buf, after) == 60)
+										call = 1
+									UInt_64 typed = 0
+									If (kind == K_TYPE || kind == K_ALIAS || kind == K_NS)
+									{
+										Char_8 head[16]
+										UInt_64 h = 0
+										UInt_64 r = p
+										While (r < q && h + 1 < 16 && ByteAt(buf, r) != 32 && ByteAt(buf, r) != 9)
+										{
+											head[h] = ByteAt(buf, r)
+											++h
+											++r
+										}
+										head[h] = 0
+										Char_8 kwClass[] = "Class"
+										Char_8 kwStruct[] = "Struct"
+										Char_8 kwIface[] = "Interface"
+										Char_8 kwEnum[] = "Enum"
+										Char_8 kwAlias[] = "Alias"
+										Char_8 kwNs[] = "Namespace"
+										If (StrEq(head, kwClass) != 0 || StrEq(head, kwStruct) != 0 || StrEq(head, kwIface) != 0 || StrEq(head, kwEnum) != 0 || StrEq(head, kwAlias) != 0 || StrEq(head, kwNs) != 0)
+											typed = 1
+									}
+									ElIf (kind == K_FN || kind == K_METHOD)
+									{
+										If (call != 0)
+											typed = 1
+									}
+									Else
+									{
+										If (call == 0)
+											typed = 1
+									}
+									If (typed != 0)
+										Return line
+								}
+							}
+							++q
+						}
+					}
+					If (at == n)
+						Break
+					++line
+					lineAt = at + 1
+				}
+				++at
+			}
+			Return 0
+		}
+
+		UInt_64 FindDeclFile(Char_8 *dir, Char_8 *name, Char_8 *parent, UInt_64 kind, Char_8 *out)
+		{
+			UInt_64 dirp = ehs::Libc::OpenDir(dir)
+			If (dirp == 0)
+				Return 0
+			Char_8 shortParent[96]
+			ShortName(parent, shortParent)
+			UInt_64 found = 0
+			UInt_64 ent = ehs::Libc::ReadDir(dirp)
+			While (ent != 0)
+			{
+				Char_8 fname[256]
+				UInt_64 i = 0
+				While (i + 1 < 256)
+				{
+					Char_8 *p = (Char_8 *)(ent + 19 + i)
+					UInt_64 ch = p[0]
+					ch = ch & 255
+					fname[i] = ch
+					If (ch == 0)
+						Break
+					++i
+				}
+				fname[255] = 0
+				Char_8 ext[] = ".actx"
+				If (EndsWith(fname, ext) != 0)
+				{
+					Char_8 path[512]
+					JoinPath(path, 512, dir, fname)
+					UInt_64 buf = ReadFile(path)
+					UInt_64 n = g_read_n
+					If (buf != 0)
+					{
+						If (HasWord(buf, n, shortParent) != 0)
+						{
+							UInt_64 line = DeclLine(buf, n, name, kind)
+							If (line != 0)
+							{
+								CopyZ(out, path, 512)
+								g_def_line = line
+								found = 1
+							}
+						}
+						ehs::Libc::Free(buf)
+					}
+				}
+				If (found != 0)
+					Break
+				ent = ehs::Libc::ReadDir(dirp)
+			}
+			ehs::Libc::CloseDir(dirp)
+			Return found
+		}
+
+		UInt_64 DwarfLoc(Char_8 *lib, UInt_64 addr)
+		{
+			If (addr == 0 || lib[0] == 0)
+				Return 0
+			If (ehs::Debugger::Pid() == 0)
+			{
+				If (ehs::Dwarf::Load(lib) != 0)
+					Return 0
+			}
+			ElIf (ehs::Dwarf::Loaded() == 0)
+				Return 0
+			Char_8 file[512]
+			file[0] = 0
+			UInt_64 rc, UInt_64 line = ehs::Dwarf::Lookup(addr, file, 512)
+			If (rc != 0 || line == 0 || file[0] == 0)
+				Return 0
+			If (FileExists(file) == 0)
+				Return 0
+			CopyZ(g_def_path, file, 512)
+			g_def_line = line
+			Return 1
+		}
+
+		UInt_64 ResolveLoc(UInt_64 sym)
+		{
+			Char_8 *path = SymPath(sym)
+			UInt_64 line = SymLine(sym)
+			If (line != 0 && SourceFile(path) != 0 && FileExists(path) != 0)
+			{
+				CopyZ(g_def_path, path, 512)
+				g_def_line = line
+				Return 1
+			}
+			If (path[0] == 0)
+				Return 0
+			If (DwarfLoc(path, SymAddr(sym)) != 0)
+				Return 1
+			Char_8 dir[512]
+			DirOf(path, dir, 512)
+			Char_8 found[512]
+			found[0] = 0
+			If (FindDeclFile(dir, SymName(sym), SymParent(sym), SymKind(sym), found) != 0)
+			{
+				CopyZ(g_def_path, found, 512)
+				Return 1
+			}
+			Return 0
+		}
+
+		UInt_64 MethodSym(Char_8 *owner, Char_8 *name)
+		{
+			If (owner[0] == 0)
+				Return SYM_MAX
+			Char_8 at[160]
+			OwnerName(owner, at)
+			UInt_64 hop = 0
+			While (hop < 8)
+			{
+				UInt_64 exact = IsExact(at)
+				UInt_64 i = 0
+				While (i < g_sym_n)
+				{
+					UInt_64 k = SymKind(i)
+					If ((k == K_METHOD || k == K_FIELD) && StrEq(SymName(i), name) != 0)
+					{
+						If (Owns(at, exact, i) != 0)
+							Return i
+					}
+					++i
+				}
+				If (ToBase(at) == 0)
+					Break
+				++hop
+			}
+			Return SYM_MAX
+		}
+
+		UInt_64 NamedSym(Char_8 *name, Char_8 *parent)
+		{
+			/* The nearest scope wins, then a member named through its class. Anything else goes by short name. */
+			UInt_64 near = ScopedSym(name, parent, 0)
+			If (near < SYM_MAX)
+				Return near
+			UInt_64 holder = ClassFrom(g_ns, parent)
+			If (holder < SYM_MAX)
+			{
+				Char_8 full[160]
+				FullName(holder, full)
+				near = MethodSym(full, name)
+				If (near < SYM_MAX)
+					Return near
+			}
+			UInt_64 i = 0
+			UInt_64 loose = SYM_MAX
+			While (i < g_sym_n)
+			{
+				UInt_64 k = SymKind(i)
+				If (k != K_KEYWORD && k != K_PRIM && StrEq(SymName(i), name) != 0)
+				{
+					If (parent[0] == 0)
+					{
+						If (k != K_METHOD && k != K_FIELD)
+							Return i
+						If (loose == SYM_MAX)
+							loose = i
+					}
+					ElIf (ParentIs(SymParent(i), parent) != 0 || StrEq(SymParent(i), parent) != 0)
+						Return i
+				}
+				++i
+			}
+			Return loose
+		}
+
+		/* The type, member or function declared on the line of the caret. */
+		UInt_64 DeclHere(Char_8 *name)
+		{
+			UInt_64 line = 0
+			UInt_64 i = 0
+			While (i < g_sym_n)
+			{
+				UInt_64 k = SymKind(i)
+				If (k == K_TYPE || k == K_ENUMVAL || k == K_FIELD || k == K_METHOD || k == K_FN)
+				{
+					If (StrEq(SymName(i), name) != 0 && StrEq(SymPath(i), ehs::Buffer::Path()) != 0)
+					{
+						If (line == 0)
+							line = LineOfBuf(ehs::Buffer::Data(), AtPos())
+						If (SymLine(i) == line)
+							Return i
+					}
+				}
+				++i
+			}
+			Return SYM_MAX
+		}
+
+		UInt_64 PickChain(Char_8 *chain)
+		{
+			Char_8 piece[96]
+			Char_8 type[160]
+			type[0] = 0
+			UInt_64 n = StrLen(chain)
+			UInt_64 i = 0
+			UInt_64 first = 1
+			UInt_64 method = 0
+			Char_8 last[96]
+			last[0] = 0
+			While (i <= n)
+			{
+				UInt_64 pn = 0
+				While (i < n && chain[i] != 46 && !(chain[i] == 45 && chain[i + 1] == 62) && !(chain[i] == 58 && chain[i + 1] == 58))
+				{
+					If (pn + 1 < 96)
+					{
+						piece[pn] = chain[i]
+						++pn
+					}
+					++i
+				}
+				piece[pn] = 0
+				CopyZ(last, piece, 96)
+				If (i >= n)
+					Break
+				If (first != 0)
+				{
+					If (LookupType(piece, type) == 0)
+						CopyZ(type, piece, 160)
+					first = 0
+				}
+				ElIf (piece[0] != 0)
+				{
+					Char_8 next[160]
+					If (method != 0)
+					{
+						If (MemberType(type, piece, next) != 0)
+							CopyZ(type, next, 160)
+						Else
+							type[0] = 0
+					}
+					Else
+					{
+						Char_8 qual[160]
+						Qualify(qual, type, piece)
+						CopyZ(type, qual, 160)
+					}
+				}
+				If (chain[i] == 46 || chain[i] == 45)
+					method = 1
+				Else
+					method = 0
+				If (chain[i] == 58)
+					i = i + 2
+				ElIf (chain[i] == 45)
+					i = i + 2
+				Else
+					++i
+			}
+			If (last[0] == 0)
+				Return SYM_MAX
+			If (method != 0)
+				Return MethodSym(type, last)
+			Char_8 parent[160]
+			parent[0] = 0
+			UInt_64 cut = 0
+			i = 0
+			While (chain[i] != 0)
+			{
+				If (chain[i] == 58 && chain[i + 1] == 58)
+					cut = i
+				++i
+			}
+			If (cut != 0)
+			{
+				i = 0
+				While (i < cut && i + 1 < 160)
+				{
+					parent[i] = chain[i]
+					++i
+				}
+				parent[i] = 0
+			}
+			If (parent[0] == 0)
+			{
+				UInt_64 decl = DeclHere(last)
+				If (decl < SYM_MAX)
+					Return decl
+			}
+			If (parent[0] == 0 && g_class[0] != 0)
+			{
+				UInt_64 mem = MethodSym(g_class, last)
+				If (mem < SYM_MAX)
+					Return mem
+			}
+			UInt_64 en = EnumNamed(parent)
+			If (en < SYM_MAX)
+				Return EnumValue(en, last)
+			en = EnumNamed(chain)
+			If (en < SYM_MAX)
+				Return en
+			UInt_64 named = NamedSym(last, parent)
+			If (named < SYM_MAX)
+				Return named
+			Return NamedSym(chain, "")
+		}
+
+		/* The line that declares a parameter or local, or 0. */
+		UInt_64 LocalLine(Char_8 *name)
+		{
+			UInt_64 i = LocalNamed(name)
+			If (i >= LOCAL_MAX)
+				Return 0
+			UInt_64 *info = (UInt_64 *)(g_loc_info + i * 16)
+			Return LineOfBuf(ehs::Buffer::Data(), info[0])
+		}
+
+		UInt_64 ReadChain(Char_8 *chain, UInt_64 cap, Char_8 *name)
+		{
+			UInt_64 buf = ehs::Buffer::Data()
+			UInt_64 cur = AtPos()
+			UInt_64 len = ehs::Buffer::Len()
+			chain[0] = 0
+			name[0] = 0
+			If (buf == 0 || len == 0)
+				Return 0
+			UInt_64 at = cur
+			If (at < len && IsIdentChar(ByteAt(buf, at)) != 0)
+			{
+			}
+			ElIf (at > 0 && IsIdentChar(ByteAt(buf, at - 1)) != 0)
+				--at
+			Else
+				Return 0
+			While (at < len && IsIdentChar(ByteAt(buf, at)) != 0)
+				++at
+			UInt_64 end = at
+			UInt_64 start = at
+			While (start > 0 && IsIdentChar(ByteAt(buf, start - 1)) != 0)
+				--start
+			If (start == end)
+				Return 0
+			UInt_64 nn = 0
+			UInt_64 i = start
+			While (i < end && nn + 1 < 96)
+			{
+				name[nn] = ByteAt(buf, i)
+				++nn
+				++i
+			}
+			name[nn] = 0
+			Return CopyChain(buf, ChainStart(buf, start, 1), end, chain, cap) != 0
+		}
+
+		UInt_64 ResolveDef()
+		{
+			g_def_path[0] = 0
+			g_def_name[0] = 0
+			g_def_line = 0
+			If (ehs::Buffer::Path()[0] == 0)
+				Return 0
+			If (CursorInCode() == 0)
+				Return 0
+			EnsureIndex()
+			g_probe_at = AtPos()
+			g_probe_on = 1
+			CursorScope()
+			ScanLocals()
+			g_probe_on = 0
+			Char_8 chain[160]
+			Char_8 name[96]
+			If (ReadChain(chain, 160, name) == 0)
+				Return 0
+			CopyZ(g_def_name, name, 96)
+			UInt_64 plain = 1
+			UInt_64 c = 0
+			While (chain[c] != 0)
+			{
+				If (chain[c] == 46 || chain[c] == 58 || chain[c] == 45)
+					plain = 0
+				++c
+			}
+			Char_8 th[] = "this"
+			If (plain != 0 && StrEq(name, th) != 0 && g_class[0] != 0)
+			{
+				UInt_64 ts = TypeAt(g_class, 0)
+				If (ts < SYM_MAX && ResolveLoc(ts) != 0)
+					Return 1
+			}
+			If (plain != 0)
+			{
+				UInt_64 line = LocalLine(name)
+				If (line != 0)
+				{
+					CopyZ(g_def_path, ehs::Buffer::Path(), 512)
+					g_def_line = line
+					Return 1
+				}
+			}
+			UInt_64 sym = PickChain(chain)
+			If (sym >= g_sym_n)
+				Return 0
+			If (ResolveLoc(sym) == 0)
+				Return 0
+			/* DWARF joins the compile directory, which can contain "/.". */
+			Char_8 norm[512]
+			UInt_64 a = 0
+			UInt_64 b = 0
+			While (g_def_path[a] != 0 && b + 1 < 512)
+			{
+				If (g_def_path[a] == 47 && g_def_path[a + 1] == 46 && (g_def_path[a + 2] == 47 || g_def_path[a + 2] == 0))
+					a = a + 2
+				Else
+				{
+					norm[b] = g_def_path[a]
+					++b
+					++a
+				}
+			}
+			norm[b] = 0
+			CopyZ(g_def_path, norm, 512)
+			Return 1
+		}
+		UInt_64 ProbeIdent(UInt_64 pos)
+		{
+			UInt_64 buf = ehs::Buffer::Data()
+			UInt_64 len = ehs::Buffer::Len()
+			If (buf == 0)
+				Return 0
+			If (len == 0)
+				Return 0
+			If (pos >= len)
+				Return 0
+			If (IsIdentChar(ByteAt(buf, pos)) == 0)
+				Return 0
+			UInt_64 start = pos
+			While (start > 0 && IsIdentChar(ByteAt(buf, start - 1)) != 0)
+				--start
+			UInt_64 end = pos
+			While (end < len && IsIdentChar(ByteAt(buf, end)) != 0)
+				++end
+			g_probe_on = 1
+			g_probe_at = pos
+			UInt_64 code = CursorInCode()
+			g_probe_on = 0
+			If (code == 0)
+				Return 0
+			g_hov_start = start
+			g_hov_end = end
+			Return 1
+		}
+
+		UInt_64 HoverStart()
+		{
+			Return g_hov_start
+		}
+
+		UInt_64 HoverEnd()
+		{
+			Return g_hov_end
+		}
+
+		UInt_64 HoverLink()
+		{
+			Return g_hov_link
+		}
+
+		UInt_64 OverloadExtra(UInt_64 sym)
+		{
+			UInt_64 kind = SymKind(sym)
+			If (kind != K_FN)
+			{
+				If (kind != K_METHOD)
+					Return 0
+			}
+			UInt_64 n = 0
+			UInt_64 i = 0
+			While (i < g_sym_n)
+			{
+				If (SymKind(i) == kind)
+				{
+					If (StrEq(SymName(i), SymName(sym)) != 0)
+					{
+						If (StrEq(SymParent(i), SymParent(sym)) != 0)
+							++n
+					}
+				}
+				++i
+			}
+			If (n > 1)
+				Return n - 1
+			Return 0
+		}
+
+		Void FillHoverValue(Char_8 *name)
+		{
+			g_hov_value[0] = 0
+			If (ehs::Debugger::IsStopped() == 0)
+				Return
+			UInt_64 n = ehs::Debugger::LocalCount()
+			UInt_64 i = 0
+			While (i < n)
+			{
+				If (StrEq(ehs::Debugger::LocalName(i), name) != 0)
+				{
+					CopyZ(g_hov_value, ehs::Debugger::LocalValue(i), 160)
+					Return
+				}
+				++i
+			}
+			Return
+		}
+
+		UInt_64 ResolveHover(UInt_64 pos)
+		{
+			g_hov_sym = SYM_MAX
+			g_hov_kind = 0
+			g_hov_flags = 0
+			g_hov_more = 0
+			g_hov_detail[0] = 0
+			g_hov_parent[0] = 0
+			g_hov_value[0] = 0
+			g_hov_link = 0
+			If (ehs::Buffer::Path()[0] == 0)
+				Return 0
+			g_probe_on = 1
+			g_probe_at = pos
+			If (CursorInCode() == 0)
+			{
+				g_probe_on = 0
+				Return 0
+			}
+			EnsureIndex()
+			CursorScope()
+			ScanLocals()
+			Char_8 chain[160]
+			Char_8 name[96]
+			If (ReadChain(chain, 160, name) == 0)
+			{
+				g_probe_on = 0
+				Return 0
+			}
+			UInt_64 plain = 1
+			UInt_64 c = 0
+			While (chain[c] != 0)
+			{
+				If (chain[c] == 46 || chain[c] == 58 || chain[c] == 45)
+					plain = 0
+				++c
+			}
+			Char_8 th[] = "this"
+			If (plain != 0 && StrEq(name, th) != 0 && g_class[0] != 0)
+			{
+				UInt_64 ts = TypeAt(g_class, 0)
+				If (ts < g_sym_n)
+				{
+					g_hov_sym = ts
+					g_hov_kind = SymKind(ts)
+					g_hov_flags = SymFlags(ts)
+					DetailOf(ts, g_hov_detail, 320)
+					CopyZ(g_hov_parent, SymParent(ts), 160)
+					g_hov_link = 1
+					g_probe_on = 0
+					Return 1
+				}
+			}
+			If (plain != 0)
+			{
+				UInt_64 line = LocalLine(name)
+				If (line != 0)
+				{
+					Char_8 *tp = LocalType(name)
+					Char_8 sp[] = " "
+					g_hov_kind = K_VAR
+					g_hov_detail[0] = 0
+					If (tp[0] != 0)
+					{
+						AppendZ(g_hov_detail, tp, 320)
+						AppendZ(g_hov_detail, sp, 320)
+					}
+					AppendZ(g_hov_detail, name, 320)
+					FillHoverValue(name)
+					g_hov_link = 1
+					g_probe_on = 0
+					Return 1
+				}
+			}
+			UInt_64 sym = PickChain(chain)
+			g_probe_on = 0
+			If (sym >= g_sym_n)
+				Return 0
+			g_hov_sym = sym
+			g_hov_kind = SymKind(sym)
+			g_hov_flags = SymFlags(sym)
+			DetailOf(sym, g_hov_detail, 320)
+			CopyZ(g_hov_parent, SymParent(sym), 160)
+			g_hov_more = OverloadExtra(sym)
+			If (plain != 0)
+				FillHoverValue(name)
+			g_hov_link = 1
+			Return 1
+		}
+
+		Void NoteHover(UInt_64 mx, UInt_64 my, UInt_64 pos, UInt_64 textX, UInt_64 ay, UInt_64 hscroll, UInt_64 charW, UInt_64 now, UInt_64 ctrl)
+		{
+			UInt_64 prevStart = g_hov_start
+			UInt_64 prevEnd = g_hov_end
+			UInt_64 was = 0
+			If (g_hov_wait != 0)
+				was = 1
+			If (g_hov_on != 0)
+				was = 1
+			If (g_hov_on != 0)
+			{
+				If (InRect(mx, my, g_hov_x, g_hov_y, g_hov_w, g_hov_h) != 0)
+					Return
+			}
+			If (g_open != 0)
+			{
+				If (Hit(mx, my) != 0)
+				{
+					HideHover()
+					Return
+				}
+			}
+			If (ProbeIdent(pos) == 0)
+			{
+				HideHover()
+				Return
+			}
+			UInt_64 ax = textX
+			UInt_64 col = ehs::Buffer::ColAt(g_hov_start)
+			If (charW == 0)
+				charW = 12
+			If (col >= hscroll)
+				ax = textX + (col - hscroll) * charW
+			UInt_64 same = 0
+			If (was != 0)
+			{
+				If (pos >= prevStart)
+				{
+					If (pos < prevEnd)
+						same = 1
+				}
+			}
+			If (same == 0)
+			{
+				HideHover()
+				g_hov_wait = 1
+				g_hov_since = now
+				g_hov_ax = ax
+				g_hov_ay = ay
+			}
+			If (ctrl != 0)
+			{
+				If (ResolveHover(pos) != 0)
+					g_hov_link = 1
+				Else
+					g_hov_link = 0
+			}
+			Else
+				g_hov_link = 0
+			If (g_hov_on != 0)
+				Return
+			If (g_hov_wait == 0)
+				Return
+			If (now < g_hov_since)
+				Return
+			If (now - g_hov_since < 150)
+				Return
+			If (ResolveHover(pos) == 0)
+			{
+				g_hov_wait = 0
+				Return
+			}
+			g_hov_wait = 0
+			g_hov_on = 1
+			g_hov_ax = ax
+			g_hov_ay = ay
+			ehs::Window::MarkDirty()
+			Return
+		}
+
+		Void DrawHover()
+		{
+			If (g_hov_on == 0)
+				Return
+			UInt_64 lines = 1
+			If (g_hov_value[0] != 0)
+				lines = lines + 1
+			If (g_hov_parent[0] != 0)
+				lines = lines + 1
+			If (g_hov_more != 0)
+				lines = lines + 1
+			UInt_64 wide = StrLen(g_hov_detail)
+			If (g_hov_sym < g_sym_n)
+			{
+				UInt_64 painted = 0
+				If (g_hov_kind == K_FN || g_hov_kind == K_METHOD)
+					painted = PaintDecl(g_hov_sym, 0, 0, 100000, 0, 100000)
+				If (painted > 0)
+					wide = painted / 12
+			}
+			If (g_hov_value[0] != 0)
+			{
+				UInt_64 vw = StrLen(g_hov_value) + 2
+				If (vw > wide)
+					wide = vw
+			}
+			If (g_hov_parent[0] != 0)
+			{
+				Char_8 inlab[] = "in "
+				UInt_64 pw = StrLen(inlab) + StrLen(g_hov_parent)
+				If (pw > wide)
+					wide = pw
+			}
+			UInt_64 tipW = wide * 12 + 36
+			If (tipW < 80)
+				tipW = 80
+			UInt_64 room = 0
+			If (g_edit_right > g_edit_left)
+				room = g_edit_right - g_edit_left
+			If (room > 24)
+			{
+				If (tipW > room - 8)
+					tipW = room - 8
+			}
+			UInt_64 tipH = lines * ROW_H + LIST_PAD * 2
+			UInt_64 tipX = g_hov_ax
+			If (g_edit_right > g_edit_left)
+			{
+				If (tipX + tipW > g_edit_right)
+				{
+					If (g_edit_right > tipW)
+						tipX = g_edit_right - tipW
+					Else
+						tipX = g_edit_left
+				}
+			}
+			If (tipX < g_edit_left)
+				tipX = g_edit_left
+			UInt_64 tipY = g_hov_ay + ROW_H
+			If (tipY + tipH > g_edit_bot)
+			{
+				If (g_hov_ay > g_edit_top + tipH)
+					tipY = g_hov_ay - tipH
+			}
+			If (tipY < g_edit_top)
+				tipY = g_edit_top
+			g_hov_x = tipX
+			g_hov_y = tipY
+			g_hov_w = tipW
+			g_hov_h = tipH
+			DrawBox(tipX, tipY, tipW, tipH, COL_TIP)
+			ehs::Draw::SetClip(tipX + 1, tipY + 1, tipX + tipW - 1, tipY + tipH - 1)
+			DrawKindIcon(tipX + 4, tipY + LIST_PAD + 5, g_hov_kind, g_hov_flags)
+			UInt_64 textX = tipX + 24
+			UInt_64 textY = tipY + LIST_PAD
+			If (g_hov_sym < g_sym_n)
+			{
+				If (g_hov_kind == K_FN || g_hov_kind == K_METHOD)
+					PaintDecl(g_hov_sym, textX, textY, tipX + tipW - 6, 1, 100000)
+				Else
+					PaintPiece(textX, textY, tipX + tipW - 6, g_hov_detail, 0, 1)
+			}
+			Else
+				PaintPiece(textX, textY, tipX + tipW - 6, g_hov_detail, 0, 1)
+			UInt_64 row = 1
+			If (g_hov_value[0] != 0)
+			{
+				Char_8 line[180]
+				Char_8 eq[] = "= "
+				line[0] = 0
+				AppendZ(line, eq, 180)
+				AppendZ(line, g_hov_value, 180)
+				ehs::Draw::SetBrush(COL_LIST_TEXT)
+				ehs::Draw::DrawText(textX, textY + row * ROW_H, line)
+				row = row + 1
+			}
+			If (g_hov_more != 0)
+			{
+				Char_8 more[32]
+				Char_8 pre[] = "(+ "
+				Char_8 post[] = " overload"
+				Char_8 posts[] = " overloads"
+				more[0] = 0
+				AppendZ(more, pre, 32)
+				If (g_hov_more >= 10)
+				{
+					Char_8 dig[3]
+					dig[0] = 48 + (g_hov_more / 10)
+					dig[1] = 48 + (g_hov_more % 10)
+					dig[2] = 0
+					AppendZ(more, dig, 32)
+				}
+				Else
+				{
+					Char_8 dig[2]
+					dig[0] = 48 + g_hov_more
+					dig[1] = 0
+					AppendZ(more, dig, 32)
+				}
+				If (g_hov_more == 1)
+					AppendZ(more, post, 32)
+				Else
+					AppendZ(more, posts, 32)
+				Char_8 end[] = ")"
+				AppendZ(more, end, 32)
+				ehs::Draw::SetBrush(COL_LIST_MUTED)
+				ehs::Draw::DrawText(textX, textY + row * ROW_H, more)
+				row = row + 1
+			}
+			If (g_hov_parent[0] != 0)
+			{
+				Char_8 line[200]
+				Char_8 inlab[] = "in "
+				line[0] = 0
+				AppendZ(line, inlab, 200)
+				AppendZ(line, g_hov_parent, 200)
+				ehs::Draw::SetBrush(COL_LIST_MUTED)
+				ehs::Draw::DrawText(textX, textY + row * ROW_H, line)
+			}
+			ehs::Draw::ClearClip()
+			Return
+		}
+
+		UInt_64 IsEnum(Char_8 *name)
+		{
+			UInt_64 i = 0
+			While (i < g_sym_n)
+			{
+				If (SymKind(i) == K_TYPE)
+				{
+					If ((SymFlags(i) & F_ENUM) != 0)
+					{
+						If (StrEq(SymName(i), name) != 0)
+							Return 1
+					}
+				}
+				++i
+			}
+			Return 0
+		}
+
+		UInt_64 KindOf(Char_8 *name)
+		{
+			UInt_64 i = 0
+			UInt_64 best = 0
+			While (i < g_sym_n)
+			{
+				If (StrEq(SymName(i), name) != 0)
+				{
+					UInt_64 k = SymKind(i)
+					If (k == K_TYPE)
+						Return k
+					If (k == K_ALIAS)
+						Return k
+					If (best == 0)
+						best = k
+					ElIf (k == K_FN)
+						best = k
+					ElIf (k == K_METHOD)
+						best = k
+				}
+				++i
+			}
+			Return best
+		}
+
+	}
+}

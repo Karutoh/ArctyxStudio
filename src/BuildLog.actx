@@ -1,5 +1,5 @@
 /* Rolling console text for compiler/linker output. */
-#include "Libc.actx"
+#Include "Libc.actx"
 
 Namespace ehs
 {

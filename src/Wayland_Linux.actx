@@ -1,5 +1,5 @@
 /* libwayland-client.so.0 — proxy/marshal FFI (inline headers are C-only). */
-#include "Libc.actx"
+#Include "Libc.actx"
 
 Extern "libwayland-client.so.0" UInt_64 wl_display_connect(Char_8 *name)
 Extern "libwayland-client.so.0" Void wl_display_disconnect(UInt_64 display)
@@ -177,6 +177,37 @@ Namespace ehs
 			Return wl_proxy_add_listener(proxy, listener, data)
 		}
 
+		/* Sends the destroy request of an object and frees it here. Without the request the compositor keeps its side
+		   until the program exits, which for a buffer is a whole frame of memory. */
+		Void DestroyWith(UInt_64 proxy, UInt_64 opcode)
+		{
+			If (proxy == 0)
+				Return
+			UInt_64 ver = wl_proxy_get_version(proxy)
+			wl_proxy_marshal_array_flags(proxy, opcode, 0, ver, WL_MARSHAL_FLAG_DESTROY, 0)
+			Return
+		}
+
+		Void BufferDestroy(UInt_64 buffer)
+		{
+			DestroyWith(buffer, WL_BUFFER_DESTROY)
+			Return
+		}
+
+		Void PoolDestroy(UInt_64 pool)
+		{
+			DestroyWith(pool, WL_SHM_POOL_DESTROY)
+			Return
+		}
+
+		Void SurfaceDestroy(UInt_64 surface)
+		{
+			DestroyWith(surface, WL_SURFACE_DESTROY)
+			Return
+		}
+
+		/* Only for objects whose protocol has no destroy request at the version that is bound here: the registry,
+		   the compositor, wl_shm, the seat and its devices. */
 		Void Destroy(UInt_64 proxy)
 		{
 			If (proxy != 0)

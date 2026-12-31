@@ -14,23 +14,23 @@ Namespace ehs
 		Const UInt_64 LINE_CAP = 256
 		Const UInt_64 CONSOLE_H_DEFAULT = 140
 
-		Str_8 g_proj_path
-		Str_8 g_root
-		Str_8 g_name
-		Str_8 g_entry
-		Str_8 g_output
-		Str_8 g_folder
-		Vector<Str_8> g_files
+		asl::Str_8 g_proj_path
+		asl::Str_8 g_root
+		asl::Str_8 g_name
+		asl::Str_8 g_entry
+		asl::Str_8 g_output
+		asl::Str_8 g_folder
+		asl::Vector<asl::Str_8> g_files
 		UInt_64 g_file_n = 0
-		Vector<Str_8> g_libs
+		asl::Vector<asl::Str_8> g_libs
 		UInt_64 g_lib_n = 0
 		/* Editor session: open tabs + active path (relative when under root). */
-		Vector<Str_8> g_opens
+		asl::Vector<asl::Str_8> g_opens
 		UInt_64 g_open_n = 0
-		Str_8 g_active
+		asl::Str_8 g_active
 		/* Breakpoints: path + line (OPEN_MAX-style slots). */
-		Vector<Str_8> g_bps
-		Vector<UInt_64> g_bp_lines
+		asl::Vector<asl::Str_8> g_bps
+		asl::Vector<UInt_64> g_bp_lines
 		UInt_64 g_bp_n = 0
 		UInt_64 g_console_h = 140
 		UInt_64 g_explorer_w = 220
@@ -58,10 +58,10 @@ Namespace ehs
 		Char_8 g_lib_file[256]
 		Char_8 g_tmp[256]
 		Char_8 g_num[32]
-		Str_8 g_arch("x64")
-		Str_8 g_tgt("linux")
-		Str_8 g_mode("debug")
-		Str_8 g_kind("executable")
+		asl::Str_8 g_arch("x64")
+		asl::Str_8 g_tgt("linux")
+		asl::Str_8 g_mode("debug")
+		asl::Str_8 g_kind("executable")
 		UInt_64 g_gui = 0
 
 		Char_8 g_kw_name[] = "name"
@@ -336,7 +336,7 @@ Namespace ehs
 			Return
 		}
 
-		Char_8 *AsCStr(Str_8 s)
+		Char_8 *AsCStr(asl::Str_8 s)
 		{
 			Char_8 *p = s
 			Return p
@@ -349,7 +349,7 @@ Namespace ehs
 				g_tmp[0] = 0
 				Return g_tmp
 			}
-			Str_8 *slots = g_files
+			asl::Str_8 *slots = g_files
 			Char_8 *p = slots[i]
 			Return p
 		}
@@ -361,14 +361,14 @@ Namespace ehs
 				g_tmp[0] = 0
 				Return g_tmp
 			}
-			Str_8 *slots = g_libs
+			asl::Str_8 *slots = g_libs
 			Char_8 *p = slots[i]
 			Return p
 		}
 
 		Void PushFile(Char_8 *rel)
 		{
-			Str_8 item
+			asl::Str_8 item
 			item = rel
 			g_files.Push(item)
 			g_file_n = g_files.Size()
@@ -377,7 +377,7 @@ Namespace ehs
 
 		Void PushLib(Char_8 *rel)
 		{
-			Str_8 item
+			asl::Str_8 item
 			item = rel
 			g_libs.Push(item)
 			g_lib_n = g_libs.Size()
@@ -388,9 +388,9 @@ Namespace ehs
 		{
 			If (i >= g_files.Size())
 				Return
-			Str_8 item
+			asl::Str_8 item
 			item = rel
-			Str_8 *slots = g_files
+			asl::Str_8 *slots = g_files
 			slots[i] = item
 			Return
 		}
@@ -399,9 +399,9 @@ Namespace ehs
 		{
 			If (i >= g_libs.Size())
 				Return
-			Str_8 item
+			asl::Str_8 item
 			item = rel
-			Str_8 *slots = g_libs
+			asl::Str_8 *slots = g_libs
 			slots[i] = item
 			Return
 		}
@@ -580,7 +580,7 @@ Namespace ehs
 				g_tmp[0] = 0
 				Return g_tmp
 			}
-			Str_8 *slots = g_opens
+			asl::Str_8 *slots = g_opens
 			Char_8 *p = slots[i]
 			Return p
 		}
@@ -592,14 +592,14 @@ Namespace ehs
 				g_tmp[0] = 0
 				Return g_tmp
 			}
-			Str_8 *slots = g_bps
+			asl::Str_8 *slots = g_bps
 			Char_8 *p = slots[i]
 			Return p
 		}
 
 		Void PushOpen(Char_8 *rel)
 		{
-			Str_8 item
+			asl::Str_8 item
 			item = rel
 			g_opens.Push(item)
 			g_open_n = g_opens.Size()
@@ -608,7 +608,7 @@ Namespace ehs
 
 		Void PushBp(Char_8 *rel, UInt_64 line)
 		{
-			Str_8 item
+			asl::Str_8 item
 			item = rel
 			g_bps.Push(item)
 			g_bp_lines.Push(line)

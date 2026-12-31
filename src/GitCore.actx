@@ -4,14 +4,14 @@
 		Const UInt_64 DIFF_CAP = 16384
 		Const UInt_64 MSG_CAP = 256
 
-		Str_8 g_root
-		Str_8 g_branch
-		Str_8 g_note
+		asl::Str_8 g_root
+		asl::Str_8 g_branch
+		asl::Str_8 g_note
 		Char_8 g_msg[256]
 		Char_8 g_diff[16384]
-		Vector<Str_8> g_paths
+		asl::Vector<asl::Str_8> g_paths
 		Char_8 g_xy[384]
-		Str_8 g_git_bin("git")
+		asl::Str_8 g_git_bin("git")
 		Char_8 g_path_tmp[256]
 		Char_8 g_cmd[1024]
 		Char_8 g_arg[512]
@@ -115,7 +115,7 @@
 				g_path_tmp[0] = 0
 				Return g_path_tmp
 			}
-			Str_8 *slots = g_paths
+			asl::Str_8 *slots = g_paths
 			Char_8 *p = slots[i]
 			Return p
 		}

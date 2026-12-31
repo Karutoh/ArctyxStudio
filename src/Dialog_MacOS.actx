@@ -1,6 +1,6 @@
 /* Cocoa open panels and name prompts. */
-#include "Libc.actx"
-#include "Cocoa.actx"
+#Include "Libc.actx"
+#Include "Cocoa.actx"
 
 Namespace ehs
 {

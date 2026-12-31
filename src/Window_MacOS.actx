@@ -1,14 +1,14 @@
 /* Cocoa software-framebuffer window. */
-#include "Libc.actx"
-#include "Cocoa.actx"
-#include "Xkb.actx"
-#include "Buffer.actx"
-#include "FindBar.actx"
-#include "WatchBar.actx"
-#include "WatchSizeBar.actx"
-#include "Git.actx"
-#include "Decoration.actx"
-#include "Setup.actx"
+#Include "Libc.actx"
+#Include "Cocoa.actx"
+#Include "Xkb.actx"
+#Include "Buffer.actx"
+#Include "FindBar.actx"
+#Include "WatchBar.actx"
+#Include "WatchSizeBar.actx"
+#Include "Git.actx"
+#Include "Decoration.actx"
+#Include "Setup.actx"
 
 Namespace ehs
 {
@@ -64,12 +64,19 @@ Namespace ehs
 		{
 			g_kb_pending = 1
 			g_dirty = 2
+			/* Ctrl+Space opens the completion list. */
+			If (ehs::Xkb::CtrlDown() != 0 && sym == 32)
+			{
+				ehs::Complete::OnKey(sym, 0)
+				Return
+			}
 			/* Ctrl shortcuts (s/f/g/a/c/x/v). */
 			If (ehs::Xkb::CtrlDown() != 0)
 			{
 				If (sym == 115 || sym == 83)
 				{
 					ehs::Buffer::Save()
+					ehs::Complete::Invalidate()
 					Return
 				}
 				If (sym == 102 || sym == 70)
@@ -184,6 +191,13 @@ Namespace ehs
 				ehs::Buffer::FindNext(gFind.Text(), gFind.CaseSensitive())
 				Return
 			}
+			/* F12 — Go to definition. */
+			If (sym == 65481)
+			{
+				If (gFind.Focused() == 0 && gWatch.Focused() == 0)
+					ehs::Ui::GoToDefinition()
+				Return
+			}
 			Component *focus = CompFocus()
 			If (focus != Null)
 			{
@@ -194,19 +208,24 @@ Namespace ehs
 			Char_8 *edPath = ehs::Buffer::Path()
 			If (edPath[0] == 0)
 				Return
+			If (ehs::Complete::OnKey(sym, utf) != 0)
+				Return
 			If (sym == 65288)
 			{
 				ehs::Buffer::Backspace()
+				ehs::Complete::AfterEdit()
 				Return
 			}
 			If (sym == 65535)
 			{
 				ehs::Buffer::DeleteForward()
+				ehs::Complete::AfterEdit()
 				Return
 			}
 			If (sym == 65293 || sym == 65290)
 			{
 				ehs::Buffer::InsertNewline()
+				ehs::Complete::Close()
 				Return
 			}
 			/* XKB_KEY_Tab / ISO_Left_Tab. Multi-line selection indents or unindents every selected line. */
@@ -277,8 +296,13 @@ Namespace ehs
 			If (utf >= 32)
 			{
 				If (utf < 127)
+				{
 					ehs::Buffer::InsertChar(utf)
+					ehs::Complete::AfterEdit()
+				}
 			}
+			ElIf (utf != 0)
+				ehs::Complete::Close()
 			Return
 
 			Return
@@ -322,7 +346,7 @@ Namespace ehs
 			UInt_64 rc = ehs::Cocoa::Open(title, ow, oh)
 			If (rc != 0)
 			{
-				Console::WriteLn("Cocoa window failed")
+				asl::Console::WriteLn("Cocoa window failed")
 				Return 1
 			}
 			SyncSize()

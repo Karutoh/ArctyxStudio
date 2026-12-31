@@ -1,18 +1,18 @@
 /* First-launch Arctyx toolchain path: saved config, then a typed path or file dialog. */
-#include "Libc.actx"
-#include "Build.actx"
-#include "Dialog.actx"
+#Include "Libc.actx"
+#Include "Build.actx"
+#Include "Dialog.actx"
 
 Namespace ehs
 {
 	Namespace Setup
 	{
 		Const UInt_64 PATH_CAP = 512
-		Str_8 g_user
-		Str_8 g_tools
-		Str_8 g_heap
+		asl::Str_8 g_user
+		asl::Str_8 g_tools
+		asl::Str_8 g_heap
 		Char_8 g_tmp[512]
-		Str_8 g_cfg
+		asl::Str_8 g_cfg
 		Char_8 g_dir[512]
 		UInt_64 g_ready = 0
 
@@ -43,8 +43,8 @@ Namespace ehs
 		Const UInt_64 KEY_MAX = 16
 		Const UInt_64 KEY_CAP = 32
 		Const UInt_64 VAL_CAP = 512
-		Vector<Str_8> g_keys
-		Vector<Str_8> g_vals
+		asl::Vector<asl::Str_8> g_keys
+		asl::Vector<asl::Str_8> g_vals
 		UInt_64 g_key_n = 0
 		Char_8 g_line[512]
 		Char_8 g_pathbuf[4096]
@@ -341,7 +341,7 @@ Namespace ehs
 				g_tmp[0] = 0
 				Return g_tmp
 			}
-			Str_8 *slots = g_keys
+			asl::Str_8 *slots = g_keys
 			Char_8 *p = slots[i]
 			Return p
 		}
@@ -353,7 +353,7 @@ Namespace ehs
 				g_tmp[0] = 0
 				Return g_tmp
 			}
-			Str_8 *slots = g_vals
+			asl::Str_8 *slots = g_vals
 			Char_8 *p = slots[i]
 			Return p
 		}
@@ -377,18 +377,18 @@ Namespace ehs
 			{
 				If (g_key_n >= KEY_MAX)
 					Return
-				Str_8 k
+				asl::Str_8 k
 				k = key
-				Str_8 v
+				asl::Str_8 v
 				v = val
 				g_keys.Push(k)
 				g_vals.Push(v)
 				g_key_n = g_keys.Size()
 				Return
 			}
-			Str_8 item
+			asl::Str_8 item
 			item = val
-			Str_8 *slots = g_vals
+			asl::Str_8 *slots = g_vals
 			slots[i] = item
 			Return
 		}

@@ -1,13 +1,13 @@
 /* Win32 software-framebuffer window for Arctyx Studio. */
-#include "Libc.actx"
-#include "Xkb.actx"
-#include "Buffer.actx"
-#include "FindBar.actx"
-#include "WatchBar.actx"
-#include "WatchSizeBar.actx"
-#include "Git.actx"
-#include "Decoration.actx"
-#include "Setup.actx"
+#Include "Libc.actx"
+#Include "Xkb.actx"
+#Include "Buffer.actx"
+#Include "FindBar.actx"
+#Include "WatchBar.actx"
+#Include "WatchSizeBar.actx"
+#Include "Git.actx"
+#Include "Decoration.actx"
+#Include "Setup.actx"
 
 Extern "user32.dll" UInt_16 RegisterClassA(UInt_64 wc)
 Extern "user32.dll" UInt_64 CreateWindowExA(UInt_32 ex, Char_8 *cls, Char_8 *title, UInt_32 style, UInt_32 x, UInt_32 y, UInt_32 w, UInt_32 h, UInt_64 parent, UInt_64 menu, UInt_64 inst, UInt_64 param)
@@ -239,6 +239,8 @@ Namespace ehs
 				Return 65535
 			If (vk == 114)
 				Return 65472
+			If (vk == 123)
+				Return 65481
 			If (vk >= 65)
 			{
 				If (vk <= 90)
@@ -251,12 +253,19 @@ Namespace ehs
 		{
 			g_kb_pending = 1
 			g_dirty = 2
+			/* Ctrl+Space opens the completion list. */
+			If (ehs::Xkb::CtrlDown() != 0 && sym == 32)
+			{
+				ehs::Complete::OnKey(sym, 0)
+				Return
+			}
 			/* Ctrl shortcuts (s/f/g/a/c/x/v). */
 			If (ehs::Xkb::CtrlDown() != 0)
 			{
 				If (sym == 115 || sym == 83)
 				{
 					ehs::Buffer::Save()
+					ehs::Complete::Invalidate()
 					Return
 				}
 				If (sym == 102 || sym == 70)
@@ -371,6 +380,13 @@ Namespace ehs
 				ehs::Buffer::FindNext(gFind.Text(), gFind.CaseSensitive())
 				Return
 			}
+			/* F12 — Go to definition. */
+			If (sym == 65481)
+			{
+				If (gFind.Focused() == 0 && gWatch.Focused() == 0)
+					ehs::Ui::GoToDefinition()
+				Return
+			}
 			Component *focus = CompFocus()
 			If (focus != Null)
 			{
@@ -381,19 +397,24 @@ Namespace ehs
 			Char_8 *edPath = ehs::Buffer::Path()
 			If (edPath[0] == 0)
 				Return
+			If (ehs::Complete::OnKey(sym, utf) != 0)
+				Return
 			If (sym == 65288)
 			{
 				ehs::Buffer::Backspace()
+				ehs::Complete::AfterEdit()
 				Return
 			}
 			If (sym == 65535)
 			{
 				ehs::Buffer::DeleteForward()
+				ehs::Complete::AfterEdit()
 				Return
 			}
 			If (sym == 65293 || sym == 65290)
 			{
 				ehs::Buffer::InsertNewline()
+				ehs::Complete::Close()
 				Return
 			}
 			/* XKB_KEY_Tab / ISO_Left_Tab. Multi-line selection indents or unindents every selected line. */
@@ -464,8 +485,13 @@ Namespace ehs
 			If (utf >= 32)
 			{
 				If (utf < 127)
+				{
 					ehs::Buffer::InsertChar(utf)
+					ehs::Complete::AfterEdit()
+				}
 			}
+			ElIf (utf != 0)
+				ehs::Complete::Close()
 			Return
 
 			Return
@@ -961,7 +987,7 @@ Namespace ehs
 			g_hwnd = CreateWindowExA(0, cls, title, 13565952, g_pos_x, g_pos_y, g_width, g_height, 0, 0, inst, 0)
 			If (g_hwnd == 0)
 			{
-				Console::WriteLn("CreateWindow failed")
+				asl::Console::WriteLn("CreateWindow failed")
 				Return 1
 			}
 			UInt_64 margins = malloc(16)
@@ -1330,6 +1356,8 @@ Namespace ehs
 			UInt_64 id = 32512
 			If (kind == 2)
 				id = 32513
+			ElIf (kind == 3)
+				id = 32649
 			ElIf (kind == 11)
 				id = 32645
 			ElIf (kind == 12)

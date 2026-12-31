@@ -1,9 +1,9 @@
 /* macOS x64 debug session: DWARF lines, ptrace stop, and RIP mapping. */
-#include "Libc.actx"
-#include "Dwarf.actx"
-#include "Breakpoints.actx"
-#include "Build.actx"
-#include "Debug.actx"
+#Include "Libc.actx"
+#Include "Dwarf.actx"
+#Include "Breakpoints.actx"
+#Include "Build.actx"
+#Include "Debug.actx"
 
 Extern "/usr/lib/libSystem.B.dylib" UInt_32 mach_task_self()
 Extern "/usr/lib/libSystem.B.dylib" UInt_32 task_for_pid(UInt_32 task, UInt_32 pid, UInt_64 *outTask)
@@ -617,6 +617,11 @@ Namespace ehs
 		}
 
 		UInt_64 StepOver()
+		{
+			Return Cont()
+		}
+
+		UInt_64 StepOut()
 		{
 			Return Cont()
 		}

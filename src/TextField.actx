@@ -1,7 +1,7 @@
 /* Reusable single-line text field with selection, clipboard, and undo. */
-#include "Component.actx"
-#include "Clipboard.actx"
-#include "Window.actx"
+#Include "Component.actx"
+#Include "Clipboard.actx"
+#Include "Window.actx"
 
 Class TextField : Component
 {
@@ -560,6 +560,7 @@ Class TextField : Component
 	{
 		If (this->Hit(mx, my) == 0)
 			Return 0
+		this->Focus()
 		CompSetFocus(this)
 		UInt_64 pos = this->PosAt(mx)
 		If (ehs::Xkb::ShiftDown() != 0)

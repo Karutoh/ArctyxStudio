@@ -1,7 +1,7 @@
 /* zxdg_decoration_unstable_v1 — request server-side min/max/close. */
-#include "Libc.actx"
-#include "Wayland.actx"
-#include "XdgShell.actx"
+#Include "Libc.actx"
+#Include "Wayland.actx"
+#Include "XdgShell.actx"
 
 Namespace ehs
 {

@@ -1,6 +1,6 @@
 /* In-memory text buffer for the Studio editor. */
-#include "Libc.actx"
-#include "Clipboard.actx"
+#Include "Libc.actx"
+#Include "Clipboard.actx"
 
 Namespace ehs
 {
@@ -22,7 +22,7 @@ Namespace ehs
 		/* Visible text rows / cols — set by the editor each paint. */
 		UInt_64 g_view_lines = 1
 		UInt_64 g_view_cols = 1
-		Str_8 g_path
+		asl::Str_8 g_path
 		UInt_64 g_ready = 0
 		/* Last disk snapshot while waiting for an external write to settle. */
 		UInt_64 g_disk = 0
@@ -1009,6 +1009,21 @@ Namespace ehs
 		Void SetScroll(UInt_64 s)
 		{
 			g_scroll = s
+			ClampScroll()
+			Return
+		}
+
+		/* Restore caret, selection, and scroll without chasing the caret. */
+		Void RestorePlace(UInt_64 cursor, UInt_64 anchor, UInt_64 scroll, UInt_64 hscroll)
+		{
+			If (cursor > g_len)
+				cursor = g_len
+			If (anchor > g_len)
+				anchor = g_len
+			g_cursor = cursor
+			g_anchor = anchor
+			g_scroll = scroll
+			g_hscroll = hscroll
 			ClampScroll()
 			Return
 		}

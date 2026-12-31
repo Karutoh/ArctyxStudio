@@ -379,7 +379,7 @@
 				dst[n] = 0
 				If (n != 0)
 				{
-					Str_8 item
+					asl::Str_8 item
 					item = dst
 					g_paths.Push(item)
 					g_file_n = g_paths.Size()

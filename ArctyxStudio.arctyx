@@ -17,6 +17,7 @@ file=src/Build_MacOS.actx
 file=src/Build_Windows.actx
 file=src/BuildLog.actx
 file=src/Clipboard_Linux.actx
+file=src/Complete.actx
 file=src/Component.actx
 file=src/TextField.actx
 file=src/Widgets.actx

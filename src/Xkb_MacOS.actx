@@ -1,6 +1,6 @@
 /* Modifier state filled by the Cocoa window. */
-#include "Libc.actx"
-#include "Cocoa.actx"
+#Include "Libc.actx"
+#Include "Cocoa.actx"
 
 Namespace ehs
 {

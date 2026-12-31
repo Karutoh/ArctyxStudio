@@ -1,6 +1,6 @@
 /* xdg-shell protocol tables (split helpers — Arctyx local-var / arg limits). */
-#include "Libc.actx"
-#include "Wayland.actx"
+#Include "Libc.actx"
+#Include "Wayland.actx"
 
 Namespace ehs
 {

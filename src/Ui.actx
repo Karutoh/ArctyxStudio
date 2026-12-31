@@ -1,21 +1,22 @@
 /* Studio IDE chrome: menu, tabs, explorer, editor, console, status. */
-#include "Draw.actx"
-#include "Window.actx"
-#include "Buffer.actx"
-#include "Editor.actx"
-#include "Build.actx"
-#include "OutLog.actx"
-#include "FindBar.actx"
-#include "WatchBar.actx"
-#include "WatchSizeBar.actx"
-#include "Component.actx"
-#include "Widgets.actx"
-#include "Decoration.actx"
-#include "Dialog.actx"
-#include "Setup.actx"
-#include "Project.actx"
-#include "Debugger.actx"
-#include "Git.actx"
+#Include "Draw.actx"
+#Include "Window.actx"
+#Include "Buffer.actx"
+#Include "Editor.actx"
+#Include "Build.actx"
+#Include "OutLog.actx"
+#Include "FindBar.actx"
+#Include "WatchBar.actx"
+#Include "WatchSizeBar.actx"
+#Include "Component.actx"
+#Include "Widgets.actx"
+#Include "Decoration.actx"
+#Include "Dialog.actx"
+#Include "Setup.actx"
+#Include "Project.actx"
+#Include "Debugger.actx"
+#Include "Git.actx"
+#Include "Complete.actx"
 /* Breakpoints.actx is pulled in via Debugger.actx */
 
 Namespace ehs
@@ -113,7 +114,7 @@ Namespace ehs
 		Button gWinMax
 		Button gWinClose
 		Button gMenuLabs[4]
-		Button gDbgAct[4]
+		Button gDbgAct[5]
 		Button gDbgClear
 		Button gConClear
 		Button gDepAdd
@@ -281,19 +282,22 @@ Namespace ehs
 		Const UInt_64 COL_LINE = 4289309099
 		Const UInt_64 COL_RUN = 4281236786
 		Const UInt_64 COL_DEBUG = 4280391419
-		/* Debug tool chips: Cont / Into / Over / Pause (idle + hover + press). */
+		/* Debug tool chips: Cont / Into / Over / Out / Pause (idle + hover + press). */
 		Const UInt_64 COL_DBG_CONT = 4281236786
-		Const UInt_64 COL_DBG_CONT_H = 4283088962
-		Const UInt_64 COL_DBG_CONT_P = 4279776020
+		Const UInt_64 COL_DBG_CONT_H = 4282622023
+		Const UInt_64 COL_DBG_CONT_P = 4280244772
 		Const UInt_64 COL_DBG_INTO = 4280391419
-		Const UInt_64 COL_DBG_INTO_H = 4281558332
-		Const UInt_64 COL_DBG_INTO_P = 4278199612
+		Const UInt_64 COL_DBG_INTO_H = 4284791039
+		Const UInt_64 COL_DBG_INTO_P = 4279660736
 		Const UInt_64 COL_DBG_OVER = 4283312560
-		Const UInt_64 COL_DBG_OVER_H = 4284509200
-		Const UInt_64 COL_DBG_OVER_P = 4281544752
+		Const UInt_64 COL_DBG_OVER_H = 4285747414
+		Const UInt_64 COL_DBG_OVER_P = 4281867396
+		Const UInt_64 COL_DBG_OUT = 4279412116
+		Const UInt_64 COL_DBG_OUT_H = 4281384878
+		Const UInt_64 COL_DBG_OUT_P = 4278877552
 		Const UInt_64 COL_DBG_PAUSE = 4294960640
-		Const UInt_64 COL_DBG_PAUSE_H = 4294963200
-		Const UInt_64 COL_DBG_PAUSE_P = 4291624960
+		Const UInt_64 COL_DBG_PAUSE_H = 4294964106
+		Const UInt_64 COL_DBG_PAUSE_P = 4291606528
 		Const UInt_64 COL_INPUT = 4279572370
 		/* Editor text selection wash (XRGB ~#264F78). */
 		Const UInt_64 COL_SEL = 4280702792
@@ -303,14 +307,17 @@ Namespace ehs
 		Const UInt_64 COL_EXIT_BAD = 4294207303
 		Const UInt_64 CONSOLE_INPUT_H = 30
 		Const UInt_64 DEBUG_PANEL_W = 300
-		/* VS Code Dark+–style token colors (XRGB). */
-		Const UInt_64 COL_KW = 4283849942
-		Const UInt_64 COL_TYPE = 4283312560
-		Const UInt_64 COL_STR = 4291613048
-		Const UInt_64 COL_NUM = 4290039464
-		Const UInt_64 COL_CMT = 4285225301
-		Const UInt_64 COL_PRE = 4291012288
+		/* Visual Studio Community dark C++ token colors (XRGB). */
+		Const UInt_64 COL_KW = 4283866326
+		Const UInt_64 COL_CTRL = 4292387039
+		Const UInt_64 COL_TYPE = 4283353520
+		Const UInt_64 COL_STR = 4292255109
+		Const UInt_64 COL_NUM = 4290105000
+		Const UInt_64 COL_CMT = 4283934282
+		Const UInt_64 COL_PRE = 4291135168
 		Const UInt_64 COL_FN = 4292664490
+		Const UInt_64 COL_VAR = 4288470270
+		Const UInt_64 COL_ENUM = 4290105000
 		Const UInt_64 COL_CLOSE = 4293226787
 		Const UInt_64 COL_CHROME = 4284900966
 		Const UInt_64 COL_CHROME_ICON = 4294967295
@@ -405,7 +412,7 @@ Namespace ehs
 		UInt_64 g_ex_dirty = 1
 		UInt_64 g_ex_kind[96]
 		UInt_64 g_ex_depth[96]
-		Vector<Str_8> g_ex_paths
+		asl::Vector<asl::Str_8> g_ex_paths
 		Char_8 g_ex_tmp_names[3072]
 		UInt_64 g_ex_tmp_kind[48]
 		UInt_64 g_ex_tmp_n = 0
@@ -427,10 +434,38 @@ Namespace ehs
 		UInt_64 g_tab_settle = 0
 		UInt_64 g_tab_settle_x = 0
 		UInt_64 g_tab_vis_x[8]
+		/* Per-tab editor place, restored when switching file tabs. */
+		UInt_64 g_tab_scroll[8]
+		UInt_64 g_tab_hscroll[8]
+		UInt_64 g_tab_cursor[8]
+		UInt_64 g_tab_anchor[8]
 		/* Dropdown row height — must exceed FONT_H with visible pad. */
 		UInt_64 MENU_ITEM_H = 34
 		Char_8 g_linebuf[256]
-		Vector<Str_8> g_tab_paths
+		Char_8 g_hl_scan[256]
+		/* Scope at the start of line g_hl_ln, advanced once per paint. See HlScopeTo. */
+		UInt_64 g_hl_at = 0
+		UInt_64 g_hl_ln = 1
+		UInt_64 g_hl_cmt = 0
+		UInt_64 g_hl_depth = 0
+		UInt_64 g_hl_paren = 0
+		/* Keyword waiting for its brace: 1 namespace or type, 2 enum. */
+		UInt_64 g_hl_head = 0
+		UInt_64 g_hl_prev = 0
+		/* Line that holds the last parameter list, then the function body it opened. */
+		UInt_64 g_hl_sig = 0
+		UInt_64 g_hl_fn = 0
+		UInt_64 g_hl_fn_at = 0
+		UInt_64 g_hl_enum = 0
+		/* Names declared in the current function up to g_hl_name_at. */
+		Const UInt_64 HL_NAMES = 256
+		Char_8 g_hl_names[16384]
+		UInt_64 g_hl_name_n = 0
+		UInt_64 g_hl_name_from = 0
+		UInt_64 g_hl_name_at = 0
+		UInt_64 g_hl_name_cmt = 0
+		UInt_64 g_hl_name_body = 0
+		asl::Vector<asl::Str_8> g_tab_paths
 		/* Stable label storage — locals expire; TextW/StrLen need live pointers. */
 		Char_8 g_ml_file[] = "File"
 		Char_8 g_ml_edit[] = "Edit"
@@ -563,7 +598,7 @@ Namespace ehs
 		UInt_64 g_dbg_btn_h = 0
 		UInt_64 g_dbg_btn_w = 0
 		UInt_64 g_dbg_btn_gap = 0
-		UInt_64 g_dbg_btn_cols = 4
+		UInt_64 g_dbg_btn_cols = 5
 		UInt_64 g_dbg_btn_n = 0
 		UInt_64 g_dbg_bp_y0 = 0
 		UInt_64 g_dbg_bp_h = 0
@@ -600,6 +635,8 @@ Namespace ehs
 		UInt_64 g_watch_rows = 0
 		UInt_64 g_watch_max_w = 0
 		UInt_64 g_watch_view_rows = 1
+		/* Row + 1 to scroll into view at the next layout; 0 = none. */
+		UInt_64 g_watch_show = 0
 		UInt_64 g_watch_view_w = 1
 		UInt_64 g_watch_list_x0 = 0
 		UInt_64 g_watch_list_y0 = 0
@@ -805,6 +842,8 @@ Namespace ehs
 		   8 launch-drop, 9 build-mode, 10+ editor tabs. */
 		UInt_64 g_dbg_vis = 0
 		UInt_64 g_dbg_hit = 0
+		/* Mouse buttons at the last hover update. */
+		UInt_64 g_btn_prev = 0
 
 		UInt_64 TextY(UInt_64 barY, UInt_64 barH)
 		{
@@ -820,7 +859,7 @@ Namespace ehs
 			If (s == 0)
 				Return 0
 			UInt_64 n = 0
-			While (n < 256)
+			While (n < 2048)
 			{
 				UInt_64 ch = s[n]
 				ch = ch & 255
@@ -994,6 +1033,24 @@ Namespace ehs
 				Return 1
 			If (ehs::Libc::StrCmp(w, k27) == 0)
 				Return 1
+			Char_8 k28[] = "Switch"
+			Char_8 k29[] = "Case"
+			Char_8 k30[] = "Default"
+			Char_8 k31[] = "Defer"
+			Char_8 k32[] = "Virt"
+			Char_8 k33[] = "Interface"
+			If (ehs::Libc::StrCmp(w, k28) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, k29) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, k30) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, k31) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, k32) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, k33) == 0)
+				Return 1
 			If (ehs::Libc::StrCmp(w, t0) == 0)
 				Return 2
 			If (ehs::Libc::StrCmp(w, t1) == 0)
@@ -1113,12 +1170,499 @@ Namespace ehs
 			Return
 		}
 
-		Void DrawHlLine(UInt_64 x, UInt_64 y, Char_8 *line)
+		UInt_64 HlSkip(Char_8 *line, UInt_64 i)
+		{
+			While (1)
+			{
+				UInt_64 ch = line[i]
+				ch = ch & 255
+				If (ch == 0)
+					Return i
+				If (ch != 32)
+				{
+					If (ch != 9)
+						Return i
+				}
+				++i
+			}
+			Return i
+		}
+
+		UInt_64 HlIsCtrl(Char_8 *w)
+		{
+			Char_8 a[] = "If"
+			Char_8 b[] = "ElIf"
+			Char_8 c[] = "Else"
+			Char_8 d[] = "While"
+			Char_8 e[] = "For"
+			Char_8 f[] = "Switch"
+			Char_8 g[] = "Case"
+			Char_8 h[] = "Default"
+			Char_8 i[] = "Return"
+			Char_8 j[] = "Break"
+			Char_8 k[] = "Continue"
+			Char_8 l[] = "Defer"
+			Char_8 m[] = "New"
+			Char_8 n[] = "Del"
+			Char_8 o[] = "DelArr"
+			If (ehs::Libc::StrCmp(w, a) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, b) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, c) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, d) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, e) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, f) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, g) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, h) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, i) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, j) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, k) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, l) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, m) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, n) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, o) == 0)
+				Return 1
+			Return 0
+		}
+
+		UInt_64 HlIsMod(Char_8 *w)
+		{
+			Char_8 a[] = "Const"
+			Char_8 b[] = "Static"
+			Char_8 c[] = "Priv"
+			Char_8 d[] = "Prot"
+			Char_8 e[] = "Virt"
+			Char_8 f[] = "Extern"
+			Char_8 g[] = "Mv"
+			If (ehs::Libc::StrCmp(w, a) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, b) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, c) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, d) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, e) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, f) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, g) == 0)
+				Return 1
+			Return 0
+		}
+
+		Void HlScopeReset()
+		{
+			g_hl_at = 0
+			g_hl_ln = 1
+			g_hl_cmt = 0
+			g_hl_depth = 0
+			g_hl_paren = 0
+			g_hl_head = 0
+			g_hl_prev = 0
+			g_hl_sig = 0
+			g_hl_fn = 0
+			g_hl_fn_at = 0
+			g_hl_enum = 0
+			g_hl_name_n = 0
+			g_hl_name_from = 18446744073709551615
+			Return
+		}
+
+		/* 1 for a word that opens a namespace or type, 2 for Enum. */
+		UInt_64 HlHeadKind(Char_8 *w)
+		{
+			Char_8 a[] = "Namespace"
+			Char_8 b[] = "Class"
+			Char_8 c[] = "Struct"
+			Char_8 d[] = "Interface"
+			Char_8 e[] = "Enum"
+			If (ehs::Libc::StrCmp(w, a) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, b) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, c) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, d) == 0)
+				Return 1
+			If (ehs::Libc::StrCmp(w, e) == 0)
+				Return 2
+			Return 0
+		}
+
+		/* Read forward to the start of lineNo. Lines are painted in order, so a paint reads the file once. */
+		Void HlScopeTo(UInt_64 lineNo)
+		{
+			Char_8 *p = (Char_8 *)ehs::Buffer::Data()
+			UInt_64 n = ehs::Buffer::Len()
+			UInt_64 i = g_hl_at
+			UInt_64 lineAt = g_hl_at
+			While (g_hl_ln < lineNo)
+			{
+				If (i >= n)
+					Break
+				UInt_64 ch = p[i]
+				ch = ch & 255
+				UInt_64 nx = 0
+				If (i + 1 < n)
+					nx = p[i + 1]
+				nx = nx & 255
+				If (ch == 10)
+				{
+					++i
+					lineAt = i
+					g_hl_ln = g_hl_ln + 1
+					Continue
+				}
+				If (g_hl_cmt != 0)
+				{
+					If (ch == 42)
+					{
+						If (nx == 47)
+						{
+							g_hl_cmt = 0
+							++i
+						}
+					}
+					++i
+					Continue
+				}
+				If (ch == 47)
+				{
+					If (nx == 42)
+					{
+						g_hl_cmt = 1
+						i = i + 2
+						Continue
+					}
+					If (nx == 47)
+					{
+						While (i < n)
+						{
+							If ((p[i] & 255) == 10)
+								Break
+							++i
+						}
+						Continue
+					}
+				}
+				If (ch == 34 || ch == 39)
+				{
+					/* A string or character ends at its quote, or at the end of the line. */
+					++i
+					While (i < n)
+					{
+						UInt_64 c2 = p[i]
+						c2 = c2 & 255
+						If (c2 == 10)
+							Break
+						++i
+						If (c2 == ch)
+							Break
+						If (c2 == 92)
+						{
+							If (i < n)
+							{
+								If ((p[i] & 255) != 10)
+									++i
+							}
+						}
+					}
+					g_hl_prev = ch
+					Continue
+				}
+				If (IsIdentStart(ch) != 0)
+				{
+					Char_8 word[16]
+					UInt_64 w = 0
+					While (i < n)
+					{
+						If (IsIdentChar(p[i] & 255) == 0)
+							Break
+						If (w + 1 < 16)
+						{
+							word[w] = p[i]
+							++w
+						}
+						++i
+					}
+					word[w] = 0
+					If (g_hl_fn == 0)
+					{
+						UInt_64 head = HlHeadKind(word)
+						If (head != 0)
+							g_hl_head = head
+					}
+					g_hl_prev = ch
+					Continue
+				}
+				If (ch == 40)
+				{
+					If (g_hl_fn == 0)
+					{
+						If (g_hl_paren == 0)
+							g_hl_sig = lineAt
+					}
+					g_hl_paren = g_hl_paren + 1
+				}
+				ElIf (ch == 41)
+				{
+					If (g_hl_paren > 0)
+						g_hl_paren = g_hl_paren - 1
+				}
+				ElIf (ch == 123)
+				{
+					g_hl_depth = g_hl_depth + 1
+					If (g_hl_fn == 0)
+					{
+						If (g_hl_head == 2)
+							g_hl_enum = g_hl_depth
+						ElIf (g_hl_head == 0)
+						{
+							/* `= {` is a list of values. Any other brace here starts a function body. */
+							If (g_hl_prev != 61)
+							{
+								g_hl_fn = g_hl_depth
+								g_hl_fn_at = g_hl_sig
+							}
+						}
+					}
+					g_hl_head = 0
+					g_hl_paren = 0
+				}
+				ElIf (ch == 125)
+				{
+					If (g_hl_depth > 0)
+						g_hl_depth = g_hl_depth - 1
+					If (g_hl_depth < g_hl_fn)
+						g_hl_fn = 0
+					If (g_hl_depth < g_hl_enum)
+						g_hl_enum = 0
+					g_hl_head = 0
+					g_hl_paren = 0
+				}
+				If (ch > 32)
+					g_hl_prev = ch
+				++i
+			}
+			g_hl_at = i
+			Return
+		}
+
+		Void HlAddName(Char_8 *word)
+		{
+			UInt_64 i = 0
+			While (i < g_hl_name_n)
+			{
+				If (ehs::Libc::StrCmp(g_hl_names + i * 64, word) == 0)
+					Return
+				++i
+			}
+			If (g_hl_name_n >= HL_NAMES)
+				Return
+			Char_8 *dst = g_hl_names + g_hl_name_n * 64
+			i = 0
+			While (word[i] != 0)
+			{
+				dst[i] = word[i]
+				++i
+			}
+			dst[i] = 0
+			g_hl_name_n = g_hl_name_n + 1
+			Return
+		}
+
+		/* Record each name on the line that follows a type. */
+		Void HlCollect(Char_8 *line)
+		{
+			UInt_64 i = 0
+			UInt_64 prevType = 0
+			UInt_64 angle = 0
+			While (1)
+			{
+				UInt_64 ch = line[i]
+				ch = ch & 255
+				If (ch == 0)
+					Return
+				UInt_64 nx = line[i + 1]
+				nx = nx & 255
+				If (g_hl_name_cmt != 0)
+				{
+					If (ch == 42)
+					{
+						If (nx == 47)
+						{
+							g_hl_name_cmt = 0
+							++i
+						}
+					}
+					++i
+					Continue
+				}
+				If (ch == 32 || ch == 9)
+				{
+					++i
+					Continue
+				}
+				If (ch == 47)
+				{
+					If (nx == 47)
+						Return
+					If (nx == 42)
+					{
+						g_hl_name_cmt = 1
+						i = i + 2
+						Continue
+					}
+				}
+				If (ch == 34 || ch == 39)
+				{
+					++i
+					While (line[i] != 0)
+					{
+						UInt_64 c2 = line[i]
+						c2 = c2 & 255
+						++i
+						If (c2 == ch)
+							Break
+						If (c2 == 92)
+						{
+							If (line[i] != 0)
+								++i
+						}
+					}
+					prevType = 0
+					Continue
+				}
+				If (IsIdentStart(ch) != 0)
+				{
+					Char_8 cur[64]
+					UInt_64 n = 0
+					While (IsIdentChar(line[i] & 255) != 0)
+					{
+						If (n + 1 < 64)
+						{
+							cur[n] = line[i]
+							++n
+						}
+						++i
+					}
+					cur[n] = 0
+					UInt_64 kind = WordKind(cur)
+					If (kind == 0)
+					{
+						If (prevType != 0)
+						{
+							/* Outside a body, a name before `(` is the function. Inside one, it is an object. */
+							If ((line[HlSkip(line, i)] & 255) != 40)
+								HlAddName(cur)
+							ElIf (g_hl_name_body != 0)
+								HlAddName(cur)
+						}
+					}
+					prevType = 0
+					If (kind == 0 || kind == 2)
+						prevType = 1
+					Continue
+				}
+				If (ch == 42 || ch == 38)
+					prevType = 1
+				ElIf (ch == 60)
+				{
+					angle = angle + 1
+					prevType = 0
+				}
+				ElIf (ch == 62)
+				{
+					prevType = 0
+					If (angle > 0)
+					{
+						angle = angle - 1
+						If (angle == 0)
+							prevType = 1
+					}
+				}
+				Else
+				{
+					prevType = 0
+					If (ch == 123)
+						g_hl_name_body = 1
+				}
+				++i
+			}
+			Return
+		}
+
+		/* 1 when a parameter or local of the current function has this name. */
+		UInt_64 HlIsLocal(Char_8 *word)
+		{
+			UInt_64 from = g_hl_at
+			If (g_hl_fn != 0)
+				from = g_hl_fn_at
+			If (from != g_hl_name_from)
+			{
+				g_hl_name_n = 0
+				g_hl_name_from = from
+				g_hl_name_at = from
+				g_hl_name_cmt = 0
+				g_hl_name_body = 0
+			}
+			While (g_hl_name_at <= g_hl_at)
+			{
+				UInt_64 next = ehs::Buffer::CopyLine(g_hl_name_at, g_hl_scan, 256)
+				If (next == 18446744073709551615)
+					Break
+				HlCollect(g_hl_scan)
+				g_hl_name_at = next
+			}
+			UInt_64 i = 0
+			While (i < g_hl_name_n)
+			{
+				If (ehs::Libc::StrCmp(g_hl_names + i * 64, word) == 0)
+					Return 1
+				++i
+			}
+			Return 0
+		}
+
+		Void DrawHlLine(UInt_64 x, UInt_64 y, Char_8 *line, UInt_64 lineNo)
 		{
 			UInt_64 i = 0
 			UInt_64 cx = x
 			/* Display column — must match ehs::Buffer::ColAt / caret / click. */
 			UInt_64 dispCol = 0
+			/* 1 expect a type, 2 expect a declared name, 3 inside a parameter list. */
+			UInt_64 decl = 1
+			UInt_64 angle = 0
+			/* 1 when the word just read can take template arguments, so a `<` after it is a bracket. */
+			UInt_64 opens = 0
+			UInt_64 afterDot = 0
+			UInt_64 nameType = 0
+			UInt_64 params = 0
+			/* 1 when the next name is an enum value: it starts a line of the enum, or follows a comma there or `Name::`. */
+			UInt_64 enumVal = 0
+			/* 1 after the word Enum, 2 between the braces. */
+			UInt_64 enumPart = 0
+			HlScopeTo(lineNo)
+			If (g_hl_enum != 0)
+			{
+				enumVal = 1
+				enumPart = 2
+				decl = 0
+			}
 			While (1)
 			{
 				UInt_64 ch = line[i]
@@ -1168,20 +1712,18 @@ Namespace ehs
 					Continue
 				}
 
-				/* Preprocessor / #include line. */
+				/* Preprocessor directive. The path that follows stays a string. */
 				If (ch == 35)
 				{
 					UInt_64 start = i
-					While (1)
-					{
-						UInt_64 c2 = line[i]
-						c2 = c2 & 255
-						If (c2 == 0)
-							Break
+					++i
+					While (IsIdentChar(line[i] & 255) != 0)
 						++i
-					}
 					DrawHlSpan(cx, y, line, start, i - start, COL_PRE)
-					Return
+					cx = cx + (i - start) * CHAR_W
+					dispCol = dispCol + (i - start)
+					decl = 0
+					Continue
 				}
 
 				/* // line comment */
@@ -1397,43 +1939,279 @@ Namespace ehs
 								kind = 0
 						}
 					}
+					UInt_64 nx = HlSkip(line, i)
+					UInt_64 nc = line[nx]
+					nc = nc & 255
 					UInt_64 color = COL_TEXT
+					UInt_64 sym = ehs::Complete::KindOf(word)
+					/* `Name::Call(` is a function of a class that shares its name with an enum. */
+					If (nc == 40)
+						enumVal = 0
+					opens = 0
+					If (nc == 60 && kind == 0)
+					{
+						If (sym == ehs::Complete::K_TYPE || sym == ehs::Complete::K_ALIAS)
+							opens = 1
+						ElIf (nx == i)
+						{
+							If (sym != ehs::Complete::K_VAR && sym != ehs::Complete::K_FIELD)
+								opens = 1
+						}
+						If (opens != 0)
+						{
+							If (HlIsLocal(word) != 0)
+								opens = 0
+						}
+					}
 					If (kind == 1)
+					{
 						color = COL_KW
+						If (HlIsCtrl(word) != 0)
+							color = COL_CTRL
+						If (HlIsMod(word) != 0)
+						{
+							If (decl == 1)
+								decl = 1
+						}
+						Else
+						{
+							Char_8 kwClass[] = "Class"
+							Char_8 kwStruct[] = "Struct"
+							Char_8 kwEnum[] = "Enum"
+							Char_8 kwNs[] = "Namespace"
+							Char_8 kwIface[] = "Interface"
+							Char_8 kwAlias[] = "Alias"
+							If (ehs::Libc::StrCmp(word, kwClass) == 0)
+							{
+								decl = 2
+								nameType = 1
+							}
+							ElIf (ehs::Libc::StrCmp(word, kwStruct) == 0)
+							{
+								decl = 2
+								nameType = 1
+							}
+							ElIf (ehs::Libc::StrCmp(word, kwEnum) == 0)
+							{
+								enumPart = 1
+								decl = 2
+								nameType = 1
+							}
+							ElIf (ehs::Libc::StrCmp(word, kwNs) == 0)
+							{
+								decl = 2
+								nameType = 1
+							}
+							ElIf (ehs::Libc::StrCmp(word, kwIface) == 0)
+							{
+								decl = 2
+								nameType = 1
+							}
+							ElIf (ehs::Libc::StrCmp(word, kwAlias) == 0)
+							{
+								decl = 2
+								nameType = 1
+							}
+							Else
+								decl = 0
+						}
+					}
 					ElIf (kind == 2)
-						color = COL_TYPE
+					{
+						color = COL_KW
+						If (decl == 1)
+							decl = 2
+						ElIf (decl == 3)
+							decl = 2
+					}
 					ElIf (kind == 3)
 						color = COL_KW
+					ElIf (enumVal != 0)
+					{
+						color = COL_ENUM
+						enumVal = 0
+					}
 					Else
 					{
-						UInt_64 j = i
-						While (1)
+						UInt_64 asType = 0
+						UInt_64 qual = 0
+						If (angle != 0)
+							asType = 1
+						If (opens != 0)
+							asType = 1
+						If (sym == ehs::Complete::K_TYPE)
+							asType = 1
+						If (sym == ehs::Complete::K_ALIAS)
+							asType = 1
+						If (sym == ehs::Complete::K_NS)
+							asType = 1
+						If (decl == 1)
 						{
-							UInt_64 c2 = line[j]
-							c2 = c2 & 255
-							If (c2 == 32)
+							If (nc == 44 || IsIdentStart(nc) != 0)
 							{
-								++j
-								Continue
+								If (sym != ehs::Complete::K_FIELD && sym != ehs::Complete::K_VAR)
+								{
+									If (HlIsLocal(word) == 0)
+										asType = 1
+								}
 							}
-							If (c2 == 9)
+							ElIf (nc == 42)
+								asType = 1
+							ElIf (nc == 38)
+								asType = 1
+							ElIf (nc == 58)
 							{
-								++j
-								Continue
+								asType = 1
+								UInt_64 after = HlSkip(line, nx + 1)
+								If ((line[after] & 255) == 58)
+									qual = 1
 							}
-							If (c2 == 40)
-								color = COL_FN
-							Break
 						}
+						If (decl == 3)
+						{
+							If (asType != 0)
+								decl = 2
+							ElIf (nc == 42)
+								asType = 1
+							ElIf (nc == 38)
+								asType = 1
+						}
+						If (asType != 0)
+						{
+							color = COL_TYPE
+							If (sym == ehs::Complete::K_TYPE && nc == 58)
+							{
+								If ((line[nx + 1] & 255) == 58)
+									enumVal = ehs::Complete::IsEnum(word)
+							}
+							If (qual != 0)
+								decl = 1
+							ElIf (decl == 1)
+								decl = 2
+							ElIf (decl == 3)
+								decl = 2
+						}
+						ElIf (decl == 2)
+						{
+							If (nameType != 0)
+							{
+								color = COL_TYPE
+								nameType = 0
+								decl = 0
+							}
+							ElIf (nc == 40)
+							{
+								color = COL_FN
+								decl = 3
+								params = 1
+							}
+							Else
+							{
+								color = COL_VAR
+								If (params != 0)
+									decl = 3
+								Else
+									decl = 0
+							}
+						}
+						ElIf (nc == 40)
+							color = COL_FN
+						ElIf (afterDot != 0)
+						{
+							If (sym == ehs::Complete::K_METHOD)
+								color = COL_FN
+							ElIf (sym == ehs::Complete::K_FN)
+								color = COL_FN
+							Else
+								color = COL_TEXT
+						}
+						ElIf (sym == ehs::Complete::K_FN)
+							color = COL_FN
+						ElIf (sym == ehs::Complete::K_NS)
+							color = COL_TYPE
+						ElIf (HlIsLocal(word) != 0)
+							color = COL_VAR
+						ElIf (sym == ehs::Complete::K_VAR || sym == ehs::Complete::K_FIELD)
+							color = COL_VAR
 					}
 					DrawHlSpan(cx, y, line, start, i - start, color)
 					cx = cx + (i - start) * CHAR_W
 					dispCol = dispCol + (i - start)
+					afterDot = 0
 					Continue
 				}
 
+				If (ch == 123 && enumPart == 1)
+				{
+					enumPart = 2
+					enumVal = 1
+					decl = 0
+				}
+				ElIf (ch == 125 && enumPart == 2)
+				{
+					enumPart = 0
+					enumVal = 0
+				}
+				If (ch == 44)
+				{
+					If (enumPart == 2)
+						enumVal = 1
+					If (decl == 2)
+						decl = 1
+					ElIf (params != 0)
+						decl = 3
+				}
+				ElIf (ch == 41)
+				{
+					If (params != 0)
+					{
+						decl = 0
+						params = 0
+					}
+				}
+				ElIf (ch == 60)
+				{
+					angle = angle + opens
+					opens = 0
+				}
+				ElIf (ch == 62)
+				{
+					If (angle > 0)
+						angle = angle - 1
+				}
+				ElIf (ch == 46)
+					afterDot = 1
+				ElIf (ch == 45)
+					afterDot = 0
+				Else
+				{
+					If (ch != 32)
+					{
+						If (ch != 9)
+						{
+							If (ch != 42)
+							{
+								If (ch != 38)
+								{
+									If (ch != 58)
+										afterDot = 0
+								}
+							}
+						}
+					}
+				}
+				If (ch == 62)
+				{
+					UInt_64 prev = 0
+					If (i > 0)
+						prev = line[i - 1]
+					prev = prev & 255
+					If (prev == 45)
+						afterDot = 1
+				}
+
 				/* Whitespace / punctuation */
-				DrawHlSpan(cx, y, line, i, 1, COL_MUTED)
+				DrawHlSpan(cx, y, line, i, 1, COL_TEXT)
 				cx = cx + CHAR_W
 				dispCol = dispCol + 1
 				++i
@@ -1464,25 +2242,25 @@ Namespace ehs
 				g_path_buf[0] = 0
 				Return g_path_buf
 			}
-			Str_8 *slots = g_tab_paths
+			asl::Str_8 *slots = g_tab_paths
 			Char_8 *p = slots[i]
 			Return p
 		}
 
 		Void SetTabPath(UInt_64 i, Char_8 *path)
 		{
-			Str_8 item
+			asl::Str_8 item
 			If (path == 0)
 				item = ""
 			Else
 				item = path
 			While (g_tab_paths.Size() <= i)
 			{
-				Str_8 empty
+				asl::Str_8 empty
 				empty = ""
 				g_tab_paths.Push(empty)
 			}
-			Str_8 *slots = g_tab_paths
+			asl::Str_8 *slots = g_tab_paths
 			slots[i] = item
 			Return
 		}
@@ -1559,6 +2337,77 @@ Namespace ehs
 			Return DD_NONE
 		}
 
+		Void ClearTabView(UInt_64 i)
+		{
+			If (i >= TAB_MAX)
+				Return
+			g_tab_scroll[i] = 0
+			g_tab_hscroll[i] = 0
+			g_tab_cursor[i] = 0
+			g_tab_anchor[i] = 0
+			Return
+		}
+
+		Void ClearAllTabViews()
+		{
+			UInt_64 i = 0
+			While (i < TAB_MAX)
+			{
+				ClearTabView(i)
+				++i
+			}
+			Return
+		}
+
+		Void CopyTabView(UInt_64 dst, UInt_64 src)
+		{
+			If (dst >= TAB_MAX)
+				Return
+			If (src >= TAB_MAX)
+				Return
+			g_tab_scroll[dst] = g_tab_scroll[src]
+			g_tab_hscroll[dst] = g_tab_hscroll[src]
+			g_tab_cursor[dst] = g_tab_cursor[src]
+			g_tab_anchor[dst] = g_tab_anchor[src]
+			Return
+		}
+
+		Void EraseTabView(UInt_64 idx)
+		{
+			If (idx >= TAB_MAX)
+				Return
+			UInt_64 i = idx
+			While (i + 1 < TAB_MAX)
+			{
+				CopyTabView(i, i + 1)
+				++i
+			}
+			ClearTabView(TAB_MAX - 1)
+			Return
+		}
+
+		/* Keep the current buffer place on the tab that still owns that file. */
+		Void SaveActiveTabView()
+		{
+			If (g_active_tab >= g_tab_count)
+				Return
+			If (PathsEqual(ehs::Buffer::Path(), TabPath(g_active_tab)) == 0)
+				Return
+			g_tab_scroll[g_active_tab] = ehs::Buffer::Scroll()
+			g_tab_hscroll[g_active_tab] = ehs::Buffer::HScroll()
+			g_tab_cursor[g_active_tab] = ehs::Buffer::Cursor()
+			g_tab_anchor[g_active_tab] = ehs::Buffer::Anchor()
+			Return
+		}
+
+		Void RestoreTabView(UInt_64 i)
+		{
+			If (i >= g_tab_count)
+				Return
+			ehs::Buffer::RestorePlace(g_tab_cursor[i], g_tab_anchor[i], g_tab_scroll[i], g_tab_hscroll[i])
+			Return
+		}
+
 		/* Switch editor tab and load its buffer. */
 		Void ActivateTab(UInt_64 id)
 		{
@@ -1572,15 +2421,22 @@ Namespace ehs
 				If (PathsEqual(ehs::Buffer::Path(), TabPath(id)) != 0)
 					Return
 			}
+			SaveActiveTabView()
 			If (ehs::Buffer::Modified() != 0)
 				ehs::Buffer::Save()
+			ehs::Complete::Close()
 			g_active_tab = id
-			ehs::Buffer::Load(TabPath(id))
+			UInt_64 loaded = ehs::Buffer::Load(TabPath(id))
+			If (loaded == 0)
+				RestoreTabView(id)
 			SyncExplorerSel()
 			g_status_kind = 0
 			gFind.Blur()
 			ehs::Window::MarkDirty()
 			PersistProjectSession()
+			/* Persist may reload the .arctyx tab and reset the buffer place. */
+			If (loaded == 0)
+				RestoreTabView(id)
 			Return
 		}
 
@@ -1599,6 +2455,7 @@ Namespace ehs
 				g_tab_paths.Clear()
 				g_tab_count = 0
 				g_active_tab = 0
+				ClearAllTabViews()
 				If (ehs::Buffer::Modified() != 0)
 					ehs::Buffer::Save()
 				ehs::Buffer::Clear()
@@ -1609,6 +2466,7 @@ Namespace ehs
 				Return
 			}
 			g_tab_paths.Erase(idx)
+			EraseTabView(idx)
 			g_tab_count = g_tab_count - 1
 			If (g_active_tab == idx)
 			{
@@ -1667,12 +2525,79 @@ Namespace ehs
 			If (g_tab_count >= TAB_MAX)
 			{
 				SetTabPath(g_active_tab, path)
+				ClearTabView(g_active_tab)
 				ActivateTab(g_active_tab)
 				Return
 			}
+			ClearTabView(g_tab_count)
 			SetTabPath(g_tab_count, path)
 			g_tab_count = g_tab_count + 1
 			ActivateTab(g_tab_count - 1)
+			Return
+		}
+
+		/* Jump to the declaration of the name under the caret. */
+		Void GoToDefinition()
+		{
+			If (ehs::Complete::ResolveDef() == 0)
+				Return
+			ehs::Complete::Close()
+			Char_8 *path = ehs::Complete::DefPath()
+			UInt_64 line = ehs::Complete::DefLine()
+			If (path[0] == 0 || line == 0)
+				Return
+			If (PathsEqual(ehs::Buffer::Path(), path) == 0)
+				OpenOrFocusPath(path)
+			If (PathsEqual(ehs::Buffer::Path(), path) == 0)
+				Return
+			UInt_64 at = ehs::Buffer::OffsetOfLine(line)
+			UInt_64 end = ehs::Buffer::LineEnd(at)
+			Char_8 *name = ehs::Complete::DefName()
+			UInt_64 n = ehs::Libc::StrLen(name)
+			UInt_64 data = ehs::Buffer::Data()
+			Char_8 *bp = (Char_8 *)data
+			UInt_64 i = at
+			UInt_64 hit = at
+			While (i + n <= end && n != 0)
+			{
+				UInt_64 same = 1
+				UInt_64 k = 0
+				While (k < n)
+				{
+					UInt_64 ch = bp[i + k]
+					ch = ch & 255
+					If (ch != name[k])
+						same = 0
+					++k
+				}
+				If (same != 0)
+				{
+					UInt_64 before = 1
+					If (i > at)
+					{
+						UInt_64 prev = bp[i - 1]
+						prev = prev & 255
+						If ((prev >= 65 && prev <= 90) || (prev >= 97 && prev <= 122) || (prev >= 48 && prev <= 57) || prev == 95)
+							before = 0
+					}
+					UInt_64 after = 1
+					If (i + n < end)
+					{
+						UInt_64 next = bp[i + n]
+						next = next & 255
+						If ((next >= 65 && next <= 90) || (next >= 97 && next <= 122) || (next >= 48 && next <= 57) || next == 95)
+							after = 0
+					}
+					If (before != 0 && after != 0)
+					{
+						hit = i
+						Break
+					}
+				}
+				++i
+			}
+			ehs::Buffer::SetCursor(hit)
+			ehs::Window::MarkDirty()
 			Return
 		}
 
@@ -1702,6 +2627,7 @@ Namespace ehs
 			g_tab_paths.Clear()
 			g_tab_count = 0
 			g_active_tab = 0
+			ClearAllTabViews()
 			g_tab_drag = 0
 			g_tab_drag_on = 0
 			g_tab_drag_moved = 0
@@ -1750,7 +2676,7 @@ Namespace ehs
 				g_path_buf[0] = 0
 				Return g_path_buf
 			}
-			Str_8 *slots = g_ex_paths
+			asl::Str_8 *slots = g_ex_paths
 			Char_8 *p = slots[i]
 			Return p
 		}
@@ -1954,7 +2880,7 @@ Namespace ehs
 		{
 			If (g_ex_n >= EX_MAX)
 				Return
-			Str_8 item
+			asl::Str_8 item
 			item = rel
 			g_ex_paths.Push(item)
 			g_ex_kind[g_ex_n] = kind
@@ -2487,7 +3413,14 @@ Namespace ehs
 				{
 					Char_8 *pp = ehs::Project::Path()
 					If (PathsEqual(bp, pp) != 0)
-						ehs::Buffer::Load(pp)
+					{
+						UInt_64 cur = ehs::Buffer::Cursor()
+						UInt_64 anc = ehs::Buffer::Anchor()
+						UInt_64 scr = ehs::Buffer::Scroll()
+						UInt_64 hscr = ehs::Buffer::HScroll()
+						If (ehs::Buffer::Load(pp) == 0)
+							ehs::Buffer::RestorePlace(cur, anc, scr, hscr)
+					}
 				}
 			}
 			Return
@@ -2499,6 +3432,7 @@ Namespace ehs
 			g_session_lock = 1
 			g_tab_paths.Clear()
 			g_tab_count = 0
+			ClearAllTabViews()
 			/* Force ActivateTab to Load even when the new tab index is 0. */
 			g_active_tab = DD_NONE
 			g_ex_sel = DD_NONE
@@ -2568,6 +3502,7 @@ Namespace ehs
 			MarkExplorerDirty()
 			RebuildExplorer()
 			SyncExplorerSel()
+			ehs::Complete::Invalidate()
 			ehs::Window::MarkDirty()
 			Return
 		}
@@ -3087,15 +4022,23 @@ Namespace ehs
 			If (gWatchRegs.Hit(mx, my) != 0)
 				Return 502
 
-			/* Action buttons — Cont / Into / Over / Pause icon squares. */
+			/* Action buttons — Cont / Into / Over / Out / Pause icon squares. */
 			If (g_dbg_btn_n != 0)
 			{
-				UInt_64 i = 0
-				While (i < g_dbg_btn_n)
+				If (my >= g_dbg_btn_y0)
 				{
-					If (gDbgAct[i].Hit(mx, my) != 0)
-						Return i + 1
-					++i
+					If (my < g_dbg_btn_y0 + g_dbg_btn_h)
+					{
+						/* Neighbours share the gap between them, so the row has no dead spots. */
+						UInt_64 half = g_dbg_btn_gap / 2
+						UInt_64 rel = mx + half
+						If (rel >= g_dbg_btn_x0)
+						{
+							UInt_64 bi = (rel - g_dbg_btn_x0) / (g_dbg_btn_w + g_dbg_btn_gap)
+							If (bi < g_dbg_btn_n)
+								Return bi + 1
+						}
+					}
 				}
 			}
 
@@ -3194,9 +4137,20 @@ Namespace ehs
 			Return 23 * CHAR_W
 		}
 
+		/* Values start after the longest type in the list. */
 		UInt_64 WatchValColX()
 		{
-			Return 34 * CHAR_W
+			UInt_64 x = 34 * CHAR_W
+			UInt_64 ln = ehs::Debugger::WatchViewCount()
+			UInt_64 i = 0
+			While (i < ln)
+			{
+				UInt_64 tw = WatchTypeColX() + TextW(ehs::Debugger::WatchViewType(i)) + CHAR_W
+				If (tw > x)
+					x = tw
+				++i
+			}
+			Return x
 		}
 
 		UInt_64 WatchSizeColX()
@@ -3207,6 +4161,16 @@ Namespace ehs
 		UInt_64 WatchSizeColW()
 		{
 			Return 10 * CHAR_W
+		}
+
+		/* FillRect ignores SetClip: the part of a box at y that is above bottom. */
+		UInt_64 HeightAbove(UInt_64 y, UInt_64 h, UInt_64 bottom)
+		{
+			If (y >= bottom)
+				Return 0
+			If (y + h > bottom)
+				Return bottom - y
+			Return h
 		}
 
 		/* FillRect ignores SetClip, so scrolled size boxes must be clipped here. */
@@ -3238,6 +4202,7 @@ Namespace ehs
 			UInt_64 cw = CHAR_W
 			UInt_64 maxw = 40 * cw
 			UInt_64 ln = ehs::Debugger::WatchViewCount()
+			UInt_64 valX = WatchValColX()
 			UInt_64 i = 0
 			While (i < ln)
 			{
@@ -3251,7 +4216,7 @@ Namespace ehs
 				UInt_64 tw = WatchTypeColX() + TextW(ehs::Debugger::WatchViewType(i)) + cw
 				If (tw > maxw)
 					maxw = tw
-				UInt_64 vw = WatchValColX() + TextW(ehs::Debugger::WatchViewValue(i)) + 4 * cw
+				UInt_64 vw = valX + TextW(ehs::Debugger::WatchViewValue(i)) + 4 * cw
 				If (vw > maxw)
 					maxw = vw
 				++i
@@ -3297,7 +4262,7 @@ Namespace ehs
 
 		UInt_64, UInt_64 WatchSbHorizThumb(UInt_64 trackX0, UInt_64 trackW)
 		{
-			Return ScrollThumbOf(&g_watch_hbar, trackX0, 0, trackW, SB_THICK, 0, g_watch_max_w, g_watch_view_w, g_watch_hscroll, WatchMaxHScroll())
+			Return ScrollThumbOf(&g_watch_hbar, trackX0, g_watch_list_b, trackW, SB_THICK, 0, g_watch_max_w, g_watch_view_w, g_watch_hscroll, WatchMaxHScroll())
 		}
 
 		Void ScrollWatchFromVertThumb(UInt_64 my)
@@ -3396,7 +4361,7 @@ Namespace ehs
 
 		UInt_64, UInt_64 StackSbHorizThumb(UInt_64 trackX0, UInt_64 trackW)
 		{
-			Return ScrollThumbOf(&g_stack_hbar, trackX0, 0, trackW, SB_THICK, 0, g_stack_max_w, g_stack_view_w, g_stack_hscroll, StackMaxHScroll())
+			Return ScrollThumbOf(&g_stack_hbar, trackX0, g_stack_list_b, trackW, SB_THICK, 0, g_stack_max_w, g_stack_view_w, g_stack_hscroll, StackMaxHScroll())
 		}
 
 		Void ScrollStackFromVertThumb(UInt_64 my)
@@ -3525,7 +4490,7 @@ Namespace ehs
 
 		UInt_64, UInt_64 BpSbHorizThumb(UInt_64 trackX0, UInt_64 trackW)
 		{
-			Return ScrollThumbOf(&g_bp_hbar, trackX0, 0, trackW, SB_THICK, 0, g_bp_max_w, g_bp_view_w, g_bp_hscroll, BpMaxHScroll())
+			Return ScrollThumbOf(&g_bp_hbar, trackX0, g_bp_list_b, trackW, SB_THICK, 0, g_bp_max_w, g_bp_view_w, g_bp_hscroll, BpMaxHScroll())
 		}
 
 		Void ScrollBpFromVertThumb(UInt_64 my)
@@ -3673,7 +4638,7 @@ Namespace ehs
 
 		UInt_64, UInt_64 ConSbHorizThumb(UInt_64 trackX0, UInt_64 trackW)
 		{
-			Return ScrollThumbOf(&g_con_hbar, trackX0, 0, trackW, SB_THICK, 0, g_con_max_w, g_con_view_w, g_con_hscroll, ConMaxHScroll())
+			Return ScrollThumbOf(&g_con_hbar, trackX0, g_con_list_b, trackW, SB_THICK, 0, g_con_max_w, g_con_view_w, g_con_hscroll, ConMaxHScroll())
 		}
 
 		Void ScrollConFromVertThumb(UInt_64 my)
@@ -4476,9 +5441,9 @@ Namespace ehs
 			}
 			ly = ly + LINE_H + 2
 
-			/* —— Cont / Into / Over / Pause (icons) —— */
+			/* —— Cont / Into / Over / Out / Pause (icons) —— */
 			UInt_64 bgap = 4
-			UInt_64 iconN = 4
+			UInt_64 iconN = 5
 			UInt_64 bh = LINE_H + 6
 			UInt_64 ibw = bh
 			g_dbg_btn_x0 = x0 + pad
@@ -4486,8 +5451,8 @@ Namespace ehs
 			g_dbg_btn_h = bh
 			g_dbg_btn_w = ibw
 			g_dbg_btn_gap = bgap
-			g_dbg_btn_cols = 4
-			g_dbg_btn_n = 4
+			g_dbg_btn_cols = 5
+			g_dbg_btn_n = 5
 			UInt_64 i = 0
 			While (i < iconN)
 			{
@@ -4771,6 +5736,17 @@ Namespace ehs
 				g_watch_view_rows = (listB - listY0) / LINE_H
 			If (g_watch_view_rows == 0)
 				g_watch_view_rows = 1
+			/* A longer value can bring up the scrollbar, which takes the last row's
+			   space. Keep the row that was just changed on screen. */
+			If (g_watch_show != 0)
+			{
+				UInt_64 showRow = g_watch_show - 1
+				If (showRow < g_watch_vscroll)
+					g_watch_vscroll = showRow
+				ElIf (showRow >= g_watch_vscroll + g_watch_view_rows)
+					g_watch_vscroll = showRow + 1 - g_watch_view_rows
+				g_watch_show = 0
+			}
 			ClampWatchScroll()
 			g_dbg_watch_x0 = listX0
 			g_dbg_watch_w = g_watch_view_w
@@ -4781,7 +5757,8 @@ Namespace ehs
 			ehs::Draw::SetClip(listX0, listY0, listR, listB)
 			UInt_64 row = g_watch_vscroll
 			UInt_64 drawn = 0
-			While (drawn < g_watch_view_rows)
+			/* The last row may be partly visible; it is cut at the list's edge. */
+			While (listY0 + drawn * LINE_H < listB)
 			{
 				If (row >= g_watch_rows)
 					Break
@@ -4800,7 +5777,7 @@ Namespace ehs
 						If (g_dbg_hit == 300 + row)
 							face = COL_DD_HOVER
 					}
-					ehs::Draw::FillRect(listX0, ry, g_watch_view_w, LINE_H, face)
+					ehs::Draw::FillRect(listX0, ry, g_watch_view_w, HeightAbove(ry, LINE_H, listB), face)
 					ehs::Draw::SetBrush(COL_MUTED)
 					If (depth == 0)
 					{
@@ -4833,7 +5810,7 @@ Namespace ehs
 								sface = COL_BTN
 						}
 						UInt_64 boxW = sw - 2
-						DrawWatchHScrollRect(sizeOrigin, ry + 2, boxW, LINE_H - 4, sface, listX0, listR)
+						DrawWatchHScrollRect(sizeOrigin, ry + 2, boxW, HeightAbove(ry + 2, LINE_H - 4, listB), sface, listX0, listR)
 						ehs::Draw::SetBrush(COL_MUTED)
 						Char_8 obr[] = "["
 						Char_8 cbr[] = "]"
@@ -4855,7 +5832,7 @@ Namespace ehs
 								If (g_caret_visible != 0)
 								{
 									UInt_64 caretOrigin = sizeOrigin + 2 + CHAR_W + gWatchSize.Cursor() * CHAR_W
-									DrawWatchHScrollRect(caretOrigin, ry + 4, 2, FONT_H - 4, COL_WHITE, listX0, listR)
+									DrawWatchHScrollRect(caretOrigin, ry + 4, 2, HeightAbove(ry + 4, FONT_H - 4, listB), COL_WHITE, listX0, listR)
 								}
 							}
 						}
@@ -6092,6 +7069,48 @@ Namespace ehs
 			}
 			If (id == 4)
 			{
+				/* Step out — baseline, stem, arrowhead pointing up. */
+				If (ly >= 84)
+				{
+					If (ly <= 91)
+					{
+						If (lx >= 8)
+						{
+							If (lx <= 87)
+								Return 1
+						}
+					}
+					Return 0
+				}
+				/* Arrowhead */
+				If (ly >= 8)
+				{
+					If (ly <= 35)
+					{
+						UInt_64 half = ly - 7
+						If (lx + half >= 48)
+						{
+							If (lx <= 48 + half)
+								Return 1
+						}
+					}
+				}
+				/* Stem */
+				If (lx >= 42)
+				{
+					If (lx <= 53)
+					{
+						If (ly >= 32)
+						{
+							If (ly <= 75)
+								Return 1
+						}
+					}
+				}
+				Return 0
+			}
+			If (id == 5)
+			{
 				/* Pause bars */
 				If (ly < 12)
 					Return 0
@@ -6169,13 +7188,13 @@ Namespace ehs
 		{
 			If (id >= 1)
 			{
-				If (id <= 4)
+				If (id <= 5)
 					DrawDbgIconScaled(id, bx, by, bw, bh, col)
 			}
 			Return
 		}
 
-		/* Cont=1 Into=2 Over=3 Pause=4 — colored faces like Run/Build chips. */
+		/* Cont=1 Into=2 Over=3 Out=4 Pause=5 — colored faces like Run/Build chips. */
 		UInt_64 DbgToolFace(UInt_64 id)
 		{
 			UInt_64 idle = COL_BTN
@@ -6200,6 +7219,12 @@ Namespace ehs
 				press = COL_DBG_OVER_P
 			}
 			ElIf (id == 4)
+			{
+				idle = COL_DBG_OUT
+				hover = COL_DBG_OUT_H
+				press = COL_DBG_OUT_P
+			}
+			ElIf (id == 5)
 			{
 				idle = COL_DBG_PAUSE
 				hover = COL_DBG_PAUSE_H
@@ -6365,6 +7390,10 @@ Namespace ehs
 			Char_8 hold[512]
 			CopyZ(hold, TabPath(from), TAB_PATH_CAP)
 			UInt_64 holdX = g_tab_vis_x[from]
+			UInt_64 holdScroll = g_tab_scroll[from]
+			UInt_64 holdHScroll = g_tab_hscroll[from]
+			UInt_64 holdCursor = g_tab_cursor[from]
+			UInt_64 holdAnchor = g_tab_anchor[from]
 			If (from < to)
 			{
 				UInt_64 i = from
@@ -6372,6 +7401,7 @@ Namespace ehs
 				{
 					SetTabPath(i, TabPath(i + 1))
 					g_tab_vis_x[i] = g_tab_vis_x[i + 1]
+					CopyTabView(i, i + 1)
 					++i
 				}
 			}
@@ -6382,11 +7412,16 @@ Namespace ehs
 				{
 					SetTabPath(i, TabPath(i - 1))
 					g_tab_vis_x[i] = g_tab_vis_x[i - 1]
+					CopyTabView(i, i - 1)
 					--i
 				}
 			}
 			SetTabPath(to, hold)
 			g_tab_vis_x[to] = holdX
+			g_tab_scroll[to] = holdScroll
+			g_tab_hscroll[to] = holdHScroll
+			g_tab_cursor[to] = holdCursor
+			g_tab_anchor[to] = holdAnchor
 			If (g_active_tab == from)
 				g_active_tab = to
 			ElIf (from < to)
@@ -6686,6 +7721,8 @@ Namespace ehs
 			If (g_watch_ty_dd != 0)
 				Return 1
 			If (g_ctx != 0)
+				Return 1
+			If (ehs::Complete::IsOpen() != 0)
 				Return 1
 			Return 0
 		}
@@ -7172,6 +8209,9 @@ Namespace ehs
 			If (contentX < typeOrigin)
 				Return DD_NONE
 			If (contentX >= valOrigin)
+				Return DD_NONE
+			/* Objects have no other type to pick. */
+			If (ehs::Debugger::WatchViewDdCount(row) == 0)
 				Return DD_NONE
 			Return row
 		}
@@ -8180,7 +9220,14 @@ Namespace ehs
 							If (my >= g_ed_text_y)
 							{
 								If (my < g_ed_text_b)
-									kind = 2
+							{
+								kind = 2
+								If (ehs::Xkb::CtrlDown() != 0)
+								{
+									If (ehs::Complete::HoverLink() != 0)
+										kind = 3
+								}
+							}
 							}
 						}
 					}
@@ -8199,7 +9246,24 @@ Namespace ehs
 		{
 			UInt_64 mx = ehs::Window::MouseX()
 			UInt_64 my = ehs::Window::MouseY()
-			If (ehs::Window::MouseButtons() == 0)
+			ehs::Complete::OnMove(mx, my)
+			UInt_64 btns = ehs::Window::MouseButtons()
+			/* Pressed faces are drawn all over the window, not just in the top strip. */
+			If (btns != g_btn_prev)
+			{
+				g_btn_prev = btns
+				ehs::Window::MarkDirty()
+			}
+			/* Pointer left the window: move it off everything so no hover stays lit. */
+			If (ehs::Window::MouseInside() == 0)
+			{
+				If (btns == 0)
+				{
+					mx = 1073741824
+					my = 1073741824
+				}
+			}
+			If (btns == 0)
 			{
 				/* Release ends thumb highlight — one full redraw, not chrome-only. */
 				If (g_sb_drag != 0)
@@ -8887,7 +9951,7 @@ Namespace ehs
 			unlink(path)
 			UInt_64 c0 = buf[0]
 			c0 = c0 & 255
-			/* d=debug-start, o=over, i=into, c=cont, s=stop, r=toggle regs */
+			/* d=debug-start, o=over, i=into, u=out, c=cont, s=stop, r=toggle regs */
 			If (c0 == 100)
 			{
 				g_run_mode = 1
@@ -8897,6 +9961,11 @@ Namespace ehs
 				ehs::Debugger::StepOver()
 			ElIf (c0 == 105)
 				ehs::Debugger::StepInto()
+			ElIf (c0 == 117)
+			{
+				If (ehs::Debugger::StepOut() == 0)
+					WaitDebuggerStop()
+			}
 			ElIf (c0 == 99)
 			{
 				If (ehs::Debugger::Cont() == 0)
@@ -8934,8 +10003,80 @@ Namespace ehs
 			If (gWatchSize.Focused() == 0)
 				Return
 			ehs::Debugger::WatchViewApplySize(gWatchSize.Index(), gWatchSize.Text())
+			g_watch_show = gWatchSize.Index() + 1
 			gWatchSize.Blur()
 			ehs::Window::MarkDirty()
+			Return
+		}
+
+		/* Byte under the pointer, or a miss when the pointer is past the line. */
+		UInt_64 EditorHoverPos(UInt_64 mx, UInt_64 my)
+		{
+			UInt_64 miss = 18446744073709551615
+			If (g_ed_text_x == 0)
+			{
+				If (g_ed_text_y == 0)
+					Return miss
+			}
+			If (mx < g_ed_text_x)
+				Return miss
+			If (mx >= g_ed_text_r)
+				Return miss
+			If (my < g_ed_text_y)
+				Return miss
+			If (my >= g_ed_text_b)
+				Return miss
+			UInt_64 lineH = g_ed_line_h
+			UInt_64 charW = g_ed_char_w
+			If (lineH == 0)
+				lineH = LINE_H
+			If (charW == 0)
+				charW = CHAR_W
+			UInt_64 lineInView = (my - g_ed_text_y) / lineH
+			If (lineInView >= g_ed_max_lines)
+				Return miss
+			UInt_64 lineNo = ehs::Buffer::Scroll() + lineInView + 1
+			If (lineNo > ehs::Buffer::LineCount())
+				Return miss
+			UInt_64 col = ehs::Buffer::HScroll() + (mx - g_ed_text_x) / charW
+			UInt_64 off = ehs::Buffer::OffsetOfLine(lineNo)
+			UInt_64 end = ehs::Buffer::LineEnd(off)
+			UInt_64 pos = ehs::Buffer::PosAtCol(off, col)
+			If (pos >= end)
+				Return miss
+			Return pos
+		}
+
+		Void UpdateCodeHover()
+		{
+			UInt_64 mx = ehs::Window::MouseX()
+			UInt_64 my = ehs::Window::MouseY()
+			If (ehs::Window::MouseInside() == 0)
+			{
+				ehs::Complete::HideHover()
+				Return
+			}
+			If (ehs::Window::MouseButtons() != 0)
+			{
+				ehs::Complete::HideHover()
+				Return
+			}
+			If (OverlayOpen() != 0)
+			{
+				ehs::Complete::HideHover()
+				Return
+			}
+			UInt_64 pos = EditorHoverPos(mx, my)
+			UInt_64 ay = g_ed_text_y
+			UInt_64 lineH = g_ed_line_h
+			If (lineH == 0)
+				lineH = LINE_H
+			If (my >= g_ed_text_y)
+				ay = g_ed_text_y + ((my - g_ed_text_y) / lineH) * lineH
+			UInt_64 charW = g_ed_char_w
+			If (charW == 0)
+				charW = CHAR_W
+			ehs::Complete::NoteHover(mx, my, pos, g_ed_text_x, ay, ehs::Buffer::HScroll(), charW, MonoMs(), ehs::Xkb::CtrlDown())
 			Return
 		}
 
@@ -9009,6 +10150,7 @@ Namespace ehs
 			Else
 				g_disk_poll_ms = diskNow
 
+			UpdateCodeHover()
 			UpdatePointerCursor()
 			UInt_64 now = MonoMs()
 			UInt_64 cur = ehs::Buffer::Cursor()
@@ -9822,7 +10964,7 @@ Namespace ehs
 
 		UInt_64, UInt_64 SbHorizThumb(UInt_64 trackX0, UInt_64 trackW)
 		{
-			Return ScrollThumbOf(&g_ed_hbar, trackX0, 0, trackW, SB_THICK, 0, ehs::Buffer::MaxCols(), ehs::Buffer::ViewCols(), ehs::Buffer::HScroll(), ehs::Buffer::MaxHScroll())
+			Return ScrollThumbOf(&g_ed_hbar, trackX0, g_ed_text_b, trackW, SB_THICK, 0, ehs::Buffer::MaxCols(), ehs::Buffer::ViewCols(), ehs::Buffer::HScroll(), ehs::Buffer::MaxHScroll())
 		}
 
 		Void ScrollFromVertThumb(UInt_64 my)
@@ -10332,6 +11474,8 @@ Namespace ehs
 			UInt_64 off = 0
 			UInt_64 lineNo = 1
 			g_hl_block = 0
+			HlScopeReset()
+			ehs::Complete::EnsureIndex()
 			While (lineNo <= scroll)
 			{
 				off = ehs::Buffer::CopyLine(off, g_linebuf, 256)
@@ -10470,7 +11614,26 @@ Namespace ehs
 					lineEnd = off
 				DrawFindOnLine(ly, off, lineEnd)
 				DrawSelOnLine(ly, off, lineEnd)
-				DrawHlLine(drawOrigin, ly, g_linebuf)
+				DrawHlLine(drawOrigin, ly, g_linebuf, lineNo)
+				If (ehs::Complete::HoverLink() != 0)
+				{
+					UInt_64 hs = ehs::Complete::HoverStart()
+					UInt_64 he = ehs::Complete::HoverEnd()
+					If (hs >= off)
+					{
+						If (he <= lineEnd)
+						{
+							UInt_64 c0 = ehs::Buffer::ColAt(hs)
+							UInt_64 c1 = ehs::Buffer::ColAt(he)
+							If (c1 > c0)
+							{
+								UInt_64 ux = drawOrigin + c0 * charW
+								UInt_64 uw = (c1 - c0) * charW
+								ehs::Draw::HLine(ux, ly + fontH - 2, uw, COL_FN)
+							}
+						}
+					}
+				}
 				/* Gutter-only mark — never paint over glyphs (that hid the code). */
 				If (isDbg != 0)
 				{
@@ -10506,6 +11669,7 @@ Namespace ehs
 				off = next
 			}
 			ehs::Draw::ClearClip()
+			ehs::Complete::NoteCaret(caretX, caretY, y0, textB, tx, textR)
 			/* Only one caret: hide editor caret while Find / Watch owns focus. */
 			If (caretOn != 0)
 			{
@@ -11221,7 +12385,7 @@ Namespace ehs
 
 		UInt_64, UInt_64 DepSbHorizThumb(UInt_64 trackX0, UInt_64 trackW)
 		{
-			Return ScrollThumbOf(&g_dep_hbar, trackX0, 0, trackW, SB_THICK, 0, g_dep_max_w, g_dep_view_w, g_dep_hscroll, DepMaxHScroll())
+			Return ScrollThumbOf(&g_dep_hbar, trackX0, g_dep_list_b, trackW, SB_THICK, 0, g_dep_max_w, g_dep_view_w, g_dep_hscroll, DepMaxHScroll())
 		}
 
 		Void ScrollDepFromVertThumb(UInt_64 my)
@@ -11351,7 +12515,7 @@ Namespace ehs
 
 		UInt_64, UInt_64 ExSbHorizThumb(UInt_64 trackX0, UInt_64 trackW)
 		{
-			Return ScrollThumbOf(&g_ex_hbar, trackX0, 0, trackW, SB_THICK, 0, g_ex_max_w, g_ex_view_w, g_ex_hscroll, ExMaxHScroll())
+			Return ScrollThumbOf(&g_ex_hbar, trackX0, g_ex_list_bot, trackW, SB_THICK, 0, g_ex_max_w, g_ex_view_w, g_ex_hscroll, ExMaxHScroll())
 		}
 
 		Void ScrollExFromVertThumb(UInt_64 my)
@@ -12304,7 +13468,12 @@ Namespace ehs
 					Break
 				UInt_64 ry = listY0 + drawn * LINE_H
 				If (g_dep_x_hot == i)
+				{
+					/* The highlight also goes behind the close button. */
+					ehs::Draw::SetClip(0, listY0, listR, listB)
 					ehs::Draw::FillRect(0, ry, listR, LINE_H, COL_TAB_IDLE)
+					ehs::Draw::SetClip(0, listY0, textR, listB)
+				}
 				Char_8 *rel = ehs::Project::LibraryRel(i)
 				ehs::Draw::SetBrush(COL_TEXT)
 				ehs::Draw::DrawTextHScroll(nameX, ry, DepBaseName(rel), g_dep_hscroll)
@@ -12624,6 +13793,9 @@ Namespace ehs
 			/* Mouse wheel — console / watch / stack / breakpoints, else editor. */
 			If (wDown != 0 || wUp != 0)
 			{
+				ehs::Complete::HideHover()
+				If (ehs::Complete::OnWheel(wheelX, wheelY, wDown, wUp) != 0)
+					Return 1
 				If (HitExplorerPane(wheelX, wheelY) != 0 || HitExplorerScrollbar(wheelX, wheelY) != 0)
 				{
 					UInt_64 prev = g_ex_scroll
@@ -13678,17 +14850,7 @@ Namespace ehs
 				}
 			}
 
-			/* Watch type picker before debug-row hits (dropdown may overlap the list). */
-			UInt_64 wtyItem = HitWatchTypeDdItem(mx, my)
-			If (wtyItem != DD_NONE)
-			{
-				UInt_64 tyId = ehs::Debugger::WatchViewDdTyAt(g_watch_ty_wi, wtyItem)
-				ehs::Debugger::WatchViewSetType(g_watch_ty_wi, tyId)
-				g_watch_ty_dd = 0
-				g_dd_hot = DD_NONE
-				ehs::Window::MarkDirty()
-				Return 1
-			}
+			/* A click outside the watch type picker closes it. */
 			If (g_watch_ty_dd != 0)
 			{
 				g_watch_ty_dd = 0
@@ -13829,6 +14991,11 @@ Namespace ehs
 				ElIf (dbgBtn == 3)
 					ehs::Debugger::StepOver()
 				ElIf (dbgBtn == 4)
+				{
+					If (ehs::Debugger::StepOut() == 0)
+						WaitDebuggerStop()
+				}
+				ElIf (dbgBtn == 5)
 					ehs::Debugger::Pause()
 				ElIf (dbgBtn == 6)
 				{
@@ -14148,6 +15315,9 @@ Namespace ehs
 				}
 			}
 
+			If (ehs::Complete::OnClick(mx, my) != 0)
+				Return 1
+
 			/* Click in editor text (not gutter scrollbars). */
 			If (g_tab_count != 0)
 			{
@@ -14178,6 +15348,11 @@ Namespace ehs
 									Else
 										ehs::Buffer::SetCursor(pos)
 									g_ed_sel_drag = 1
+									If (ehs::Xkb::CtrlDown() != 0)
+									{
+										g_ed_sel_drag = 0
+										ehs::Ui::GoToDefinition()
+									}
 								}
 								ehs::Window::MarkDirty()
 								Return 1
@@ -14198,6 +15373,19 @@ Namespace ehs
 
 		Void HandleClicks(UInt_64 mx, UInt_64 my, UInt_64 click, UInt_64 dbl, UInt_64 hit, UInt_64 menuH, UInt_64 tabH)
 		{
+			ehs::Complete::HideHover()
+			/* The watch type picker can cover scrollbars and list rows, so it goes first. */
+			UInt_64 wtyItem = HitWatchTypeDdItem(mx, my)
+			If (wtyItem != DD_NONE)
+			{
+				UInt_64 tyId = ehs::Debugger::WatchViewDdTyAt(g_watch_ty_wi, wtyItem)
+				ehs::Debugger::WatchViewSetType(g_watch_ty_wi, tyId)
+				g_watch_show = g_watch_ty_wi + 1
+				g_watch_ty_dd = 0
+				g_dd_hot = DD_NONE
+				ehs::Window::MarkDirty()
+				Return
+			}
 			If (click != 0)
 			{
 				If (gStudioRoot.explorer.OnClick(mx, my, dbl) != 0)
@@ -14304,6 +15492,9 @@ Namespace ehs
 			DrawTbDropdown()
 			DrawWatchTypeDropdown()
 			DrawCtxMenu()
+			ehs::Complete::DrawSigHelp()
+			ehs::Complete::Draw()
+			ehs::Complete::DrawHover()
 			Return
 		}
 
@@ -14505,6 +15696,16 @@ Class OverlayComp : Component
 
 	UInt_64 OnClick(UInt_64 mx, UInt_64 my, UInt_64 dbl)
 	{
+		If (ehs::Complete::IsOpen() != 0)
+		{
+			If (ehs::Complete::OnClick(mx, my) != 0)
+				Return 1
+		}
+		ElIf (ehs::Complete::SigOn() != 0)
+		{
+			If (ehs::Complete::OnClick(mx, my) != 0)
+				Return 1
+		}
 		If (ehs::Ui::OverlayOpen() == 0)
 			Return 0
 		UInt_64 hit = ehs::Ui::HitButtonAt(mx, my)
@@ -14609,7 +15810,7 @@ Class StudioRoot : Component
 			this->console.Add(&ehs::Ui::gConClear)
 			this->console.Add(&ehs::Ui::gDepAdd)
 			i = 0
-			While (i < 4)
+			While (i < 5)
 			{
 				this->console.Add(&ehs::Ui::gDbgAct[i])
 				++i

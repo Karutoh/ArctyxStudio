@@ -1,15 +1,15 @@
-#include "Window.actx"
-#include "Ui.actx"
-#include "Setup.actx"
+#Include "Window.actx"
+#Include "Ui.actx"
+#Include "Setup.actx"
 
 UInt_8 Main(Const Char_8 *args)
 {
-	Console::WriteLn("Arctyx Studio")
+	asl::Console::WriteLn("Arctyx Studio")
 
 	UInt_64 setupRc = ehs::Setup::Ensure()
 	If (setupRc != 0)
 	{
-		Console::WriteLn("Arctyx path is required")
+		asl::Console::WriteLn("Arctyx path is required")
 		Return 1
 	}
 
@@ -17,19 +17,19 @@ UInt_8 Main(Const Char_8 *args)
 	UInt_64 rc = ehs::Window::Open(title, 960, 600)
 	If (rc != 0)
 	{
-		Console::WriteLn("ehs::Window::Open failed")
+		asl::Console::WriteLn("ehs::Window::Open failed")
 		Return 1
 	}
 
 	UInt_64 uiRc = ehs::Ui::Load()
 	If (uiRc != 0)
 	{
-		Console::WriteLn("ehs::Ui::Load failed")
+		asl::Console::WriteLn("ehs::Ui::Load failed")
 		ehs::Window::Close()
 		Return 1
 	}
 
-	Console::WriteLn("Edit, Build, Run - close window to exit")
+	asl::Console::WriteLn("Edit, Build, Run - close window to exit")
 
 	ehs::Ui::Render()
 	ehs::Window::Present()

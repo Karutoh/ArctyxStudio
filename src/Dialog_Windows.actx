@@ -1,5 +1,5 @@
 /* Win32 file dialogs and a small prompt window for names. */
-#include "Libc.actx"
+#Include "Libc.actx"
 
 Extern "comdlg32.dll" UInt_32 GetOpenFileNameA(UInt_64 ofn)
 Extern "shell32.dll" UInt_64 SHBrowseForFolderA(UInt_64 bi)

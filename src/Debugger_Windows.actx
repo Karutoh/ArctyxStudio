@@ -1,8 +1,8 @@
 /* Windows debug session. Launch/stop work; source mapping needs DWARF in the PE. */
-#include "Libc.actx"
-#include "Dwarf.actx"
-#include "Breakpoints.actx"
-#include "Build.actx"
+#Include "Libc.actx"
+#Include "Dwarf.actx"
+#Include "Breakpoints.actx"
+#Include "Build.actx"
 
 Extern "kernel32.dll" UInt_32 CreateProcessA(Char_8 *app, Char_8 *cmd, UInt_64 pa, UInt_64 ta, UInt_32 inherit, UInt_32 flags, UInt_64 env, Char_8 *cwd, UInt_64 si, UInt_64 pi)
 Extern "kernel32.dll" UInt_32 WaitForDebugEvent(UInt_64 event, UInt_32 ms)
@@ -364,6 +364,11 @@ Namespace ehs
 		}
 
 		UInt_64 StepOver()
+		{
+			Return Cont()
+		}
+
+		UInt_64 StepOut()
 		{
 			Return Cont()
 		}

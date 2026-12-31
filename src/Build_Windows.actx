@@ -1,8 +1,8 @@
 /* Compile/run via ArctyxTools (CreateProcess + pipe capture). */
-#include "Libc.actx"
-#include "OutLog.actx"
-#include "BuildLog.actx"
-#include "Buffer.actx"
+#Include "Libc.actx"
+#Include "OutLog.actx"
+#Include "BuildLog.actx"
+#Include "Buffer.actx"
 
 Extern "kernel32.dll" UInt_32 CreateProcessA(Char_8 *app, Char_8 *cmd, UInt_64 pa, UInt_64 ta, UInt_32 inherit, UInt_32 flags, UInt_64 env, Char_8 *cwd, UInt_64 si, UInt_64 pi)
 Extern "kernel32.dll" UInt_32 WaitForSingleObject(UInt_64 handle, UInt_32 ms)
@@ -16,13 +16,13 @@ Namespace ehs
 {
 	Namespace Build
 	{
-		Str_8 g_arch("x64")
-		Str_8 g_target("windows")
-		Str_8 g_tools
-		Str_8 g_heap
-		Str_8 g_out
+		asl::Str_8 g_arch("x64")
+		asl::Str_8 g_target("windows")
+		asl::Str_8 g_tools
+		asl::Str_8 g_heap
+		asl::Str_8 g_out
 		/* One-shot override used by project builds (PreferOut). */
-		Str_8 g_prefer_out
+		asl::Str_8 g_prefer_out
 		Char_8 g_pathbuf[512]
 		UInt_64 g_debug = 1
 		UInt_64 g_gui = 0
@@ -53,7 +53,7 @@ Namespace ehs
 		Char_8 g_flag_lib[] = "--library"
 		Char_8 g_flag_shared[] = "--shared"
 		Char_8 g_flag_o[] = "-o"
-		Vector<Str_8> g_links
+		asl::Vector<asl::Str_8> g_links
 		UInt_64 g_link_n = 0
 		Char_8 g_link_tmp[512]
 		Char_8 g_link_dst[512]
@@ -590,7 +590,7 @@ Namespace ehs
 				g_pathbuf[0] = 0
 				Return g_pathbuf
 			}
-			Str_8 *slots = g_links
+			asl::Str_8 *slots = g_links
 			Char_8 *p = slots[i]
 			Return p
 		}
@@ -612,7 +612,7 @@ Namespace ehs
 				Return
 			If (g_link_n >= 16)
 				Return
-			Str_8 item
+			asl::Str_8 item
 			item = path
 			g_links.Push(item)
 			g_link_n = g_links.Size()

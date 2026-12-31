@@ -1,5 +1,5 @@
 /* Cocoa window, software framebuffer, and dialogs through the Objective-C runtime. */
-#include "Libc.actx"
+#Include "Libc.actx"
 
 Extern "/usr/lib/libobjc.A.dylib" UInt_64 objc_getClass(Char_8 *name)
 Extern "/usr/lib/libobjc.A.dylib" UInt_64 sel_registerName(Char_8 *name)
@@ -366,6 +366,8 @@ Namespace ehs
 				Return 65535
 			If (code == 99)
 				Return 65472
+			If (code == 111)
+				Return 65481
 			Return 0
 		}
 
@@ -1209,6 +1211,8 @@ Namespace ehs
 			UInt_64 cur = 0
 			If (kind == 2)
 				cur = Cls0(ccls, "IBeamCursor")
+			ElIf (kind == 3)
+				cur = Cls0(ccls, "pointingHandCursor")
 			ElIf (kind == 11)
 				cur = Cls0(ccls, "resizeUpDownCursor")
 			ElIf (kind == 12)

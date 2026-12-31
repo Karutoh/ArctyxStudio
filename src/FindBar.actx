@@ -1,8 +1,8 @@
 /* Find/replace bar composed from reusable TextField, Button, CheckBox, and Label. */
-#include "TextField.actx"
-#include "Widgets.actx"
-#include "Buffer.actx"
-#include "Window.actx"
+#Include "TextField.actx"
+#Include "Widgets.actx"
+#Include "Buffer.actx"
+#Include "Window.actx"
 
 Char_8 gFindLab[] = "Find"
 Char_8 gFindReplLab[] = "Replace"

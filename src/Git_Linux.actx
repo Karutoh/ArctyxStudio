@@ -1,13 +1,13 @@
 /* Git status/commit helpers for the Studio version-control tab. */
-#include "Libc.actx"
-#include "Project.actx"
-#include "TextField.actx"
+#Include "Libc.actx"
+#Include "Project.actx"
+#Include "TextField.actx"
 
 Namespace ehs
 {
 	Namespace Git
 	{
-#include "GitCore.actx"
+#Include "GitCore.actx"
 
 		UInt_64 FindGitBin()
 		{
@@ -99,6 +99,6 @@ Namespace ehs
 
 		Char_8 g_nulldev[] = "/dev/null"
 
-#include "GitOps.actx"
+#Include "GitOps.actx"
 	}
 }

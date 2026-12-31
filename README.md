@@ -6,7 +6,7 @@ Almost the entire application is written in Arctyx. Platform windowing uses the 
 
 ## Features
 
-- **Editor** — tabs, project explorer, syntax-aware highlighting, selection, clipboard, undo/redo
+- **Editor** — tabs, project explorer, syntax-aware highlighting, selection, clipboard, undo/redo, completion list, signature help, go to definition (F12 or Ctrl+click)
 - **Find / replace** — live match highlighting, case toggle, replace next / all
 - **Build & run** — compile and launch from the toolbar; console output in the bottom panel
 - **Debugger** — Linux: breakpoints, step controls, call stack, watches, DWARF source mapping. Windows and macOS: launch and stop the debuggee (source-line debugging needs DWARF in those binaries)
@@ -34,7 +34,7 @@ Almost the entire application is written in Arctyx. Platform windowing uses the 
 
 Each archive includes the Studio binary, the ASL shared library, assets, and examples. Launch with `./arctyx-studio` on Linux and macOS, or `arctyx-studio.cmd` on Windows. Install Arctyx separately, then point Studio at that toolchain on first launch. Linux still needs a Wayland compositor plus `libwayland-client`, `libwayland-cursor`, and `libxkbcommon`.
 
-A tag named `v*` publishes the packages. Pushes and pull requests to `main` build and test the same packages. Each CI job builds [Arctyx](https://github.com/Karutoh/Arctyx) from source, builds [ASL](https://github.com/Karutoh/ASL) with that toolchain, and compiles Studio against the ASL shared library. Arctyx stays out of the Studio package.
+A tag named `v*`, `alpha-v*`, or `beta-v*` publishes the packages. Pushes and pull requests to `main` build and test the same packages. Each CI job builds [Arctyx](https://github.com/Karutoh/Arctyx) from source, builds [ASL](https://github.com/Karutoh/ASL) with that toolchain, and compiles Studio against the ASL shared library. Arctyx stays out of the Studio package.
 
 Local layout:
 

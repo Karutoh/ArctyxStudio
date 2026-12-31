@@ -1,26 +1,37 @@
 /* Portable DWARF 4 line reader for PE, Mach-O, and ELF. */
-#include "Libc.actx"
+#Include "Libc.actx"
 
 Namespace ehs
 {
 	Namespace Dwarf
 	{
-		UInt_64 MAX_FILES = 64
-		UInt_64 MAX_DIRS = 32
-		UInt_64 MAX_ROWS = 8192
+		UInt_64 MAX_FILES = 256
+		UInt_64 MAX_DIRS = 128
+		UInt_64 MAX_ROWS = 32768
 		UInt_64 PATH_CAP = 512
-		UInt_64 MAX_FUNCS = 256
-		UInt_64 MAX_LOCALS = 2048
+		UInt_64 MAX_FUNCS = 2048
+		UInt_64 MAX_LOCALS = 8192
 		UInt_64 MAX_ABBREV = 64
 		UInt_64 MAX_ATTR = 16
-		UInt_64 MAX_TYPES = 128
-		UInt_64 MAX_STRUCTS = 64
-		UInt_64 MAX_MEMBERS = 512
+		UInt_64 MAX_TYPES = 512
+		UInt_64 MAX_STRUCTS = 256
+		UInt_64 MAX_MEMBERS = 2048
 		UInt_64 STRUCT_SLOT = 160
 		UInt_64 MEMBER_SLOT = 288
+		UInt_64 MAX_INTS = 512
+		UInt_64 INT_SLOT = 144
 		UInt_64 NAME_CAP = 128
 
+		/* Program first, then each library it has loaded. */
+		UInt_64 MAX_MODS = 32
+		UInt_64 MOD_SLOT = 32
+
 		UInt_64 g_loaded = 0
+		UInt_64 g_nmods = 0
+		UInt_64 g_mods = 0
+		/* Added to the addresses and file numbers of the module being read. */
+		UInt_64 g_addr_add = 0
+		UInt_64 g_file_add = 0
 		UInt_64 g_buf = 0
 		UInt_64 g_sz = 0
 		UInt_64 g_cur = 0
@@ -41,6 +52,9 @@ Namespace ehs
 		UInt_64 g_nmembers = 0
 		UInt_64 g_structs = 0
 		UInt_64 g_members = 0
+		/* Types that are stored as an integer: the built-in ones and every enum. */
+		UInt_64 g_nints = 0
+		UInt_64 g_ints = 0
 
 		UInt_64 ByteAt(UInt_64 off)
 		{
@@ -336,8 +350,8 @@ Namespace ehs
 				Return
 			UInt_64 *r = (UInt_64 *)g_rows
 			UInt_64 base = g_nrows * 2
-			r[base] = addr
-			r[base + 1] = file | (line * 4294967296)
+			r[base] = addr + g_addr_add
+			r[base + 1] = (file + g_file_add) | (line * 4294967296)
 			g_nrows = g_nrows + 1
 			Return
 		}
@@ -634,9 +648,7 @@ Namespace ehs
 
 		UInt_64 ParseLines()
 		{
-			g_nfiles = 0
-			g_ndirs = 0
-			g_nrows = 0
+			UInt_64 firstRow = g_nrows
 			g_cur = g_line_off
 			g_lim = g_line_off + g_line_sz
 			While (g_cur + 12 <= g_lim)
@@ -672,6 +684,7 @@ Namespace ehs
 				}
 				UInt_64 unitDirs = 0
 				UInt_64 dirBase = g_ndirs
+				g_file_add = g_nfiles
 				While (g_cur < headerEnd)
 				{
 					If (ByteAt(g_cur) == 0)
@@ -830,7 +843,7 @@ Namespace ehs
 				g_lim = savedLim
 				g_cur = unitEnd
 			}
-			If (g_nrows == 0)
+			If (g_nrows == firstRow)
 				Return 1
 			Return 0
 		}
@@ -885,6 +898,7 @@ Namespace ehs
 		Void Reset()
 		{
 			g_loaded = 0
+			g_nmods = 0
 			g_nrows = 0
 			g_nfiles = 0
 			g_ndirs = 0
@@ -892,6 +906,7 @@ Namespace ehs
 			g_nlocals = 0
 			g_nstructs = 0
 			g_nmembers = 0
+			g_nints = 0
 			If (g_buf != 0)
 			{
 				ehs::Libc::Free(g_buf)
@@ -903,6 +918,10 @@ Namespace ehs
 
 		UInt_64 EnsureTables()
 		{
+			If (g_mods == 0)
+				g_mods = ehs::Libc::Malloc(MAX_MODS * MOD_SLOT)
+			If (g_mods == 0)
+				Return 0
 			If (g_rows == 0)
 				g_rows = ehs::Libc::Malloc(MAX_ROWS * 16)
 			If (g_files == 0)
@@ -917,6 +936,8 @@ Namespace ehs
 				g_structs = ehs::Libc::Malloc(MAX_STRUCTS * STRUCT_SLOT)
 			If (g_members == 0)
 				g_members = ehs::Libc::Malloc(MAX_MEMBERS * MEMBER_SLOT)
+			If (g_ints == 0)
+				g_ints = ehs::Libc::Malloc(MAX_INTS * INT_SLOT)
 			If (g_rows == 0)
 				Return 0
 			If (g_files == 0)
@@ -930,6 +951,8 @@ Namespace ehs
 			If (g_structs == 0)
 				Return 0
 			If (g_members == 0)
+				Return 0
+			If (g_ints == 0)
 				Return 0
 			Return 1
 		}
@@ -1027,12 +1050,73 @@ Namespace ehs
 			Return
 		}
 
+		/* The entry of an integer type, or MAX_INTS. The debugger keeps 31 characters of a name, so one of that length matches its start. */
+		UInt_64 IntIndexByName(Char_8 *name)
+		{
+			If (name == 0)
+				Return MAX_INTS
+			If (name[0] == 0)
+				Return MAX_INTS
+			UInt_64 i = 0
+			While (i < g_nints)
+			{
+				Char_8 *have = (Char_8 *)(g_ints + i * INT_SLOT)
+				UInt_64 c = 0
+				While (c + 1 < NAME_CAP)
+				{
+					If (have[c] != name[c])
+						Break
+					If (name[c] == 0)
+						Return i
+					++c
+				}
+				If (c == 31)
+				{
+					If (name[c] == 0)
+						Return i
+				}
+				++i
+			}
+			Return MAX_INTS
+		}
+
+		Void AddInt(Char_8 *name, UInt_64 bytes, UInt_64 isSigned)
+		{
+			If (g_nints >= MAX_INTS)
+				Return
+			If (IntIndexByName(name) < MAX_INTS)
+				Return
+			UInt_64 slot = g_ints + g_nints * INT_SLOT
+			CopyZ(slot, name, NAME_CAP)
+			UInt_64 *w = (UInt_64 *)(slot + 128)
+			w[0] = bytes
+			w[1] = isSigned
+			g_nints = g_nints + 1
+			Return
+		}
+
+		/* Bytes of an integer type, or 0 when the name is not one. */
+		UInt_64 IntBytes(Char_8 *name)
+		{
+			UInt_64 i = IntIndexByName(name)
+			If (i >= g_nints)
+				Return 0
+			UInt_64 *w = (UInt_64 *)(g_ints + i * INT_SLOT + 128)
+			Return w[0]
+		}
+
+		UInt_64 IntIsSigned(Char_8 *name)
+		{
+			UInt_64 i = IntIndexByName(name)
+			If (i >= g_nints)
+				Return 0
+			UInt_64 *w = (UInt_64 *)(g_ints + i * INT_SLOT + 128)
+			Return w[1]
+		}
+
 		UInt_64 ParseDebugInfo(UInt_64 infoOff, UInt_64 infoSz, UInt_64 abbOff, UInt_64 abbSz, UInt_64 strOff, UInt_64 strSz)
 		{
-			g_nfuncs = 0
-			g_nlocals = 0
-			g_nstructs = 0
-			g_nmembers = 0
+			UInt_64 firstMember = g_nmembers
 			If (infoSz == 0)
 				Return 1
 			If (abbSz == 0)
@@ -1172,6 +1256,7 @@ Namespace ehs
 				UInt_64 rbpOff = 0
 				UInt_64 haveFb = 0
 				UInt_64 byteSize = 0
+				UInt_64 encoding = 0
 				UInt_64 memOff = 0
 				UInt_64 haveMemOff = 0
 				UInt_64 ai = 0
@@ -1229,6 +1314,13 @@ Namespace ehs
 						Else
 							SkipForm(form, addrSize)
 					}
+					ElIf (at == 62)
+					{
+						If (form == 11)
+							encoding = Take8()
+						Else
+							SkipForm(form, addrSize)
+					}
 					ElIf (at == 56)
 					{
 						If (form == 15)
@@ -1282,6 +1374,12 @@ Namespace ehs
 				}
 				If (tag == 36 || tag == 1 || tag == 15)
 				{
+					/* 5 is a signed integer and 7 an unsigned one. */
+					If (tag == 36)
+					{
+						If (encoding == 5 || encoding == 7)
+							AddInt(name, byteSize, encoding == 5)
+					}
 					If (ntypes < MAX_TYPES)
 					{
 						UInt_64 ts = types + ntypes * 144
@@ -1407,11 +1505,11 @@ Namespace ehs
 							Else
 								CopyZ(fs, name, NAME_CAP)
 							UInt_64 *pw = (UInt_64 *)(fs + 128)
-							pw[0] = lowPc
+							pw[0] = lowPc + g_addr_add
 							If (haveHigh != 0)
-								pw[1] = lowPc + highRaw
+								pw[1] = lowPc + highRaw + g_addr_add
 							Else
-								pw[1] = lowPc
+								pw[1] = lowPc + g_addr_add
 							UInt_32 *lw = (UInt_32 *)(fs + 144)
 							lw[0] = g_nlocals
 							lw[1] = 0
@@ -1513,7 +1611,7 @@ Namespace ehs
 				If (chd[0] != 0)
 					depth = depth + 1
 			}
-			UInt_64 miR = 0
+			UInt_64 miR = firstMember
 			While (miR < g_nmembers)
 			{
 				UInt_64 msR = MemberSlot(miR)
@@ -1558,17 +1656,10 @@ Namespace ehs
 			Return MAX_FUNCS
 		}
 
-		UInt_64 Load(Char_8 *path)
+		/* Append the debug info of the file in g_buf to the tables. */
+		UInt_64 ReadModule()
 		{
-			Reset()
-			If (path == 0)
-				Return 1
-			If (path[0] == 0)
-				Return 1
-			If (EnsureTables() == 0)
-				Return 1
-			If (ReadAll(path) == 0)
-				Return 1
+			UInt_64 firstRow = g_nrows
 			UInt_64 offBuf = ehs::Libc::Malloc(8)
 			UInt_64 szBuf = ehs::Libc::Malloc(8)
 			If (offBuf == 0)
@@ -1634,9 +1725,117 @@ Namespace ehs
 				If (abbSz != 0)
 					ParseDebugInfo(infoOff, infoSz, abbOff, abbSz, strOff, strSz)
 			}
+			UInt_64 *mod = (UInt_64 *)(g_mods + g_nmods * MOD_SLOT)
+			mod[0] = RowAddr(firstRow)
+			mod[1] = RowAddr(g_nrows - 1)
+			mod[2] = firstRow
+			mod[3] = g_nrows
+			g_nmods = g_nmods + 1
+			Return 0
+		}
+
+		UInt_64 Load(Char_8 *path)
+		{
+			Reset()
+			If (path == 0)
+				Return 1
+			If (path[0] == 0)
+				Return 1
+			If (EnsureTables() == 0)
+				Return 1
+			If (ReadAll(path) == 0)
+				Return 1
+			g_addr_add = 0
+			UInt_64 rc = ReadModule()
+			If (rc == 0)
+				g_loaded = 1
+			Return rc
+		}
+
+		/* Add a library the program has loaded. bias is what turns the addresses
+		   in its file into the ones the program's own debug info uses. Libraries
+		   Arctyx did not build, or built without debug info, are left out. */
+		UInt_64 AddLibrary(Char_8 *path, UInt_64 bias)
+		{
+			If (EnsureTables() == 0)
+				Return 1
+			If (g_nmods >= MAX_MODS)
+				Return 1
+			If (g_buf != 0)
+			{
+				ehs::Libc::Free(g_buf)
+				g_buf = 0
+			}
+			If (ReadAll(path) == 0)
+				Return 1
+			UInt_64 rc = 1
+			UInt_64 off = ehs::Libc::Malloc(8)
+			UInt_64 sz = ehs::Libc::Malloc(8)
+			If (off != 0)
+			{
+				If (sz != 0)
+				{
+					Char_8 meta[] = ".arctyx"
+					rc = FindSection(meta, off, sz)
+				}
+			}
+			ehs::Libc::Free(off)
+			ehs::Libc::Free(sz)
+			If (rc != 0)
+				Return 1
+			UInt_64 rows = g_nrows
+			UInt_64 files = g_nfiles
+			UInt_64 dirs = g_ndirs
+			UInt_64 funcs = g_nfuncs
+			UInt_64 locals = g_nlocals
+			UInt_64 structs = g_nstructs
+			UInt_64 members = g_nmembers
+			UInt_64 mods = g_nmods
+			g_addr_add = bias
+			rc = ReadModule()
+			g_addr_add = 0
+			/* A library that does not fit is dropped whole, so what was read
+			   before it stays exact. */
+			If (g_nrows >= MAX_ROWS)
+				rc = 1
+			If (g_nfiles >= MAX_FILES)
+				rc = 1
+			If (g_nfuncs >= MAX_FUNCS)
+				rc = 1
+			If (rc != 0)
+			{
+				g_nrows = rows
+				g_nfiles = files
+				g_ndirs = dirs
+				g_nfuncs = funcs
+				g_nlocals = locals
+				g_nstructs = structs
+				g_nmembers = members
+				g_nmods = mods
+				Return 1
+			}
 			g_loaded = 1
 			Return 0
 		}
+
+		/* Rows of the module that holds ip, as first and end. 0, 0 for none. */
+		UInt_64, UInt_64 ModuleRows(UInt_64 ip)
+		{
+			UInt_64 i = 0
+			While (i < g_nmods)
+			{
+				UInt_64 *mod = (UInt_64 *)(g_mods + i * MOD_SLOT)
+				If (ip >= mod[0])
+				{
+					/* The last row only marks where the code ends. */
+					If (ip < mod[1])
+						Return mod[2], mod[3]
+				}
+				++i
+			}
+			Return 0, 0
+		}
+
 
 		UInt_64 Loaded()
 		{
@@ -1689,32 +1888,29 @@ Namespace ehs
 				Return 1, 0
 			If (g_nrows == 0)
 				Return 1, 0
-			UInt_64 best = 0
-			UInt_64 found = 0
-			UInt_64 i = 0
-			While (i < g_nrows)
+			UInt_64 i, UInt_64 endRow = ModuleRows(ip)
+			If (endRow == 0)
+				Return 1, 0
+			UInt_64 best = i
+			While (i < endRow)
 			{
 				If (RowAddr(i) > ip)
 					Break
 				best = i
-				found = 1
 				++i
 			}
-			If (found == 0)
+			/* Compiler helpers sit between functions and have no source. A full
+			   table may be missing functions, so it cannot rule an address out. */
+			If (g_nfuncs != 0)
 			{
-				UInt_64 first = RowAddr(0)
-				If (ip < first)
+				If (g_nfuncs < MAX_FUNCS)
 				{
-					If (first - ip <= 65536)
-					{
-						best = 0
-						found = 1
-					}
+					If (FuncIndexAt(ip) >= g_nfuncs)
+						Return 1, 0
 				}
 			}
-			If (found == 0)
-				Return 1, 0
-			If (ip > RowAddr(g_nrows - 1))
+			/* Line 0 is DWARF for "no source". */
+			If (RowLine(best) == 0)
 				Return 1, 0
 			UInt_64 fi = RowFile(best)
 			If (fi == 0)
@@ -1737,35 +1933,48 @@ Namespace ehs
 				Return 1, 0
 			If (line < 1)
 				Return 1, 0
-			UInt_64 fileIdx = 0
+			/* A full path match in any module beats a matching file name. */
+			UInt_64 exact = 0
 			UInt_64 i = 0
 			While (i < g_nfiles)
 			{
-				Char_8 *nm = (Char_8 *)FileSlot(i)
-				If (NameEq(nm, file) != 0)
+				If (NameEq((Char_8 *)FileSlot(i), file) != 0)
 				{
-					fileIdx = i + 1
-					Break
-				}
-				If (BaseEq(nm, file) != 0)
-				{
-					fileIdx = i + 1
+					exact = 1
 					Break
 				}
 				++i
+			}
+			/* Library templates put one file in several modules. Take the first
+			   that has code on the line. */
+			UInt_64 fileIdx = 0
+			UInt_64 fi = 0
+			While (fi < g_nfiles)
+			{
+				Char_8 *nm = (Char_8 *)FileSlot(fi)
+				UInt_64 same = 0
+				If (exact != 0)
+					same = NameEq(nm, file)
+				Else
+					same = BaseEq(nm, file)
+				++fi
+				If (same == 0)
+					Continue
+				If (fileIdx == 0)
+					fileIdx = fi
+				i = 0
+				While (i < g_nrows)
+				{
+					If (RowFile(i) == fi)
+					{
+						If (RowLine(i) == line)
+							Return 0, RowAddr(i)
+					}
+					++i
+				}
 			}
 			If (fileIdx == 0)
 				Return 1, 0
-			i = 0
-			While (i < g_nrows)
-			{
-				If (RowFile(i) == fileIdx)
-				{
-					If (RowLine(i) == line)
-						Return 0, RowAddr(i)
-				}
-				++i
-			}
 			UInt_64 best = 0
 			UInt_64 bestDist = 4294967295
 			UInt_64 have = 0
@@ -1821,10 +2030,13 @@ Namespace ehs
 		{
 			If (g_loaded == 0)
 				Return 1, 0
+			UInt_64 firstRow, UInt_64 endRow = ModuleRows(ip)
+			If (endRow == 0)
+				Return 1, 0
 			UInt_64 cur = 0
 			UInt_64 have = 0
-			UInt_64 i = 0
-			While (i < g_nrows)
+			UInt_64 i = firstRow
+			While (i < endRow)
 			{
 				If (RowAddr(i) <= ip)
 				{
@@ -1844,8 +2056,8 @@ Namespace ehs
 			UInt_64 curFile = RowFile(cur)
 			UInt_64 best = 0
 			UInt_64 got = 0
-			i = 0
-			While (i < g_nrows)
+			i = firstRow
+			While (i < endRow)
 			{
 				If (RowAddr(i) > ip)
 				{
@@ -1871,6 +2083,46 @@ Namespace ehs
 			If (got == 0)
 				Return 1, 0
 			Return 0, RowAddr(best)
+		}
+
+		/* 1 when ip is the first instruction of a known function. */
+		UInt_64 IsFuncStart(UInt_64 ip)
+		{
+			If (g_loaded == 0)
+				Return 0
+			UInt_64 fi = FuncIndexAt(ip)
+			If (fi >= g_nfuncs)
+				Return 0
+			UInt_64 *pw = (UInt_64 *)(FuncSlot(fi) + 128)
+			If (ip == pw[0])
+				Return 1
+			Return 0
+		}
+
+		/* First statement of the function that starts at ip, or 0. Arguments
+		   are in their stack slots from there on. */
+		UInt_64 BodyAddr(UInt_64 ip)
+		{
+			If (g_loaded == 0)
+				Return 0
+			UInt_64 fi = FuncIndexAt(ip)
+			If (fi >= g_nfuncs)
+				Return 0
+			UInt_64 *pw = (UInt_64 *)(FuncSlot(fi) + 128)
+			If (ip != pw[0])
+				Return 0
+			UInt_64 i, UInt_64 endRow = ModuleRows(ip)
+			While (i < endRow)
+			{
+				If (RowAddr(i) > ip)
+				{
+					If (RowAddr(i) < pw[1])
+						Return RowAddr(i)
+					Return 0
+				}
+				++i
+			}
+			Return 0
 		}
 
 		UInt_64 FuncAt(UInt_64 ip, Char_8 *nameBuf, UInt_64 nameCap)
@@ -2379,6 +2631,10 @@ Namespace ehs
 				Return 8
 			If (ty == 13)
 				Return 8
+			If (ty == 15)
+				Return 2
+			If (ty == 16)
+				Return 4
 			If (nativeSz == 0)
 				Return 8
 			If (nativeSz > 8)
